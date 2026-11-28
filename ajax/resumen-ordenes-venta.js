@@ -49,7 +49,7 @@ function salesOrderBusy(busy, submitting) {
   salesOrderLoading = busy && !submitting;
   $salesOrderForm.attr('aria-busy', String(busy));
   $salesOrderForm.find('input,select').prop('disabled', busy || !['CREATE', 'EDIT'].includes(salesOrderState.get()));
-  $salesOrderForm.find('button').prop('disabled', busy);
+  $salesOrderForm.find('button').not('.appu-record-navigation button').prop('disabled', busy);
   $('#sales-order-back').prop('disabled', salesOrderSaving);
 }
 function salesOrderShowDocument() {
@@ -142,6 +142,7 @@ function salesOrderOption($select, value, label) {
 }
 function salesOrderFill(snapshot) {
   salesOrderCurrent = snapshot;
+  $salesOrderForm.attr('data-record-id', snapshot.order.id);
   salesOrderRequestKey = '';
   var order = snapshot.order;
   salesOrderOption($('#sales-order-customer'), order.customer_id, order.customer_name);
@@ -196,6 +197,7 @@ function newSalesOrder() {
   appuConfirmDiscard(function () {
     var epoch = ++salesOrderEpoch;
     salesOrderCurrent = null; salesOrderPriceFactor = 1;
+    $salesOrderForm.removeAttr('data-record-id');
     salesOrderRequestKey = '';
     $salesOrderForm[0].reset(); appuClearValidation($salesOrderForm);
     $('#sales-order-lines .select2-hidden-accessible').select2('destroy');
@@ -329,6 +331,10 @@ function listarOrdenesVenta() {
 }
 
 listarOrdenesVenta();
+$('#sales-order-workspace [data-record-navigation]').on('appu:record-navigate', function (event) {
+  event.preventDefault();
+  openSalesOrder(event.originalEvent.detail);
+});
 $("#btn-refresh-sales-orders").on("click", listarOrdenesVenta);
 $("#sales-order-status-filter").on("change", function () { salesOrderPage = 1; listarOrdenesVenta(); });
 $('#sales-order-search-form').on('submit', function (event) { event.preventDefault(); salesOrderPage = 1; $('#table-sales-orders').attr('data-document-mode', 'SEARCH'); listarOrdenesVenta(); });

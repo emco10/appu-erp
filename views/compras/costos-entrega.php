@@ -8,6 +8,7 @@
     <div class="appu-document-toolbar__actions">
         <button class="btn btn-light btn-sm" type="button" id="landed-cost-find"><i class="fas fa-search" aria-hidden="true"></i>Buscar</button>
         <button class="btn btn-light btn-sm" type="button" id="landed-cost-new"><i class="fas fa-file" aria-hidden="true"></i>Nuevo</button>
+<span data-record-navigation="landed_cost" data-record-source="#landed-cost-form"></span>
         <button class="btn btn-light btn-sm d-none" type="button" id="landed-cost-reopen"><i class="fas fa-sync-alt" aria-hidden="true"></i>Actualizar consulta</button>
         <button class="btn btn-primary btn-sm" type="submit" disabled><i class="fas fa-save" aria-hidden="true"></i>Guardar y consultar</button>
     </div>

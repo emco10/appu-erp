@@ -210,6 +210,27 @@ label, .control-label { color: #25343c; font-weight: 600; }
     font-size: .72rem;
     white-space: nowrap;
 }
+.appu-record-navigation {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem;
+    margin-inline: .25rem;
+}
+
+.appu-record-navigation__position {
+    min-width: 3.4rem;
+    text-align: center;
+    font-size: .8rem;
+}
+
+@media (max-width: 575.98px) {
+    .appu-document-toolbar__actions > .appu-record-navigation {
+        grid-column: 1 / -1;
+        flex-basis: 100%;
+    }
+}
+
 .appu-document-toolbar__actions {
     display: flex;
     align-items: center;

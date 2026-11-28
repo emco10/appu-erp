@@ -119,6 +119,7 @@
             <span class="appu-document-toolbar__eyebrow">Consulta</span>
             <div class="appu-document-toolbar__actions">
                 <button type="button" class="btn btn-light btn-sm js-guide-back"><i class="fas fa-list" aria-hidden="true"></i>Volver al listado</button>
+<span data-record-navigation="remission_guide" data-record-source="#guide-preview-panel"></span>
                 <button type="button" id="guide-preview-print" class="btn btn-primary btn-sm">Imprimir</button>
             </div>
         </div>

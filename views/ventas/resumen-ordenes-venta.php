@@ -83,6 +83,7 @@
                 <div class="appu-document-toolbar__actions">
                     <button type="button" id="sales-order-back" class="btn btn-sm btn-light"><i class="fas fa-list" aria-hidden="true"></i>Volver al listado</button>
                     <button type="button" id="sales-order-new" class="btn btn-sm btn-light"><i class="fas fa-file" aria-hidden="true"></i>Nuevo</button>
+<span data-record-navigation="sales_order" data-record-source="#sales-order-create-form"></span>
                     <a id="sales-order-relations" class="btn btn-sm btn-light" target="_blank" rel="noopener">Ver relaciones</a>
                     <a id="sales-order-copy-delivery" class="btn btn-sm btn-outline-primary"><i class="fas fa-copy" aria-hidden="true"></i>Copiar a guía de remisión</a>
                     <button type="button" id="sales-order-edit" class="btn btn-sm btn-primary">Editar</button>

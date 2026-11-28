@@ -16,6 +16,10 @@ try{
  [$status,$created]=$http->request('/modules/ordenes/insert-update-orden.php',$data);
  $order=(int)($created['document_id']??0);
  serviceAssert($status===200&&$order>0&&$created['result']==='OK_INSERT'&&str_starts_with($created['number'],'OS-'),'No confirmó el alta de servicio.');
+ [$status,$navigation]=$http->request('/modules/documentos/navegacion.php?type=service_order&id='.$order);
+ serviceAssert($status===200&&$navigation['id']===(string)$order&&$navigation['first']===(string)$order&&$navigation['position']===1,'No se pudo ubicar la OS recién guardada.');
+ [$status]=$http->request('/modules/documentos/navegacion.php?type=order&id='.$order);
+ serviceAssert($status===404,'La navegación de órdenes de compra incluyó una orden de servicio.');
  $creation=$data;
  [$status,$listing]=$http->request('/modules/ordenes/listar-ordenes.php',['orden_tipo'=>'SERVICIO']);serviceAssert($status===200&&count(array_filter($listing,fn($row)=>(int)$row['id']===$order))===1,'La OS no aparece para búsqueda y navegación.');
  [$status,$header]=$http->request('/modules/ordenes/consultar-orden.php',['TIPO_ORDEN'=>'SERVICIO','FILTER'=>$order,'ESTADO'=>'ALL']);serviceAssert($status===200&&$header[0]['TIPOMON']==='PEN'&&$header[0]['ORDESTADO']==='Pendiente'&&$header[0]['REQUES']==='','No recuperó cabecera de OS con solicitante opcional.');

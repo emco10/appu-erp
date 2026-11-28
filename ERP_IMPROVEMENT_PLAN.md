@@ -140,3 +140,11 @@ Para Orden de servicio, usar `APPU_SERVICE_BROWSER_QA=1` al ejecutar `php tests/
 ### Edición concurrente de Solicitudes de compra
 
 El flujo HTTP de QA reprodujo que dos sesiones podían abrir la misma solicitud pendiente y que la segunda podía restablecer una observación cambiada por la primera. La consulta devuelve ahora una versión de cabecera, líneas y campos personalizados. La edición compara esa versión con un bloqueo de la solicitud. Los reintentos confirmados recuperan el mismo resultado y una edición obsoleta devuelve un conflicto con acceso a actualizar la consulta. Las altas y la consulta de solo lectura conservan sus contratos.
+
+### Navegación de documentos guardados
+
+La ficha usa el identificador cargado para activar las cuatro flechas y calcular su posición. La consulta ordena por ID descendente, conserva los estados históricos y separa órdenes de compra de órdenes de servicio y entradas de salidas de inventario. Los límites de las listas y los filtros se mantienen en las consultas de búsqueda. Cada lectura de posiciones verifica el permiso de su tipo y obtiene todos los valores desde una misma lectura de MariaDB.
+
+La barra compartida se aplica a Oferta, Factura, Boleta, Nota de crédito, Orden de compra y de servicio, Factura de proveedor, Recepción, Orden de venta, Entrega, Costos de entrega y entradas y salidas de inventario. En fichas con consulta dentro de la página se mantiene el documento anterior hasta que se completa la lectura. Solicitudes de compra y Maestros ya tienen flechas enlazadas a sus propios registros. Transferencias y cobros/pagos requieren adaptar sus vistas de consulta e historial.
+
+Los archivos de referencia son `js/document-navigation.js`, `js/footer-functions.js`, `modules/documentos/navegacion.php` y los controladores de Orden de venta, Entregas, Costos de entrega y movimientos de inventario. La regresión cubre límites, cambios de documento, reintentos, respuestas tardías y aislamiento por tipo.

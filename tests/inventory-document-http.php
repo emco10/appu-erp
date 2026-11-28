@@ -15,6 +15,10 @@ try{
  $stock=$pdo->prepare('SELECT quantity,inventory_value FROM tbl_warehouse_stock WHERE warehouse_id=? AND product_id=?');$stock->execute([$warehouse,$product]);$row=$stock->fetch();inventoryHttpAssert((float)$row['quantity']===10.0&&(float)$row['inventory_value']===50.0,'La entrada no valorizó existencias.');
  $issuePayload=array_merge($base,['document_type'=>'ISSUE','reason'=>'Salida HTTP QA','lines'=>json_encode([['product_id'=>$product,'quantity'=>3]])]);
  [$status,$created]=$http->request('/modules/inventory/documents.php',$issuePayload);inventoryHttpAssert($status===200,'No creó la salida: '.json_encode($created));$issue=(int)$created['document']['id'];$documents[]=$issue;
+ [$status,$navigation]=$http->request('/modules/documentos/navegacion.php?type=inventory_issue&id='.$issue);
+ inventoryHttpAssert($status===200&&$navigation['position']===1&&$navigation['first']===(string)$issue,'La salida no aparece en su propia navegación.');
+ [$status]=$http->request('/modules/documentos/navegacion.php?type=inventory_entry&id='.$issue);
+ inventoryHttpAssert($status===404,'La navegación de entrada incluyó una salida.');
  $stock->execute([$warehouse,$product]);$row=$stock->fetch();inventoryHttpAssert((float)$row['quantity']===7.0&&(float)$row['inventory_value']===35.0,'La salida no descargó cantidad/costo.');
  [$status]=$http->request('/modules/inventory/documents.php',array_merge($issuePayload,['lines'=>json_encode([['product_id'=>$product,'quantity'=>8]])]));inventoryHttpAssert($status===422,'Se permitió salida superior al disponible.');
  [$status]=$http->request('/modules/inventory/documents.php',['action'=>'cancel','document_id'=>$entry,'cancellation_reason'=>'Intento con salida activa HTTP']);inventoryHttpAssert($status===422,'Se permitió anular entrada con salida posterior activa.');

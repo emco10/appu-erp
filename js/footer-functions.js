@@ -533,10 +533,12 @@ $(function () {
       '<button type="button" class="btn btn-sm btn-light appu-doc-new" title="Nuevo documento"><i class="fas fa-file"></i><span>Nuevo</span></button>' +
       '<button type="button" class="btn btn-sm btn-light appu-doc-search" title="Buscar documento"><i class="fas fa-search"></i><span>Buscar</span></button>' +
       '<span class="appu-document-toolbar__separator"></span>' +
+      (documentType === 'purchase_request' ?
       '<button type="button" class="btn btn-sm btn-light appu-doc-first" title="Primer documento"><i class="fas fa-angle-double-left"></i></button>' +
       '<button type="button" class="btn btn-sm btn-light appu-doc-prev" title="Documento anterior"><i class="fas fa-angle-left"></i></button>' +
       '<button type="button" class="btn btn-sm btn-light appu-doc-next" title="Documento siguiente"><i class="fas fa-angle-right"></i></button>' +
-      '<button type="button" class="btn btn-sm btn-light appu-doc-last" title="Último documento"><i class="fas fa-angle-double-right"></i></button>' +
+      '<button type="button" class="btn btn-sm btn-light appu-doc-last" title="Último documento"><i class="fas fa-angle-double-right"></i></button>' :
+        '<span class="appu-legacy-navigation"></span>') +
       '<span class="appu-document-toolbar__separator"></span>' +
       '<button type="button" class="btn btn-sm btn-primary appu-doc-save" title="Guardar documento"><i class="fas fa-save"></i><span>Guardar</span></button>' +
       '<a class="btn btn-sm btn-outline-secondary appu-doc-relations" title="Ver relaciones">Relaciones</a>' +
@@ -548,16 +550,20 @@ $(function () {
   $toolbar.find(".appu-document-toolbar__title").text(title || "Documento");
   $host.after($toolbar);
 
-  function activateDocument(index) {
-    if (!$list.length || !$list.find("option").length) return;
-    var options = $list.find("option").filter(function () { return $(this).val() !== ""; });
-    if (!options.length) return;
-    var current = Math.max(0, options.index($list.find("option:selected")));
-    var target = Math.max(0, Math.min(options.length - 1, index));
-    window.appuConfirmDiscard(function () {
-      $list.val(options.eq(target).val()).trigger("change");
-      window.setTimeout(function () { if ($select.length && !$select.prop("disabled")) { $select.trigger("click"); window.appuMarkSaved(); } }, 30);
-    });
+  var recordFields = {
+    quotation: 'input[name="id_cotizacion"]',
+    invoice: 'input[name="id_factura"]',
+    receipt: 'input[name="id_factura"]',
+    credit_note: 'input[name="id_factura"]',
+    order: 'input[name="orden_id"]',
+    purchase: 'input[name="orden_id"]',
+    goods_receipt: '#goods-receipt-id'
+  };
+  var navType = documentType === 'order' && route.indexOf('orden-de-servicio') !== -1 ? 'service_order' : documentType;
+  if (recordFields[documentType] && window.appuMountDocumentNavigation) {
+    window.appuMountDocumentNavigation(
+      $toolbar.find('.appu-legacy-navigation')[0], navType, document.querySelector(recordFields[documentType])
+    );
   }
   function currentDocumentId() {
     var $activeAction = $statusActions.filter(":visible").first();
@@ -569,16 +575,6 @@ $(function () {
     if (!$list.length) { var $legacyList = $("#btn-product-list").first(); if ($legacyList.length) return $legacyList.trigger("click"); return; }
     $list.select2("open");
   });
-  $toolbar.find(".appu-doc-first").on("click", function () { activateDocument(0); });
-  $toolbar.find(".appu-doc-prev").on("click", function () {
-    var options = $list.find("option").filter(function () { return $(this).val() !== ""; });
-    activateDocument(Math.max(0, options.index($list.find("option:selected")) - 1));
-  });
-  $toolbar.find(".appu-doc-next").on("click", function () {
-    var options = $list.find("option").filter(function () { return $(this).val() !== ""; });
-    activateDocument(Math.min(options.length - 1, options.index($list.find("option:selected")) + 1));
-  });
-  $toolbar.find(".appu-doc-last").on("click", function () { activateDocument($list.find("option").filter(function () { return $(this).val() !== ""; }).length - 1); });
   $toolbar.find(".appu-doc-save").on("click", function () { $save.trigger("click"); });
   $toolbar.find(".appu-doc-void").on("click", function () {
     var $cancel = $("#btn-anular-factura,#btn-anular-cotizprod,#btn-anular-goods-receipt,#btn-delete-orden").filter(":not(:disabled)").first();
@@ -661,11 +657,11 @@ $(function () {
 
   // Atajos consistentes para los formularios documentales (estilo SAP B1).
   $(document).on("keydown.appuDocumentToolbar", function (event) {
-    if (event.altKey && event.key === "ArrowLeft" && !$toolbar.find(".appu-doc-prev").prop("disabled")) {
-      event.preventDefault(); $toolbar.find(".appu-doc-prev").trigger("click"); return;
-    }
-    if (event.altKey && event.key === "ArrowRight" && !$toolbar.find(".appu-doc-next").prop("disabled")) {
-      event.preventDefault(); $toolbar.find(".appu-doc-next").trigger("click"); return;
+    if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      var arrow = event.key === "ArrowLeft" ? "prev" : "next";
+      var $control = $toolbar.find('.appu-doc-' + arrow + ',[data-record-direction="' + arrow + '"]').filter(':enabled');
+      if ($control.length) { event.preventDefault(); $control.first().trigger('click'); }
+      return;
     }
     if (!event.ctrlKey || event.altKey || event.shiftKey) return;
     var key = String(event.key || "").toLowerCase();

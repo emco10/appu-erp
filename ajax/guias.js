@@ -154,19 +154,43 @@ $(function () {
   }
 
   function readGuide(id) {
-    var request = ++guideViewEpoch; guidePreview = null;
-    $('#guide-preview-header').text('Cargando entrega…');
-    $('#guide-preview-lines').empty();
+    var request = ++guideViewEpoch, panel = document.getElementById('guide-preview-panel');
+    panel.setAttribute('aria-busy', 'true');
+    if (!guidePreview) {
+      $('#guide-preview-header').text('Cargando entrega…');
+      $('#guide-preview-lines').empty();
+    }
     $('#guide-preview-print').prop('disabled', true);
     showGuidePanel('VIEW');
+
+    function failed(xhr) {
+      var message = guideError(xhr, 'No se pudo consultar la entrega.');
+      if (guidePreview) toastr.error(message);
+      else $('#guide-preview-header').text(message);
+    }
+
     $.getJSON('../../modules/logistica/guias.php', { action: 'detail', guide_id: id }).done(function (data) {
       if (request !== guideViewEpoch) return;
-      guidePreview = data; var guide = data.guide, $header = $('#guide-preview-header').empty();
+      if (String(data.guide?.id) !== String(id) || !Array.isArray(data.details)) return failed({});
+      guidePreview = data;
+      panel.dataset.recordId = String(data.guide.id);
+      var guide = data.guide, $header = $('#guide-preview-header').empty();
+      $('#guide-preview-lines').empty();
       [['Número', guide.number], ['Documento origen', guide.source_number], ['Estado', guide.status], ['Fecha de traslado', guide.transfer_date], ['Destinatario', guide.recipient_name], ['Destino', guide.destination_address], ['Inventario', Number(guide.inventory_posted) ? (guide.status === 'Anulada' ? 'Salida física revertida' : 'Salida física registrada') : 'Sin otra salida física']].forEach(function (entry) { $('<p class="mb-1">').append($('<strong>').text(entry[0] + ': ')).append(document.createTextNode(entry[1] || '')).appendTo($header); });
       (data.details || []).forEach(function (line) { var $row = $('<tr>').appendTo($('#guide-preview-lines')); [line.item_code,line.description,line.unit_code,line.quantity,line.project_code||'-',line.cost_center_code||'-',line.lot_number||'-',line.serial_number||'-',line.expiration_date||'-'].forEach(function (value) { $('<td>').text(value).appendTo($row); }); });
-      $('#guide-preview-print').prop('disabled', false);
-    }).fail(function (xhr) { if (request === guideViewEpoch) $('#guide-preview-header').text(guideError(xhr, 'No se pudo consultar la entrega.')); });
+    }).fail(function (xhr) {
+      if (request === guideViewEpoch) failed(xhr);
+    }).always(function () {
+      if (request !== guideViewEpoch) return;
+      panel.setAttribute('aria-busy', 'false');
+      $('#guide-preview-print').prop('disabled', !guidePreview);
+    });
   }
+
+  $('#guide-preview-panel [data-record-navigation]').on('appu:record-navigate', function (event) {
+    event.preventDefault();
+    if (!guideSaving) readGuide(event.originalEvent.detail);
+  });
 
   $("#btn-new-remission-guide, #guide-reset").on("click", function () {
     if (guideSaving || !appuCan('logistics.manage')) return;
@@ -303,7 +327,7 @@ $(function () {
     guideListTrigger = this;
     readGuide(Number($(this).data('id')));
   });
-  $('#guide-preview-print').on('click', function () { if (guidePreview) printGuide(guidePreview.guide, guidePreview.details); });
+  $('#guide-preview-print').on('click', function () { if (guidePreview && !$('#guide-preview-panel').is('[aria-busy=true]')) printGuide(guidePreview.guide, guidePreview.details); });
   $guideForm.on('input change', 'input,select', function (event) { if (!event.isTrigger && guideState.get() === 'CREATE') appuMarkDirty(); });
   $('.js-guide-back').on('click', function () {
     if (guideSaving) return;
@@ -311,6 +335,8 @@ $(function () {
       guideEpoch++;
       guideSourceEpoch++;
       guideViewEpoch++;
+      guidePreview = null;
+      $('#guide-preview-panel').removeAttr('data-record-id').attr('aria-busy', 'false');
       showGuidePanel('LIST');
     });
   });
