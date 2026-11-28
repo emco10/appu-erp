@@ -57,9 +57,10 @@ $(function () {
       var requestedPayment = new URLSearchParams(window.location.search).get("payment_id");
       if (requestedPayment && !requestedPaymentHandled) {
         requestedPaymentHandled = true;
-        var payment = paymentRows.find(function (item) { return String(item.payment_id) === String(requestedPayment); });
-        var account = payment && (response.accounts || []).find(function (item) { return Number(item.id) === Number(payment.account_id) && (item.account_label === "Pagar" ? "payable" : "receivable") === payment.account_type; });
-        if (account) openHistory(account, requestedPayment); else toastr.warning("El cobro o pago solicitado no existe en esta cartera.");
+        const matchingTypes = new Set(paymentRows.filter(item => String(item.payment_id) === requestedPayment).map(item => item.account_type));
+        const type = window.financeType || (matchingTypes.size === 1 ? matchingTypes.values().next().value : null);
+        if (type) readPayment(type, requestedPayment);
+        else toastr.warning("Abre el documento desde su cuenta por cobrar o por pagar.");
       }
     }).fail(function (xhr) { toastr.error((xhr.responseJSON || {}).error || "No se pudieron cargar los saldos. Usa Actualizar para reintentar."); });
   }
@@ -83,7 +84,72 @@ $(function () {
     $(form).data("submitting", true).find("button[type=submit]").prop("disabled", true);
     $.post(endpoint, data).done(function (response) { $("#finance-payment-modal").modal("hide"); toastr.success(response.message); load(); }).fail(function (xhr) { toastr.error(xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : "No se pudo registrar el pago."); }).always(function () { $(form).data("submitting", false).find("button[type=submit]").prop("disabled", false); });
   });
-  function openHistory(account, selectedPaymentId) {
+  var readingPayment = false, paymentReadEpoch = 0;
+  function readPayment(type, id) {
+    if (readingPayment || !['receivable', 'payable'].includes(type) || !/^[1-9]\d*$/.test(String(id))) return;
+    const incoming = type === 'receivable';
+    const typeKey = incoming ? 'incoming_payment' : 'outgoing_payment';
+    const $modal = $('#finance-payment-read');
+    const source = document.getElementById(incoming ? 'finance-incoming-navigation-id' : 'finance-outgoing-navigation-id');
+    var epoch = ++paymentReadEpoch;
+    readingPayment = true;
+    source.setAttribute('aria-busy', 'true');
+    $.getJSON('../../modules/finanzas/cuentas.php', {action:'payment_detail', type, id})
+      .done(function (result) {
+        if (epoch !== paymentReadEpoch) return;
+        const payment = result.payment;
+        if (result.type !== type || String(payment?.id) !== String(id) || !Array.isArray(result.allocations)) {
+          toastr.error('El cobro o pago solicitado no está disponible.');
+          return;
+        }
+        $('#finance-payment-read-title').text((incoming ? 'Cobro ' : 'Pago ') + payment.payment_number);
+        $('#finance-payment-read-status').text(payment.status);
+        $modal.find('[data-payment-field]').each(function () {
+          const name = this.dataset.paymentField;
+          this.textContent = name === 'total_amount' ? money(payment.total_amount, payment.currency) : (payment[name] || '—');
+        });
+        const body = document.getElementById('finance-payment-read-lines');
+        body.replaceChildren();
+        result.allocations.forEach(function (line) {
+          const row = body.insertRow();
+          [line.document_number, money(line.applied_amount, payment.currency), line.notes || '—'].forEach(value => {
+            row.insertCell().textContent = value;
+          });
+        });
+        $modal.find('[data-record-navigation]').each(function () {
+          this.classList.toggle('d-none', this.dataset.recordNavigation !== typeKey);
+        });
+        source.value = String(payment.id);
+        $('#finance-payment-read-map').attr('href', '../trazabilidad/flujo?type=' + typeKey + '&id=' + encodeURIComponent(id));
+        const $history = $('#finance-history-modal');
+        if ($history.hasClass('show')) {
+          $history.one('hidden.bs.modal', function () { $modal.modal('show'); }).modal('hide');
+        } else {
+          $modal.modal('show');
+        }
+      }).fail(function (xhr) {
+        if (epoch === paymentReadEpoch) toastr.error(xhr.responseJSON?.error || 'No se pudo consultar el cobro o pago.');
+      }).always(function () {
+        if (epoch !== paymentReadEpoch) return;
+        readingPayment = false;
+        source.setAttribute('aria-busy', 'false');
+      });
+  }
+  $('#finance-payment-read').on('hide.bs.modal', function () {
+    paymentReadEpoch++;
+    readingPayment = false;
+    $(this).find('input[type=hidden]').attr('aria-busy', 'false');
+  });
+  $('#finance-payment-read [data-record-navigation]').on('appu:record-navigate', function (event) {
+    event.preventDefault();
+    const type = this.dataset.recordNavigation === 'incoming_payment' ? 'receivable' : 'payable';
+    readPayment(type, event.originalEvent.detail);
+  });
+  $('#finance-history-body').on('click', '.finance-open-payment', function () {
+    const payment = $(this).data('payment');
+    readPayment(payment.account_type, payment.payment_id);
+  });
+  function openHistory(account) {
     var type = account.account_label === "Pagar" ? "payable" : "receivable";
     var rows = paymentRows.filter(function (payment) { return payment.account_type === type && Number(payment.account_id) === Number(account.id); });
     $("#finance-history-document").text(account.account_label + " · " + (account.document_number || "-"));
@@ -91,7 +157,7 @@ $(function () {
     if (!rows.length) $("<tr><td colspan='7' class='text-muted'>No hay pagos registrados.</td></tr>").appendTo($body);
     rows.forEach(function (payment) {
       var $row = $("<tr>").append($("<td>").text(payment.payment_date)).append($("<td>").text(payment.payment_number || "-")).append($("<td>").text(payment.payment_method)).append($("<td>").text(payment.financial_account_name || "-")).append($("<td>").text(payment.reference || "-")).append($("<td class='text-right'>").text(money(payment.amount, account.currency))).append($("<td>").text(payment.status || "Registrado"));
-      if (String(payment.payment_id) === String(selectedPaymentId)) $row.addClass("table-active");
+      $('<button type="button" class="btn btn-sm btn-outline-primary ml-1 finance-open-payment">Abrir</button>').data('payment', payment).appendTo($row.find('td:last'));
       if (payment.status !== "Anulado" && appuCan("finance.manage")) $("<button type='button' class='btn btn-sm btn-outline-danger ml-1 finance-reverse-payment'>Anular</button>").data("payment-id", payment.payment_id).data("payment-type", payment.account_type).appendTo($row.find("td:last"));
       if (typeof mostrarHistorialEstados === "function") $("<button type='button' class='btn btn-sm btn-outline-secondary ml-1 finance-audit-payment'>Trazabilidad</button>").data("payment", payment).appendTo($row.find("td:last"));
       $("<a class='btn btn-sm btn-outline-secondary ml-1'>Mapa</a>").attr("href", "../trazabilidad/flujo?type=" + (payment.account_type === "receivable" ? "incoming_payment" : "outgoing_payment") + "&id=" + encodeURIComponent(payment.payment_id)).appendTo($row.find("td:last"));

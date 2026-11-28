@@ -154,3 +154,11 @@ Los archivos de referencia son `js/document-navigation.js`, `js/footer-functions
 La vista PHP carga los datos de la empresa, su ubicación fiscal y los accesos a las ocho secciones en la primera respuesta. Antes, dependían de que terminara el JavaScript del módulo. Los catálogos se cargan por sección y muestran un aviso cuando la consulta falla. El botón Actualizar vuelve a consultarlos y conserva una edición de empresa en curso. Los formularios esperan una lectura inicial satisfactoria y respetan el permiso de edición.
 
 La consulta periódica de usuarios conectados solicita solo presencia. Las pruebas comprueban el HTML inicial, reintentos, carga fallida, conservación del borrador y los flujos de empresa, permisos, valores, campos, series, cuentas e integraciones.
+
+### Consulta de transferencias, cobros y pagos
+
+Transferencias ofrece consulta con los artículos, almacenes, lotes y valores guardados, incluida la lectura de una transferencia histórica que solo tenga la cabecera original. Las flechas mantienen fija la ficha hasta que se recuperan el encabezado y todas las líneas. Después de guardar, la ficha abre por el identificador confirmado.
+
+El historial de Finanzas permite abrir cada cobro o pago. Las cuatro flechas consultan únicamente su tipo y muestran los documentos a los que se aplicó el importe. El detalle usa una lectura consistente y evita el paso de regularización de saldos de la pantalla de cartera. La prueba HTTP verifica cantidades, valorización, aplicaciones y ausencia de cambios al consultar.
+
+Solicitudes conserva la marca de edición hasta obtener la respuesta de consulta y muestra la posición real dentro del registro. Durante una consulta fallida se conserva el borrador.
