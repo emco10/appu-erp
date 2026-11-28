@@ -140,3 +140,9 @@ Para Orden de servicio, usar `APPU_SERVICE_BROWSER_QA=1` al ejecutar `php tests/
 ### Edición concurrente de Solicitudes de compra
 
 El flujo HTTP de QA reprodujo que dos sesiones podían abrir la misma solicitud pendiente y que la segunda podía restablecer una observación cambiada por la primera. La consulta devuelve ahora una versión de cabecera, líneas y campos personalizados. La edición compara esa versión con un bloqueo de la solicitud. Los reintentos confirmados recuperan el mismo resultado y una edición obsoleta devuelve un conflicto con acceso a actualizar la consulta. Las altas y la consulta de solo lectura conservan sus contratos.
+
+### Autocompletado de Clientes y Proveedores
+
+El botón Consultar completa los campos disponibles que estén vacíos en la ficha. La ubicación del cliente se resuelve con el catálogo local antes de aplicar los tres niveles. Se conservan los datos ya registrados, la cuenta de detracciones y las condiciones tributarias manuales. El DNI completa el nombre. Las respuestas de otra ficha o documento se descartan. Guardar conserva el flujo de siempre.
+
+Cambios en las fichas de Clientes y Proveedores y en su controlador de consulta común. Las regresiones comprueban una sola consulta por clic, ubicación consistente, condiciones tributarias, permisos, datos parciales, respuesta tardía y persistencia únicamente al guardar.

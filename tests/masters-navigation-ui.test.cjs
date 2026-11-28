@@ -39,6 +39,29 @@ for(const spec of specs){
 }
 test('Clientes: una respuesta de ubigeo anterior no pisa la ficha seleccionada',async()=>{const s=specs[0],t=await setup(s);try{t.w.appuClienteWorkspace.open('CLI-2');t.pending(r=>r.data?.FILTER==='CLI-2')[0].deferred.resolve([{...s.detail(2),CUSTOM_FIELDS:{}}]);await t.flush();const departments=t.pending(r=>r.data?.MODE_UBIGEO==='DEPARTMENTS')[0];t.$('.appu-master-new').trigger('click');departments.deferred.resolve([{id:'99',text:'Tardío'}]);await t.catalogs();assert.equal(t.$('[name=cliente_id]').val(),'');assert.equal(t.$('[name=cliente_departamento] option[value=99]').length,0);assert.equal(t.$('#FRM_INSERT_CLIENTE').attr('data-mode'),'CREATE');}finally{t.dom.window.close();}});
 
+test('Consultar completa el ubigeo de clientes por catálogo y conserva la ubicación ya registrada', async () => {
+ const t=await setup(specs[0]);
+ try {
+  const {$}=t, department=$('[name=cliente_departamento]');
+  const lookup=()=>t.pending(r=>String(r.url).includes('/identity/consultar.php'))[0];
+  const result={success:true,data:{document_type:'RUC',document_number:'20000000001',legal_name:'Empresa QA',address:'Lima',ubigeo:'150131'}};
+  assert.equal(department.val(),'');
+  $('[name=cliente_ruc]').val('20000000001').trigger('input');
+  $('[data-identity-consult]').trigger('click');
+  lookup().deferred.resolve(result);
+  await t.catalogs();
+  assert.equal(department.val(),'15');
+  assert.equal($('[name=cliente_provincia]').val(),'1501');
+  assert.equal($('[name=cliente_distrito]').val(),'150131');
+  assert.equal($('[name=cliente_direccion]').val(),'Lima');
+  const queries=t.requests.filter(r=>r.data?.MODE_UBIGEO).length;
+  $('[data-identity-consult]').trigger('click');
+  lookup().deferred.resolve({...result,data:{...result.data,ubigeo:'070101'}});
+  await t.flush();
+  assert.equal(department.val(),'15');
+  assert.equal(t.requests.filter(r=>r.data?.MODE_UBIGEO).length,queries);
+ } finally { t.dom.window.close(); }
+});
 test('Clientes: domicilio y ubigeo son opcionales en el maestro',async()=>{const t=await setup(specs[0]);try{const {$}=t;['cliente_direccion','cliente_departamento','cliente_provincia','cliente_distrito'].forEach(name=>assert.equal($('[name='+name+']').prop('required'),false,name+' no debe bloquear el alta'));}finally{t.dom.window.close();}});
 
 test('Empleados: documento, apellido y fechas personales son opcionales',async()=>{const t=await setup(specs[2]);try{const {$}=t;['empleado_numdoc','empleado_apepat','empleado_fecnac','empleado_fecing'].forEach(name=>assert.equal($('[name='+name+']').prop('required'),false,name+' no debe bloquear el alta'));}finally{t.dom.window.close();}});

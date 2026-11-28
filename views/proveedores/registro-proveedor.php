@@ -39,11 +39,11 @@
                             <div class="row">
                                 <div class="col-md-4">
                                     <div class="form-group">
-                                        <label>RUC Proveedor</label>
-                                        <input type="text" class="form-control" name="proveedor_numero" 
+                                        <label for="proveedor-consulta-documento">DNI / RUC</label>
+                                        <input type="text" class="form-control" id="proveedor-consulta-documento" name="proveedor_numero"
                                         placeholder="Número de proveedor" required>
-                                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-identity-consult><i class="fas fa-search mr-1"></i>Consultar DNI/RUC</button>
-                                        <small class="form-text text-muted">Consulta solo al pulsar el botón. Los proveedores con otro código se registran manualmente.</small>
+                                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-identity-consult><i class="fas fa-search mr-1" aria-hidden="true"></i><span data-identity-label>Consultar</span></button>
+                                        <small class="form-text text-muted" data-identity-status role="status"></small>
                                     </div>
                                 </div>
                                 <div class="col-md-8">
