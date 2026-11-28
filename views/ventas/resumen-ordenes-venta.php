@@ -1,54 +1,53 @@
-<div class="content-wrapper">
+<div class="content-wrapper" id="sales-order-page" data-sales-order-view="list">
     <div class="content-header">
         <div class="container-fluid">
-            <div class="row mb-0">
-                <div class="col-md-12">
-                    <div class="m-0 text-dark text-center text-lg">
-                        <i class="fas fa-clipboard-list"></i>&nbsp;&nbsp;Ordenes de venta
-                    </div>
-                </div>
-            </div>
+            <h1 id="sales-order-title" tabindex="-1">Órdenes de venta</h1>
         </div>
     </div>
-    <div class="content">
+    <div class="appu-document-toolbar appu-list-toolbar" role="group" aria-label="Acciones del listado">
+        <div class="appu-document-toolbar__context">
+            <span class="appu-document-toolbar__eyebrow">Consulta</span>
+        </div>
+        <div class="appu-document-toolbar__actions">
+            <button id="btn-refresh-sales-orders" type="button" class="btn btn-light btn-sm"><i class="fas fa-sync-alt" aria-hidden="true"></i>Actualizar</button>
+            <?php if (app_can('sales.manage')): ?>
+                <button id="btn-new-sales-order" type="button" class="btn btn-primary btn-sm"><i class="fas fa-plus" aria-hidden="true"></i>Nuevo</button>
+            <?php endif; ?>
+        </div>
+    </div>
+    <div class="content" id="sales-order-list">
         <div class="container-fluid">
-            <div class="card card-primary">
-                <div class="card-header">
-                    <div class="row align-items-center">
-                        <div class="col-md-8">Órdenes de venta directas o creadas desde cotizaciones</div>
-                        <div class="col-md-4 text-right"><?php if (app_can('sales.manage')): ?><button id="btn-new-sales-order" class="btn btn-primary btn-sm mr-2"><i class="fas fa-plus mr-1"></i>Nueva orden</button><?php endif; ?>
-                            <div class="input-group">
-                                <select id="sales-order-status-filter" class="form-control form-control-sm">
-                                    <option value="">Todos los estados</option>
-                                    <option value="Pendiente">Pendiente</option>
-                                    <option value="Confirmada">Confirmada</option>
-                                    <option value="Atendida">Atendida</option>
-                                    <option value="Anulada">Anulada</option>
-                                </select>
-                                <div class="input-group-append"><button id="btn-refresh-sales-orders" class="btn btn-light" title="Actualizar listado"><i class="fas fa-sync-alt"></i></button></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="card">
                 <div class="card-body">
                     <form id="sales-order-search-form" data-document-mode="SEARCH" novalidate class="mb-3">
                       <div class="row">
-                        <div class="form-group col-md-4"><label for="sales-order-search-text">Buscar número, cliente, RUC o referencia</label><input id="sales-order-search-text" name="q" type="search" maxlength="120" class="form-control"></div>
+                        <div class="form-group col-md-3"><label for="sales-order-search-text">Número, cliente, RUC o referencia</label><input id="sales-order-search-text" name="q" type="search" maxlength="120" class="form-control"></div>
+                        <div class="form-group col-md-3">
+                            <label for="sales-order-status-filter">Estado</label>
+                            <select id="sales-order-status-filter" class="form-control">
+                                <option value="">Todos</option>
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="Confirmada">Confirmada</option>
+                                <option value="Atendida">Atendida</option>
+                                <option value="Anulada">Anulada</option>
+                            </select>
+                        </div>
                         <div class="form-group col-md-2"><label>Desde</label><input name="date_from" type="date" class="form-control" aria-label="Fecha desde"></div>
                         <div class="form-group col-md-2"><label>Hasta</label><input name="date_to" type="date" class="form-control" aria-label="Fecha hasta"></div>
-                        <div class="form-group col-md-2"><label>Ordenar por</label><select name="sort" class="form-control" aria-label="Ordenar por"><option value="id">Registro</option><option value="date">Fecha</option><option value="number">Número</option><option value="customer">Cliente</option><option value="total">Importe</option></select></div>
-                        <div class="form-group col-md-2"><label>Dirección</label><select name="direction" class="form-control" aria-label="Dirección del orden"><option value="DESC">Descendente</option><option value="ASC">Ascendente</option></select></div>
+                        <div class="form-group col-md-2 align-self-end"><button type="submit" class="btn btn-primary">Buscar</button></div>
                       </div>
+                      <details class="mb-2">
+                        <summary>Más filtros</summary>
                       <div class="row">
-                        <div class="form-group col-md-3"><label for="sales-order-search-field">Campo personalizado</label><select id="sales-order-search-field" name="custom_field_id" class="form-control"><option value="">Sin filtro adicional</option></select></div>
-                        <div class="form-group col-md-3"><label for="sales-order-search-value">Valor exacto</label><input id="sales-order-search-value" name="custom_field_value" class="form-control"></div>
-                        <div class="form-group col-md-3"><label>Registros por página</label><select name="per_page" class="form-control" aria-label="Registros por página"><option>25</option><option>50</option><option>100</option></select></div>
-                        <div class="form-group col-md-3 d-flex align-items-end"><button type="submit" class="btn btn-primary mr-2">Buscar</button><button id="sales-order-search-clear" type="button" class="btn btn-light">Limpiar filtros</button></div>
+                        <div class="form-group col-lg-3"><label for="sales-order-search-field">Campo personalizado</label><select id="sales-order-search-field" name="custom_field_id" class="form-control"><option value="">Sin filtro adicional</option></select></div>
+                        <div class="form-group col-lg-3"><label for="sales-order-search-value">Valor exacto</label><input id="sales-order-search-value" name="custom_field_value" class="form-control"></div>
+                        <div class="form-group col-lg-2"><label>Ordenar por</label><select name="sort" class="form-control" aria-label="Ordenar por"><option value="id">Registro</option><option value="date">Fecha</option><option value="number">Número</option><option value="customer">Cliente</option><option value="total">Importe</option></select></div>
+                        <div class="form-group col-lg-2"><label>Dirección</label><select name="direction" class="form-control" aria-label="Dirección del orden"><option value="DESC">Descendente</option><option value="ASC">Ascendente</option></select></div>
+                        <div class="form-group col-lg-2"><label>Registros por página</label><select name="per_page" class="form-control" aria-label="Registros por página"><option>25</option><option>50</option><option>100</option></select></div>
                       </div>
+                      </details>
+                      <button id="sales-order-search-clear" type="button" class="btn btn-light btn-sm">Limpiar filtros</button>
                     </form>
-                    <div class="alert alert-info">
-                        La orden de venta formaliza el pedido comercial. La confirmación compromete stock sin reducir la existencia física. Las órdenes pendientes pueden editarse; las confirmadas se consultan y procesan con documentos relacionados.
-                    </div>
                     <div class="d-flex justify-content-between align-items-center mt-2"><small id="sales-order-page-info" role="status"></small><div><button type="button" id="sales-order-page-prev" class="btn btn-sm btn-light">Página anterior</button><button type="button" id="sales-order-page-next" class="btn btn-sm btn-light">Página siguiente</button></div></div>
                     <small class="text-muted">Las exportaciones incluyen los registros de la página actual.</small>
                     <div class="table-responsive">
@@ -74,28 +73,112 @@
             </div>
         </div>
     </div>
+    <div class="content" id="sales-order-workspace" hidden>
+        <form id="sales-order-create-form" class="appu-document-sheet" novalidate aria-labelledby="sales-order-title">
+            <div class="appu-document-toolbar" role="group" aria-label="Acciones de la orden">
+                <div class="appu-document-toolbar__context">
+                    <span id="sales-order-mode" class="appu-document-toolbar__eyebrow" role="status"></span>
+                    <span id="sales-order-identity" class="appu-document-toolbar__title"></span>
+                </div>
+                <div class="appu-document-toolbar__actions">
+                    <button type="button" id="sales-order-back" class="btn btn-sm btn-light"><i class="fas fa-list" aria-hidden="true"></i>Volver al listado</button>
+                    <button type="button" id="sales-order-new" class="btn btn-sm btn-light"><i class="fas fa-file" aria-hidden="true"></i>Nuevo</button>
+                    <a id="sales-order-relations" class="btn btn-sm btn-light" target="_blank" rel="noopener">Ver relaciones</a>
+                    <a id="sales-order-copy-delivery" class="btn btn-sm btn-outline-primary"><i class="fas fa-copy" aria-hidden="true"></i>Copiar a guía de remisión</a>
+                    <button type="button" id="sales-order-edit" class="btn btn-sm btn-primary">Editar</button>
+                    <button type="button" id="sales-order-cancel-edit" class="btn btn-sm btn-light">Descartar cambios</button>
+                    <button type="submit" name="save_behavior" value="new" class="btn btn-sm btn-light">Guardar y nuevo</button>
+                    <button type="submit" name="save_behavior" value="view" class="btn btn-sm btn-primary"><i class="fas fa-save" aria-hidden="true"></i>Guardar y consultar</button>
+                </div>
+            </div>
+            <section class="card appu-document-section" aria-labelledby="sales-order-data-title">
+                <div class="card-header"><h2 class="card-title" id="sales-order-data-title">Datos del documento</h2></div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="sales-order-customer">Cliente</label>
+                            <select id="sales-order-customer" name="customer_id" class="form-control" required><option value="">Seleccione un cliente</option></select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="sales-order-delivery-date">Fecha de entrega</label>
+                            <input id="sales-order-delivery-date" type="date" name="delivery_date" class="form-control" required>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="sales-order-currency">Moneda</label>
+                            <select id="sales-order-currency" name="currency" class="form-control"><option value="PEN">PEN</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="sales-order-shipping-address">Dirección de entrega</label>
+                            <select id="sales-order-shipping-address" name="shipping_address_id" class="form-control"><option value="">Dirección principal del cliente</option></select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="sales-order-warehouse">Almacén</label>
+                            <select id="sales-order-warehouse" name="warehouse_id" class="form-control" required><option value="">Seleccione</option></select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="sales-order-reference">Referencia</label>
+                            <input id="sales-order-reference" name="reference" class="form-control" maxlength="300">
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="card appu-document-section" aria-labelledby="sales-order-items-title">
+                <div class="card-header">
+                    <h2 class="card-title" id="sales-order-items-title">Artículos</h2>
+                    <button type="button" id="sales-order-add-line" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus mr-1" aria-hidden="true"></i>Agregar artículo</button>
+                </div>
+                <div class="table-responsive appu-document-grid-wrap" role="region" aria-labelledby="sales-order-items-title" tabindex="0">
+                    <table class="table table-hover appu-document-grid">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="appu-line-article">Artículo</th>
+                                <th scope="col" class="appu-line-description">Descripción</th>
+                                <th scope="col" class="appu-line-number">Cantidad</th>
+                                <th scope="col" class="appu-line-number">Precio sin IGV</th>
+                                <th scope="col" class="appu-line-number">Desc. %</th>
+                                <th scope="col" class="appu-line-number">Importe</th>
+                                <th scope="col" class="appu-line-action">Acción</th>
+                                <th scope="col" class="appu-line-dimension">Proyecto</th>
+                                <th scope="col" class="appu-line-dimension">Centro de costo</th>
+                                <th scope="col" class="appu-line-dimension">Lote</th>
+                                <th scope="col" class="appu-line-dimension">Serie</th>
+                                <th scope="col">Vencimiento</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-order-lines" data-field-path="details"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="card appu-document-section" aria-labelledby="sales-order-summary-title">
+                <div class="card-header"><h2 class="card-title" id="sales-order-summary-title">Totales y datos adicionales</h2></div>
+                <div class="card-body appu-document-summary">
+                    <div id="sales-order-custom-fields"></div>
+                    <dl class="appu-amount">
+                        <div><dt>Subtotal</dt><dd id="sales-order-subtotal">0.00</dd></div>
+                        <div><dt>IGV 18 %</dt><dd id="sales-order-tax">0.00</dd></div>
+                        <div><dt>Total</dt><dd id="sales-order-total">0.00</dd></div>
+                    </dl>
+                </div>
+            </section>
+        </form>
+    </div>
 </div>
 
-<div class="modal fade" id="sales-order-create-modal" tabindex="-1" role="dialog" aria-hidden="true">
-  <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
-    <div class="modal-header"><h5 class="modal-title">Orden de venta <span id="sales-order-mode" class="badge badge-info"></span></h5><button type="button" class="close" data-bs-dismiss="modal"><span>&times;</span></button></div>
-    <form id="sales-order-create-form" novalidate><div class="modal-body">
-      <div class="form-row"><div class="form-group col-md-6"><label>Cliente</label><select id="sales-order-customer" name="customer_id" class="form-control" required><option value="">Seleccione un cliente</option></select></div><div class="form-group col-md-3"><label>Almacen</label><select id="sales-order-warehouse" name="warehouse_id" class="form-control" required><option value="">Seleccione</option></select></div><div class="form-group col-md-3"><label>Moneda</label><select name="currency" class="form-control"><option value="PEN">PEN</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div></div>
-      <div class="form-row"><div class="form-group col-md-12"><label>Dirección de entrega</label><select id="sales-order-shipping-address" name="shipping_address_id" class="form-control"><option value="">Dirección principal del cliente</option></select><small class="form-text text-muted">La orden conservará una copia de esta dirección aunque el maestro cambie posteriormente.</small></div></div>
-      <div class="form-row"><div class="form-group col-md-4"><label>Fecha de entrega</label><input type="date" name="delivery_date" class="form-control" required></div><div class="form-group col-md-8"><label>Referencia</label><input name="reference" class="form-control" maxlength="300"></div></div>
-      <div class="d-flex justify-content-between align-items-center mb-2"><strong>Articulos</strong><button type="button" id="sales-order-add-line" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus mr-1"></i>Agregar articulo</button></div>
-      <div class="row small text-muted mb-1"><div class="col-md-5">Artículo</div><div class="col-md-1">Cantidad</div><div class="col-md-2">Precio sin IGV</div><div class="col-md-2">Descuento %</div></div><div id="sales-order-lines" data-field-path="details"></div><div class="text-right font-weight-bold mt-2">Total con IGV (18%): <span id="sales-order-total">0.00</span></div>
-      <div id="sales-order-custom-fields"></div>
-    </div><div class="modal-footer">
-      <span id="sales-order-identity" class="mr-auto small"></span>
-      <button type="button" id="sales-order-new" class="btn btn-outline-primary">Nuevo</button>
-      <a id="sales-order-relations" class="btn btn-outline-secondary" target="_blank" rel="noopener">Ver relaciones</a>
-      <a id="sales-order-copy-delivery" class="btn btn-outline-success"><i class="fas fa-copy mr-1"></i>Copiar a guía de remisión</a>
-      <button type="button" id="sales-order-edit" class="btn btn-outline-primary">Editar</button>
-      <button type="button" id="sales-order-cancel-edit" class="btn btn-secondary">Cancelar edición</button>
-      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-      <button type="submit" name="save_behavior" value="new" class="btn btn-outline-primary">Guardar y nuevo</button>
-      <button type="submit" name="save_behavior" value="view" class="btn btn-primary">Guardar y visualizar</button>
-    </div></form>
-  </div></div>
-</div>
+<template id="sales-order-line-template">
+    <tr class="sales-order-line">
+        <td><select class="form-control form-control-sm sales-order-product" aria-label="Artículo"></select></td>
+        <td class="sales-order-description appu-line-description"></td>
+        <td><input class="form-control form-control-sm sales-order-quantity" aria-label="Cantidad" type="number" min="1" step="1" value="1"></td>
+        <td><input class="form-control form-control-sm sales-order-price" aria-label="Precio sin IGV" type="number" min="0" step="0.01" value="0"></td>
+        <td><input class="form-control form-control-sm sales-order-discount" aria-label="Descuento %" type="number" min="0" max="100" step="0.01" value="0"></td>
+        <td class="sales-order-line-total appu-line-number">0.00</td>
+        <td class="appu-line-action"><button type="button" class="btn btn-sm btn-outline-danger sales-order-remove" aria-label="Quitar artículo" title="Quitar artículo"><i class="fas fa-times" aria-hidden="true"></i></button></td>
+        <td><input class="form-control form-control-sm sales-order-project" maxlength="50" aria-label="Proyecto"></td>
+        <td><input class="form-control form-control-sm sales-order-cost-center" maxlength="50" aria-label="Centro de costo"></td>
+        <td><input class="form-control form-control-sm sales-order-lot" maxlength="80" aria-label="Lote"></td>
+        <td><input class="form-control form-control-sm sales-order-serial" maxlength="100" aria-label="Serie"></td>
+        <td><input class="form-control form-control-sm sales-order-expiration" aria-label="Vencimiento" type="date"></td>
+    </tr>
+</template>

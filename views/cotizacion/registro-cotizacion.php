@@ -6,36 +6,28 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
 <div class="content-wrapper">
     <div class="content-header">
         <div class="container-fluid">
-            <div class="row mb-0">
-                <div class="col-md-12">
-                    <div class="m-0 text-dark text-center text-lg">
-                        <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i>&nbsp;&nbsp;Oferta de ventas
-                    </div>
-                </div>
-            </div>
-            <div style="max-width: 1140px; margin: 0 auto;"></div>
+            <h1 id="quotation-title">Oferta de ventas</h1>
         </div>
     </div>
     <div class="content">
         <div class="container-fluid">
-            <div style="max-width: 1140px; margin: 0 auto;">
-                <form id="FRM_INSERT_COTIZACION" data-document-mode="LIST" method="post" action="<?php echo $functions->direct_sistema(); ?>/modules/cotizaciones/insert-update-cotizacion.php" enctype="multipart/form-data">
+                <form id="FRM_INSERT_COTIZACION" class="appu-document-sheet" aria-labelledby="quotation-title" data-document-mode="LIST" method="post" action="<?php echo $functions->direct_sistema(); ?>/modules/cotizaciones/insert-update-cotizacion.php" enctype="multipart/form-data">
                     <input type="hidden" name="id_cotizacion">
                     <input type="hidden" name="version">
-                    <div class="card">
+                    <div class="card appu-document-section">
                         <div class="card-body">
                             <div class="row">
                                 <div class="col-lg-7">
                                     <div class="row">
                                         <div class="col-md-8">
                                             <div class="form-group">
-                                                <select class="form-control select2" name="cotizacion_listado">
+                                                <select class="form-control select2" name="cotizacion_listado" aria-label="Ofertas existentes">
                                                     <option value="">No se han encontrado cotizaciones</option>
                                                 </select>
                                             </div>
                                         </div>
                                         <div class="col-md-4">
-                                            <button type="button" id="btn-select-cotizacion" class="form-control btn btn-primary">Seleccionar</button>
+                                            <button type="button" id="btn-select-cotizacion" class="btn btn-outline-primary">Consultar oferta</button>
                                         </div>
                                     </div>
                                 </div>
@@ -48,47 +40,8 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                         </div>
                     </div>
                     <fieldset id="quotation-fields" class="border-0 p-0 m-0" aria-label="Datos de la oferta" disabled>
-                    <div class="card card-primary">
-                        <div class="card-header">
-                            <div class="row">
-                                <div class="col-md-2">
-                                    <div class="card-title">Datos de la oferta</div>
-                                </div>
-                                <div class="col-md-10">
-                                    <div class="" style="height: 2.2rem;">
-                                        <div class="row">
-                                            <div class="col-md-3">
-                                                <div class="input-group mb-3">
-                                                    <div class="input-group-prepend">
-                                                        <span class="input-group-text">
-                                                            <i class="fas fa-file-invoice-dollar"></i>
-                                                        </span>
-                                                    </div>
-                                                    <input type="text" class="form-control" placeholder="N° Cotización" name="cotizacion_nro" readonly>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-1 text-right">
-                                                <label>Estado:</label>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <select class="form-control" name="cotizacion_estado" disabled>
-                                                    <option value="1" selected>Vigente</option>
-                                                    <option value="2">Anulada</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-2 text-right">
-                                                <label>Vendedor:</label>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <input type="hidden" name="cotizacion_usuarioid">
-                                                <select class="select2 form-control" name="cotizacion_usuario"></select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                        </div>
+                    <section class="card appu-document-section" aria-labelledby="quotation-data-title">
+                        <div class="card-header"><h2 class="card-title" id="quotation-data-title">Datos del documento</h2></div>
                         <div class="card-body">
                             <div class="row">
                                 <div class="col-md-2">
@@ -129,10 +82,6 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                                     </div>
                                 </div>
                             </div>
-                            <section id="quotation-custom-fields-section" class="card card-outline card-secondary" hidden>
-                                <div class="card-header"><h3 class="card-title">Campos adicionales</h3></div>
-                                <div id="quotation-custom-fields" class="card-body" data-definitions="<?php echo e(json_encode($quotationCustomFields, JSON_THROW_ON_ERROR)); ?>"></div>
-                            </section>
                             <div class="row">
                                 <div class="col-md-3">
                                     <div class="form-group">
@@ -174,7 +123,7 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                                     </select>
                                 </div>
                                 <div class="col-md-3">
-                                    <label>Tipo de Moneda</label>
+                                    <label>Moneda</label>
                                     <select name="cotizacion_tipmon" class="form-control select2" required>
                                         <option value="" selected>Seleccione moneda</option>
                                         <option value="MN">Moneda Nacional</option>
@@ -182,142 +131,113 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                                     </select>
                                 </div>
                             </div>
+                            <div class="form-row">
+                                <div class="form-group col-md-3">
+                                    <label for="quotation-number">Número de oferta</label>
+                                    <input id="quotation-number" type="text" class="form-control" name="cotizacion_nro" readonly>
+                                </div>
+                                <div class="form-group col-md-3">
+                                    <label for="quotation-status">Estado</label>
+                                    <select id="quotation-status" class="form-control" name="cotizacion_estado" disabled>
+                                        <option value="1" selected>Vigente</option>
+                                        <option value="2">Anulada</option>
+                                    </select>
+                                </div>
+                                <div class="form-group col-md-6">
+                                    <label for="quotation-seller">Vendedor</label>
+                                    <input type="hidden" name="cotizacion_usuarioid">
+                                    <select id="quotation-seller" class="select2 form-control" name="cotizacion_usuario"></select>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="card card-danger">
+                    </section>
+                    <section class="card appu-document-section" aria-labelledby="quotation-items-title">
                         <div class="card-header">
-                            <div class="card-title">
-                                <i class="fas fa-box"></i>&nbsp;&nbsp;Productos
-                            </div>
+                            <h2 class="card-title" id="quotation-items-title">Artículos</h2>
+                            <button type="button" id="btn-add-prodtocotiz" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus mr-1" aria-hidden="true"></i>Agregar artículo</button>
                         </div>
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-7">
+                        <div class="card-body" id="quotation-line-editor">
+                            <div class="form-row">
+                                <div class="col-lg-6">
                                     <div class="form-group">
-                                        <label>Producto</label>
-                                        <select class="form-control select2" name="cotizacion_producto">
-                                            <option value="" selected>Registre productos</option>
-                                        </select>
+                                        <label for="quotation-article">Artículo</label>
+                                        <div class="input-group">
+                                            <select id="quotation-article" class="form-control select2" name="cotizacion_producto">
+                                                <option value="" selected>Seleccione un artículo</option>
+                                            </select>
+                                            <div class="input-group-append"><button type="button" id="btn-new-product" class="btn btn-outline-primary" aria-label="Registrar nuevo artículo" title="Registrar nuevo artículo"><i class="fas fa-plus" aria-hidden="true"></i></button></div>
+                                        </div>
                                     </div>
                                 </div>
-                                <div class="col-md-1 d-flex align-items-end mb-3"><button type="button" id="btn-new-product" class="btn btn-outline-primary" title="Registrar nuevo artículo"><i class="fas fa-plus"></i></button></div>
                                 <input type="hidden" name="cotizacion_nameprod">
-                                
-                                <div class="col-md-2">
-                                    <label>Precio Unitario</label>
-                                    <input type="number" min="0" class="form-control" name="cotizacion_prodprecio" placeholder="" value="0.00">
+                                <div class="form-group col-md-4 col-lg-2">
+                                    <label for="quotation-quantity">Cantidad</label>
+                                    <input id="quotation-quantity" type="number" min="0" class="form-control" name="cotizacion_prodcant">
                                 </div>
-                                <div class="col-md-2">
-                                    <label>Cantidad</label>
-                                    <input type="number" min="0" class="form-control" name="cotizacion_prodcant" placeholder="">
+                                <div class="form-group col-md-4 col-lg-2">
+                                    <label for="quotation-price">Precio sin IGV</label>
+                                    <input id="quotation-price" type="number" min="0" class="form-control" name="cotizacion_prodprecio" value="0.00">
+                                </div>
+                                <div class="form-group col-md-4 col-lg-2">
+                                    <label for="quotation-line-discount">Desc. %</label>
+                                    <input id="quotation-line-discount" type="number" min="0" max="100" step="0.01" value="0" class="form-control" name="cotizacion_proddescuento">
                                 </div>
                             </div>
-                            <div class="row">
-                                <div class="col-md-8">
-                                    <div class="form-group">
-                                        <label>Descripción</label>
-                                        <input type="text" class="form-control" name="cotizacion_proddesc" placeholder="Descripción de producto" readonly>
-                                    </div>
-                                </div>
-                                <div class="col-md-2"><div class="form-group"><label>Descuento de línea %</label><input type="number" min="0" max="100" step="0.01" value="0" class="form-control" name="cotizacion_proddescuento"></div></div>
-                                <div class="col-md-2"><div class="form-group"><label>Vencimiento</label><input type="date" class="form-control" name="cotizacion_prodvencimiento"></div></div>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-3"><div class="form-group"><label>Proyecto</label><input type="text" maxlength="50" class="form-control" name="cotizacion_prodproyecto" placeholder="Opcional"></div></div>
-                                <div class="col-md-3"><div class="form-group"><label>Centro de costo</label><input type="text" maxlength="50" class="form-control" name="cotizacion_prodcentrocosto" placeholder="Opcional"></div></div>
-                                <div class="col-md-3"><div class="form-group"><label>Lote</label><input type="text" maxlength="80" class="form-control" name="cotizacion_prodlote" placeholder="Opcional"></div></div>
-                                <div class="col-md-3"><div class="form-group"><label>Serie</label><input type="text" maxlength="100" class="form-control" name="cotizacion_prodserie" placeholder="Opcional"></div></div>
-                            </div>
+                            <input type="hidden" name="cotizacion_proddesc">
                             <input type="hidden" name="cotizacion_stockprod">
-                            <div class="row mt-3">
-                                <div id="col-btn-add-prodtocotiz" class="col-md-12">
-                                    <button type="button" id="btn-add-prodtocotiz" class="btn btn-primary btn-block"><i class="fa fa-save fa-1x"></i>&nbsp;&nbsp;<font>Agregar artículo</font></button>
+                            <details>
+                                <summary>Datos de la línea</summary>
+                                <div class="form-row mt-2">
+                                    <div class="form-group col-lg"><label for="quotation-project">Proyecto</label><input id="quotation-project" type="text" maxlength="50" class="form-control" name="cotizacion_prodproyecto"></div>
+                                    <div class="form-group col-lg"><label for="quotation-cost-center">Centro de costo</label><input id="quotation-cost-center" type="text" maxlength="50" class="form-control" name="cotizacion_prodcentrocosto"></div>
+                                    <div class="form-group col-lg"><label for="quotation-lot">Lote</label><input id="quotation-lot" type="text" maxlength="80" class="form-control" name="cotizacion_prodlote"></div>
+                                    <div class="form-group col-lg"><label for="quotation-serial">Serie</label><input id="quotation-serial" type="text" maxlength="100" class="form-control" name="cotizacion_prodserie"></div>
+                                    <div class="form-group col-lg"><label for="quotation-expiration">Vencimiento</label><input id="quotation-expiration" type="date" class="form-control" name="cotizacion_prodvencimiento"></div>
                                 </div>
-                            </div>
+                            </details>
                         </div>
-                    </div>
-                    <div class="card mt-3">
-                        <div class="card-body">
-                            <div>
-                                <label>Haga doble clic sobre un ítem para eliminarlo del detalle</label>
-                            </div>
-                            <div class="table-responsive">
-                                <table id="table-productscotiz" class="table table-bordered table-hover">
+                            <div class="table-responsive appu-document-grid-wrap" role="region" aria-labelledby="quotation-items-title" tabindex="0">
+                                <table id="table-productscotiz" class="table table-hover appu-document-grid">
                                     <thead>
                                         <tr>
-                                            <th>ID</th>
-                                            <th>Producto</th>
-                                            <th>Descripción</th>
-                                            <th>Precio Unitario</th>
-                                            <th>Cantidad</th>
-                                            <th>Desc. %</th>
-                                            <th>Importe</th>
-                                            <th>Proyecto</th>
-                                            <th>Centro de costo</th>
-                                            <th>Lote</th>
-                                            <th>Serie</th>
-                                            <th>Vencimiento</th>
+                                            <th scope="col">ID</th>
+                                            <th scope="col" class="appu-line-article">Artículo</th>
+                                            <th scope="col" class="appu-line-description">Descripción</th>
+                                            <th scope="col" class="appu-line-number">Cantidad</th>
+                                            <th scope="col" class="appu-line-number">Precio sin IGV</th>
+                                            <th scope="col" class="appu-line-number">Desc. %</th>
+                                            <th scope="col" class="appu-line-number">Importe</th>
+                                            <th scope="col" class="appu-line-action">Acción</th>
+                                            <th scope="col" class="appu-line-dimension">Proyecto</th>
+                                            <th scope="col" class="appu-line-dimension">Centro de costo</th>
+                                            <th scope="col" class="appu-line-dimension">Lote</th>
+                                            <th scope="col" class="appu-line-dimension">Serie</th>
+                                            <th scope="col">Vencimiento</th>
                                         </tr>
                                     </thead>
                                     <tbody></tbody>
                                 </table>
                             </div>
-
-                            <div class="row mt-3">
-                                <div class="col-md-4"></div>
-                                <div class="col-md-4">
-                                    <div class="row mb-2">
-                                        <div class="col-md-8 text-right">
-                                            <label>Descuento %</label>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <input type="number" name="cotizacion_porcdesc" min="0" step="5" value="0" class="form-control">
-                                        </div>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <div class="col-md-8 text-right">
-                                            <label>Valor Dscto.</label>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <input type="text" name="cotizacion_cantdesc" class="form-control" readonly>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="row mb-2">
-                                        <div class="col-md-6 text-right">
-                                            <label>Op. Gravada</label>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <input type="number" name="cotizacion_opergrab" min="0" step="0.1" class="form-control" readonly>
-                                        </div>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <div class="col-md-6 text-right">
-                                            <label>IGV 18%</label>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <input type="number" name="cotizacion_igv" min="0" step="0.1" class="form-control" readonly>
-                                        </div>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <div class="col-md-6 text-right">
-                                            <label>Total</label>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <input type="text" name="cotizacion_total" class="form-control" required readonly>
-                                        </div>
-                                    </div>
-                                </div>
+                    </section>
+                    <section class="card appu-document-section" aria-labelledby="quotation-summary-title">
+                        <div class="card-header"><h2 class="card-title" id="quotation-summary-title">Totales y datos adicionales</h2></div>
+                        <div class="card-body appu-document-summary">
+                            <div id="quotation-custom-fields-section" hidden>
+                                <div id="quotation-custom-fields" data-definitions="<?php echo e(json_encode($quotationCustomFields, JSON_THROW_ON_ERROR)); ?>"></div>
                             </div>
-
+                            <dl class="appu-amount">
+                                <div><dt><label for="quotation-discount">Descuento %</label></dt><dd><input id="quotation-discount" type="number" name="cotizacion_porcdesc" min="0" step="5" value="0" class="form-control form-control-sm"></dd></div>
+                                <div><dt><label for="quotation-discount-value">Importe del descuento</label></dt><dd><input id="quotation-discount-value" type="text" name="cotizacion_cantdesc" class="form-control form-control-sm" readonly></dd></div>
+                                <div><dt><label for="quotation-subtotal">Subtotal gravado</label></dt><dd><input id="quotation-subtotal" type="number" name="cotizacion_opergrab" min="0" step="0.1" class="form-control form-control-sm" readonly></dd></div>
+                                <div><dt><label for="quotation-tax">IGV 18 %</label></dt><dd><input id="quotation-tax" type="number" name="cotizacion_igv" min="0" step="0.1" class="form-control form-control-sm" readonly></dd></div>
+                                <div><dt><label for="quotation-total">Total</label></dt><dd><input id="quotation-total" type="text" name="cotizacion_total" class="form-control form-control-sm" required readonly></dd></div>
+                            </dl>
                         </div>
-                    </div>
+                    </section>
                     </fieldset>
                     <button type="submit" id="btn-save-cotizprod" hidden disabled>Guardar oferta</button>
                     <button type="button" id="btn-anular-cotizprod" hidden disabled>Anular oferta</button>
                 </form>
-            </div>
         </div>
     </div>
 </div>

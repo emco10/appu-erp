@@ -325,8 +325,27 @@ $('select[name="cotizacion_producto"]').on("change", function() {
 });
 
 var tbl_prodcotiz = $("#table-productscotiz").DataTable({
-  columnDefs: [{ targets: '_all', render: $.fn.dataTable.render.text() }],
-  "language": {"url": "../../plugins/datatables/Spanish.json"}
+  dom: 't',
+  paging: false,
+  searching: false,
+  ordering: false,
+  autoWidth: false,
+  columns: [0, 1, 2, 4, 3, 5, 6, null, 7, 8, 9, 10, 11].map(function (index) {
+    if (index === null) {
+      return {
+        data: null,
+        className: 'appu-line-action',
+        defaultContent: '<button type="button" class="btn btn-sm btn-outline-danger quotation-remove-line" aria-label="Quitar artículo" title="Quitar artículo" disabled><i class="fas fa-times" aria-hidden="true"></i></button>'
+      };
+    }
+    return {
+      data: index,
+      className: [3, 4, 5, 6].includes(index) ? 'appu-line-number' : '',
+      defaultContent: '',
+      render: $.fn.dataTable.render.text()
+    };
+  }),
+  language: { url: "../../plugins/datatables/Spanish.json" }
 });
 
 var total_temporal = 0;
@@ -467,6 +486,8 @@ function syncQuotationControls() {
   quotationForm.dataset.documentMode = mode;
   quotationForm.setAttribute('aria-busy', String(busy));
   quotationForm.querySelector('#quotation-fields').disabled = !editable;
+  $('#quotation-line-editor, #btn-add-prodtocotiz').prop('hidden', !editable);
+  $('.quotation-remove-line').prop('disabled', !editable);
   $('#quotation-mode').text(quotationLoading ? 'Cargando…' : { LIST: 'Consulta', CREATE: 'Crear', VIEW: 'Consulta', EDIT: 'Editar' }[mode]);
   $('#quotation-edit').prop({ hidden: !canChange, disabled: busy });
   $('#quotation-discard').prop({ hidden: mode !== 'EDIT', disabled: busy });
@@ -595,9 +616,16 @@ function openQuotation(selectedId) {
   });
 }
 
-$("#table-productscotiz").on("dblclick", "tr", function() {
+$("#table-productscotiz").on("click", ".quotation-remove-line", function () {
+  removeQuotationLine($(this).closest('tr')[0]);
+  $('#quotation-article').next('.select2').find('.select2-selection').trigger('focus');
+}).on("dblclick", "tbody tr", function (event) {
+  if (!$(event.target).closest('button').length) removeQuotationLine(this);
+});
+
+function removeQuotationLine(row) {
   if (!quotationCanEdit()) return;
-  var data_row = tbl_prodcotiz.row(this).data();
+  var data_row = tbl_prodcotiz.row(row).data();
   if (!data_row) return;
   var importe_prod = data_row[6];
 
@@ -617,7 +645,7 @@ $("#table-productscotiz").on("dblclick", "tr", function() {
   $('input[name="cotizacion_total"]').val(new_total.toFixed(2));
 
   tbl_prodcotiz
-    .rows(tbl_prodcotiz.row(this))
+    .rows(tbl_prodcotiz.row(row))
     .remove()
     .draw();
 
@@ -647,7 +675,7 @@ $("#table-productscotiz").on("dblclick", "tr", function() {
   }
   syncQuotationControls();
   appuMarkDirty();
-});
+}
 
 $('input[name="cotizacion_porcdesc"]').on("change", function() {
   num_desc = parseFloat($(this).val());
