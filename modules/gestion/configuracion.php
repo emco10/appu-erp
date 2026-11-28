@@ -2,12 +2,15 @@
 require '../../global/connection.php';
 require_once '../../global/custom-field-configuration.php';
 require_once '../../global/currency.php';
+require_once '../../global/company-settings.php';
 header('Content-Type: application/json; charset=utf-8');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $json = static function (int $status, array $data): void { http_response_code($status); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; };
 if ($method === 'GET') {
     app_require_permission('management.view');
-    $company = $pdo->query('SELECT * FROM tbl_company_settings WHERE id = 1')->fetch() ?: [];
+    $connectedUsers = $pdo->query("SELECT user.id, user.username, COALESCE(NULLIF(TRIM(CONCAT(employee.name, ' ', employee.last_name_1, ' ', employee.last_name_2)), ''), user.username) AS display_name, user.last_seen_at FROM tbl_user user LEFT JOIN tbl_employee employee ON employee.id = user.employee_id WHERE user.last_seen_at >= DATE_SUB(NOW(), INTERVAL 5 MINUTE) ORDER BY user.last_seen_at DESC")->fetchAll();
+    if (($_GET['section'] ?? '') === 'presence') $json(200, ['connected_users' => $connectedUsers]);
+    $company = app_company_settings($pdo);
     $lists = $pdo->query('SELECT * FROM tbl_app_value_list ORDER BY name')->fetchAll();
     foreach ($lists as &$list) {
         $stmt = $pdo->prepare('SELECT * FROM tbl_app_value_option WHERE list_id = ? ORDER BY sort_order, label');
@@ -28,7 +31,6 @@ if ($method === 'GET') {
     unset($role);
     $financialAccounts = $pdo->query('SELECT id, code, name, account_type, currency, account_number, active_status FROM tbl_financial_account ORDER BY account_type, name')->fetchAll();
     $priceLists = $pdo->query('SELECT id,code,name,currency,factor,active_status FROM tbl_price_list ORDER BY name')->fetchAll();
-    $connectedUsers = $pdo->query("SELECT user.id, user.username, COALESCE(NULLIF(TRIM(CONCAT(employee.name, ' ', employee.last_name_1, ' ', employee.last_name_2)), ''), user.username) AS display_name, user.last_seen_at FROM tbl_user user LEFT JOIN tbl_employee employee ON employee.id = user.employee_id WHERE user.last_seen_at >= DATE_SUB(NOW(), INTERVAL 5 MINUTE) ORDER BY user.last_seen_at DESC")->fetchAll();
     $json(200, ['company' => $company, 'lists' => $lists, 'fields' => $fields, 'roles' => $roles, 'permissions' => $permissions, 'financial_accounts' => $financialAccounts, 'price_lists' => $priceLists, 'connected_users' => $connectedUsers]);
 }
 app_require_permission('management.manage');

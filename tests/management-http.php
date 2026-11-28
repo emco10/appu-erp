@@ -10,6 +10,19 @@ try{
  [$status]=$http->request('/modules/gestion/configuracion.php',['action'=>'company','tax_id'=>'123','legal_name'=>'Inválida']);managementAssert($status===422,'Se aceptó empresa con RUC inválido.');
  [$status]=$http->request('/modules/gestion/configuracion.php',['action'=>'company','tax_id'=>'20123456789','legal_name'=>'Empresa QA '.$suffix,'trade_name'=>'APPU QA','address'=>'Dirección temporal','ubigeo'=>'150101','department'=>'LIMA','province'=>'LIMA','district'=>'LIMA','phone'=>'123456789','email'=>'gestion@example.test','currency'=>'PEN']);managementAssert($status===200,'No guarda datos de empresa.');
  [$status,$saved]=$http->request('/modules/gestion/configuracion.php');managementAssert($status===200&&$saved['company']['legal_name']==='Empresa QA '.$suffix,'La empresa no se recupera de la persistencia.');
+ [$status,,$html]=$http->request('/views/gestion/index');
+ $document=new DOMDocument();
+ $document->loadHTML($html,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);
+ $page=new DOMXPath($document);
+ managementAssert($status===200 && $page->query('//*[@id="company-form" and @inert]/descendant::input[@name="legal_name"]')->item(0)?->getAttribute('value') === 'Empresa QA '.$suffix, 'El HTML inicial debe contener la empresa guardada y proteger el formulario hasta habilitarlo.');
+ managementAssert($page->query('//*[@id="company-form"]//input[@name="ubigeo"]')->item(0)?->getAttribute('value') === '150101', 'El HTML inicial debe contener el ubigeo.');
+ $navLinks=$page->query('//nav[contains(concat(" ",normalize-space(@class)," ")," appu-management-nav ")]//a');
+ managementAssert($navLinks->length===8, 'El HTML inicial debe contener los ocho accesos de Gestión.');
+ foreach ($navLinks as $link) {
+     managementAssert($document->getElementById(substr($link->getAttribute('href'),1)) !== null, 'Un acceso de Gestión no tiene sección.');
+ }
+ [$status,$presence]=$http->request('/modules/gestion/configuracion.php?section=presence');
+ managementAssert($status===200&&array_keys($presence)===['connected_users'],'La lectura periódica debe devolver solo la presencia.');
 
  [$status,$created]=$http->request('/modules/gestion/configuracion.php',['action'=>'role_create','code'=>strtolower($key),'name'=>'Perfil QA '.$suffix,'description'=>'Temporal sin usuarios asignados']);managementAssert($status===201,'No crea perfil: '.json_encode($created));$role=(int)$created['role_id'];
  [$status]=$http->request('/modules/gestion/configuracion.php',['action'=>'role_create','code'=>strtolower($key),'name'=>'Duplicado']);managementAssert($status===409,'Se permitió perfil con código duplicado.');

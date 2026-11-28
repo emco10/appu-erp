@@ -149,6 +149,12 @@ La barra compartida se aplica a Oferta, Factura, Boleta, Nota de crédito, Orden
 
 Los archivos de referencia son `js/document-navigation.js`, `js/footer-functions.js`, `modules/documentos/navegacion.php` y los controladores de Orden de venta, Entregas, Costos de entrega y movimientos de inventario. La regresión cubre límites, cambios de documento, reintentos, respuestas tardías y aislamiento por tipo.
 
+### Configuración general de Gestión al recargar
+
+La vista PHP carga los datos de la empresa, su ubicación fiscal y los accesos a las ocho secciones en la primera respuesta. Antes, dependían de que terminara el JavaScript del módulo. Los catálogos se cargan por sección y muestran un aviso cuando la consulta falla. El botón Actualizar vuelve a consultarlos y conserva una edición de empresa en curso. Los formularios esperan una lectura inicial satisfactoria y respetan el permiso de edición.
+
+La consulta periódica de usuarios conectados solicita solo presencia. Las pruebas comprueban el HTML inicial, reintentos, carga fallida, conservación del borrador y los flujos de empresa, permisos, valores, campos, series, cuentas e integraciones.
+
 ### Consulta de transferencias, cobros y pagos
 
 Transferencias ofrece consulta con los artículos, almacenes, lotes y valores guardados, incluida la lectura de una transferencia histórica que solo tenga la cabecera original. Las flechas mantienen fija la ficha hasta que se recuperan el encabezado y todas las líneas. Después de guardar, la ficha abre por el identificador confirmado.
