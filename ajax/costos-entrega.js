@@ -123,6 +123,7 @@
 
   function showCost(cost, lines) {
     current = cost;
+    if (cost.number) form.dataset.recordId = String(cost.id);
     ++receiptEpoch;
     loadingReceipt = false;
     if (cost.goods_receipt_id) {
@@ -259,6 +260,7 @@
   });
   function newCost() {
     current = null;
+    delete form.dataset.recordId;
     requestKey = '';
     costCurrency = '';
     receiptDetails = [];
@@ -313,6 +315,13 @@
       pendingCancellations.delete(id);
       button.disabled = false;
     });
+  });
+
+  form.querySelector('[data-record-navigation]').addEventListener('appu:record-navigate', function (event) {
+    event.preventDefault();
+    if (saving || loadingCost) return;
+    const hadChanges = window.appuFormDirty;
+    appuConfirmDiscard(() => openCost(event.detail, hadChanges));
   });
 
   $('#landed-cost-refresh').on('click', loadCosts);

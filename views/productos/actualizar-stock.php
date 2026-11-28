@@ -5,6 +5,7 @@
     <div class="btn-toolbar appu-list-toolbar mt-2 mt-md-0">
       <button id="inventory-document-new" class="btn btn-outline-secondary mr-1"><i class="fas fa-file mr-1"></i>Nuevo</button>
       <button id="inventory-document-search" class="btn btn-outline-secondary mr-1"><i class="fas fa-search mr-1"></i>Buscar</button>
+<span data-record-navigation="<?php echo $inventoryDocumentType === 'ISSUE' ? 'inventory_issue' : 'inventory_entry'; ?>" data-record-source="#inventory-document-form"></span>
       <button id="inventory-document-cancel" class="btn btn-outline-danger mr-1 d-none"><i class="fas fa-ban mr-1"></i>Anular</button>
       <button id="inventory-document-save" form="inventory-document-form" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Registrar</button>
     </div>

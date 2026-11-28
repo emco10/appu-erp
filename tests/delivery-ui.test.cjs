@@ -50,7 +50,7 @@ test('Entrega muestra todos los errores y conserva datos/identificador para rein
     assert.equal(t.window.appuFormDirty, false);
     const detail = t.pending(r => r.data?.action === 'detail')[0];
     assert.equal(detail.data.guide_id, 99);
-    detail.deferred.resolve({ guide: { number: 'EN-99', source_number: 'OV-10' }, details: [] });
+    detail.deferred.resolve({ guide: { id: 99, number: 'EN-99', source_number: 'OV-10' }, details: [] });
     assert.match($('#guide-preview-header').text(), /EN-99.*OV-10/);
     $('#remission-guide-form').trigger('submit');
     assert.equal(t.requests.filter(r => r.method === 'POST').length, 2);
