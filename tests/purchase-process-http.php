@@ -25,6 +25,27 @@ try{
  foreach(['STANDARD','RESERVE'] as $subtype){
   $requestPayload=['requester_id'=>$employee,'issue_date'=>$today,'required_date'=>$today,'currency'=>'PEN','details'=>json_encode([['product_id'=>$product,'item_name'=>'Nombre proporcionado por UI','quantity'=>10,'estimated_unit_price'=>10,'discount_rate'=>0,'project_code'=>'PR-COMPRA','cost_center_code'=>'CC-LIMA','lot_number'=>'LOT-COMPRA','serial_number'=>'SER-COMPRA','expiration_date'=>'2035-12-31']])]+['request_key'=>$requestKeys[]=bin2hex(random_bytes(16))];
   [$created]=purchaseHttpRequest($http,'/modules/compras/solicitudes.php',$requestPayload);$request=(int)$created['id'];$requests[]=$request;
+  if ($subtype==='STANDARD') {
+      $endpoint='/modules/compras/solicitudes.php';
+      $olderBrowser=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
+      [$status,$before]=$olderBrowser->request($endpoint.'?id='.$request);
+      $previousVersion=$before['request']['version']??'';
+      purchaseHttpAssert($status===200 && preg_match('/^[a-f0-9]{64}$/D',$previousVersion)===1,'El formulario no recibió la versión persistida.');
+      $edit=array_replace($requestPayload,['id'=>$request,'version'=>$previousVersion,'observation'=>'Edición de la primera sesión','request_key'=>$requestKeys[]=bin2hex(random_bytes(16))]);
+      $unversioned=$edit;
+      unset($unversioned['version']);
+      purchaseHttpRequest($http,$endpoint,$unversioned,409);
+      [$accepted]=purchaseHttpRequest($http,$endpoint,$edit);
+      [$retry]=purchaseHttpRequest($http,$endpoint,$edit);
+      purchaseHttpAssert($accepted===$retry,'El reintento con la versión original perdió la confirmación.');
+      $staleEdit=array_replace($edit,['observation'=>'Edición con una versión antigua','request_key'=>$requestKeys[]=bin2hex(random_bytes(16))]);
+      purchaseHttpRequest($olderBrowser,$endpoint,$staleEdit,409);
+      [$status,$after]=$olderBrowser->request($endpoint.'?id='.$request);
+      purchaseHttpAssert($status===200 && $after['request']['observation']===$edit['observation'] &&
+          $after['request']['version']!==$previousVersion && count($after['request']['details'])===1,
+          'El intento obsoleto alteró el contenido o la versión persistida.');
+      echo "PASS HTTP purchase request optimistic version, lost response replay and stale editor conflict\n";
+  }
   purchaseHttpRequest($http,'/modules/aprobaciones/procesar.php',['document_type'=>'purchase_request','document_id'=>$request,'approval_action'=>'approve']);
   $common=['orden_tipo'=>'COMPRA','orden_id'=>'','orden_tccompra'=>0,'orden_tcventa'=>0,'orden_nrocuenta'=>'','orden_autorizador'=>'','orden_tipomoneda'=>'PEN','orden_fecemision'=>$today,'orden_fecentrega'=>$today,'orden_observ'=>$key.'-'.$subtype,'orden_tipopago'=>15,'orden_proveedor'=>$provider,'orden_cotizacion'=>'','orden_solicitante'=>'QA HTTP','orden_totneto'=>118,'orden_totcompra'=>100,'orden_igv'=>18];
   $orderPayload=$common+['orden_solicitud_compra'=>$request,'orden_lstprods'=>json_encode([[1,$key,'Artículo proceso compras HTTP','','UND',10,10,0,100,$product,'PR-COMPRA','CC-LIMA','LOT-COMPRA','SER-COMPRA','2035-12-31']])];

@@ -136,3 +136,7 @@ Para Orden de servicio, usar `APPU_SERVICE_BROWSER_QA=1` al ejecutar `php tests/
 - Completar la verificación de lectura conjunta de cabecera y líneas en los demás documentos y de los controles fiscales de los comprobantes en su entorno previsto. Revisar el tratamiento de cambios simultáneos en los otros documentos de Compras.
 - Antes de desplegar, actualizar la versión de los recursos de esta entrega conforme al mecanismo de publicación del ERP.
 - El catálogo de integraciones y los módulos subordinados requieren permisos y verificación fiscal independientes. Quedan pendientes la revisión visual por formulario y la medición de rendimiento con volumen representativo.
+
+### Edición concurrente de Solicitudes de compra
+
+El flujo HTTP de QA reprodujo que dos sesiones podían abrir la misma solicitud pendiente y que la segunda podía restablecer una observación cambiada por la primera. La consulta devuelve ahora una versión de cabecera, líneas y campos personalizados. La edición compara esa versión con un bloqueo de la solicitud. Los reintentos confirmados recuperan el mismo resultado y una edición obsoleta devuelve un conflicto con acceso a actualizar la consulta. Las altas y la consulta de solo lectura conservan sus contratos.

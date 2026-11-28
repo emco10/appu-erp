@@ -146,3 +146,40 @@ test('Solicitudes conserva solicitante, navegación e ignora apertura tardía; g
   const {$}=t;const rows=[{id:1,number:'SC1',status:'Pendiente'},{id:2,number:'SC2',status:'Pendiente'}];t.pending(r=>!r.data&&r.method==='GET')[0].deferred.resolve({requests:rows});$('#purchase-request-table tbody tr').eq(0).find('button').first().trigger('click');$('#purchase-request-table tbody tr').eq(1).find('button').first().trigger('click');const detail=id=>({request:{id,number:'SC'+id,status:'Pendiente',requester_id:id,issue_date:'2026-10-29',required_date:'2026-10-29',currency:'PEN',details:[{product_id:id,item_code:'A'+id,item_name:'Artículo'+id,quantity:2,estimated_unit_price:10}]}});t.pending(r=>r.data?.id===2)[0].deferred.resolve(detail(2));t.pending(r=>r.data?.id===1)[0].deferred.resolve(detail(1));t.pending(r=>r.data?.employees===1)[0].deferred.resolve({employees:[{id:1,text:'Empleado1'},{id:2,text:'Empleado2'}]});assert.equal($('#purchase-request-form [name=id]').val(),'2');assert.equal($('#purchase-request-requester').val(),'2');$('.appu-doc-prev').trigger('click');t.pending(r=>r.data?.id===1)[0].deferred.resolve(detail(1));assert.equal($('#purchase-request-form [name=id]').val(),'1');$('#purchase-request-form').trigger('submit').trigger('submit');const writes=t.pending(r=>r.url.endsWith('/solicitudes.php')&&r.method==='POST');assert.equal(writes.length,1);writes[0].deferred.reject({responseJSON:{error:'Reintenta'}});assert.equal($('#purchase-request-form [name=id]').val(),'1');assert.equal($('#btn-save-purchase-request').prop('disabled'),false);
  }finally{t.dom.window.close();}
 });
+
+test('Solicitud rechazada por edición concurrente conserva el borrador hasta recuperar la versión vigente', async () => {
+  const endpoint = '/solicitudes.php';
+  const t = await setup('views/compras/solicitudes.php', ['ajax/solicitudes.js'], '?record_id=21', {
+    beforeScripts(window) { window.scrollTo = () => {}; }
+  });
+  const { $, window } = t;
+  function response(version, observation) {
+    return {request:{id:21,number:'SC-21',status:'Pendiente',requester_id:1,issue_date:'2026-11-28',
+      required_date:'2026-11-28',currency:'PEN',version,observation,
+      details:[{product_id:1,item_code:'A',item_name:'Artículo',quantity:2,estimated_unit_price:10}]}};
+  }
+  try {
+    t.pending(r => r.data?.id===21)[0].deferred.resolve(response('a'.repeat(64), 'Original'));
+    const notes = $('#purchase-request-form [name=observation]');
+    const refresh = $('#purchase-request-reopen');
+    notes.val('Borrador de esta sesión');
+    window.appuMarkDirty();
+    $('#purchase-request-form').trigger('submit');
+    const post = t.pending(r => r.method==='POST' && r.url.endsWith(endpoint))[0];
+    assert.equal(post.data.find(field => field.name==='version').value,'a'.repeat(64));
+    post.deferred.reject({status:409,responseJSON:{error:'La solicitud cambió desde que la abriste.'}});
+    assert.equal(notes.val(),'Borrador de esta sesión');
+    assert.equal(refresh.hasClass('d-none'),false);
+    refresh.trigger('click');
+    t.pending(r => r.data?.id===21)[0].deferred.reject({status:503});
+    assert.equal(notes.val(),'Borrador de esta sesión');
+    assert.equal(window.appuFormDirty,true);
+    refresh.trigger('click');
+    t.pending(r => r.data?.id===21)[0].deferred.resolve(response('b'.repeat(64), 'Guardado desde otra sesión'));
+    assert.equal(notes.val(),'Guardado desde otra sesión');
+    assert.equal(refresh.hasClass('d-none'),true);
+    assert.equal(window.appuFormDirty,false);
+  } finally {
+    t.dom.window.close();
+  }
+});
