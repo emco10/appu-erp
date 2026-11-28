@@ -271,8 +271,14 @@ table.dataTable tr:hover {
     cursor: pointer;
 }
 
-.select2 {
+.select2.select2-container {
     width: 100% !important;
+}
+
+.input-group > .select2.select2-container {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 0 !important;
 }
 
 #logout-btn {
