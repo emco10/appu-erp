@@ -66,14 +66,14 @@ if (isset($_GET['url'])) {
 
     // AJAX Directory Path
     $script_name = isset($page_script) && preg_match('/^[a-z0-9-]+$/i', (string) $page_script) ? (string) $page_script : $page_name;
-    $ajax_dir_path = $functions->direct_sistema()."/ajax/".$script_name.".js?v=".SCRIPT_VER;
-
     // AJAX Directory Relative Path
     $ajax_dir_rel_path = $functions->directorio_carpetas()."/ajax/".$script_name.".js";
 
     // Check if an AJAX file for requested view exists 
     if (file_exists($ajax_dir_rel_path)) {
-        echo '<script src="' . $ajax_dir_path . '"></script>';
+        $assetVersion = SCRIPT_VER . '-' . substr(hash_file('sha256', $ajax_dir_rel_path), 0, 12);
+        $ajax_dir_path = $functions->direct_sistema() . '/ajax/' . $script_name . '.js?v=' . rawurlencode($assetVersion);
+        echo '<script src="' . htmlspecialchars($ajax_dir_path, ENT_QUOTES, 'UTF-8') . '"></script>';
     }
 
 } else {

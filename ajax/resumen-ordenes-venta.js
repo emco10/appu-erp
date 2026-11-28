@@ -1,6 +1,6 @@
 $(document).ready(function () {
   $("#m_ordenes_venta").attr("class", "nav-link active");
-  $(document).prop("title", "Ordenes de venta - APPU");
+  $(document).prop("title", "Órdenes de venta - APPU");
 });
 
 var tbl_sales_orders = $("#table-sales-orders").DataTable({
@@ -29,7 +29,8 @@ var salesOrderCatalog = { products: [] }, salesOrderPriceFactor = 1;
 var salesOrderPage = 1, salesOrderPages = 1, salesOrderListEpoch = 0;
 var salesOrderCurrent = null, salesOrderEpoch = 0, salesOrderSaving = false;
 var salesOrderLoading = false, salesOrderRequestKey = '';
-var $salesOrderForm = $('#sales-order-create-form'), $salesOrderModal = $('#sales-order-create-modal');
+var $salesOrderForm = $('#sales-order-create-form');
+var salesOrderListTrigger = null;
 var salesOrderState = appuDocumentState('LIST', function (mode) {
   $salesOrderForm.attr('data-document-mode', mode);
   $('#sales-order-mode').text({ CREATE: 'Crear', VIEW: 'Consulta', EDIT: 'Editar' }[mode] || mode);
@@ -49,7 +50,30 @@ function salesOrderBusy(busy, submitting) {
   $salesOrderForm.attr('aria-busy', String(busy));
   $salesOrderForm.find('input,select').prop('disabled', busy || !['CREATE', 'EDIT'].includes(salesOrderState.get()));
   $salesOrderForm.find('button').prop('disabled', busy);
-  $salesOrderModal.find('[data-bs-dismiss]').prop('disabled', salesOrderSaving);
+  $('#sales-order-back').prop('disabled', salesOrderSaving);
+}
+function salesOrderShowDocument() {
+  var $page = $('#sales-order-page');
+  if ($page.attr('data-sales-order-view') === 'document') return;
+  $page.attr('data-sales-order-view', 'document');
+  $('#sales-order-list').prop('hidden', true);
+  $('#sales-order-workspace').prop('hidden', false);
+  $('#sales-order-title').text('Orden de venta').trigger('focus');
+}
+function salesOrderReturnToList() {
+  if (salesOrderSaving) return;
+  appuConfirmDiscard(function () {
+    salesOrderEpoch++;
+    salesOrderState.set('LIST');
+    salesOrderBusy(false);
+    $('#sales-order-page').attr('data-sales-order-view', 'list');
+    $('#sales-order-workspace').prop('hidden', true);
+    $('#sales-order-list').prop('hidden', false);
+    var $title = $('#sales-order-title').text('Órdenes de venta');
+    if (salesOrderListTrigger && document.contains(salesOrderListTrigger)) salesOrderListTrigger.focus();
+    else $title.trigger('focus');
+    salesOrderListTrigger = null;
+  });
 }
 function salesOrderPathFields() {
   $('.sales-order-line').each(function (index) {
@@ -65,23 +89,49 @@ function salesOrderPathFields() {
   });
 }
 function addSalesOrderLine(detail) {
-  var $line = $('<div class="row sales-order-line mb-3"><div class="col-md-5"><select class="form-control sales-order-product" aria-label="Artículo"></select></div><div class="col-md-1"><input class="form-control sales-order-quantity" aria-label="Cantidad" type="number" min="1" step="1" value="1"></div><div class="col-md-2"><input class="form-control sales-order-price" aria-label="Precio sin IGV" type="number" min="0" step="0.01" value="0"></div><div class="col-md-2"><input class="form-control sales-order-discount" aria-label="Descuento por ciento" type="number" min="0" max="100" step="0.01" value="0"></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger sales-order-remove" title="Quitar línea"><i class="fas fa-times"></i></button></div><div class="col-12 mt-2"><div class="form-row"><div class="col-md-3"><input class="form-control form-control-sm sales-order-project" maxlength="50" placeholder="Proyecto (opcional)"></div><div class="col-md-3"><input class="form-control form-control-sm sales-order-cost-center" maxlength="50" placeholder="Centro de costo (opcional)"></div><div class="col-md-2"><input class="form-control form-control-sm sales-order-lot" maxlength="80" placeholder="Lote (opcional)"></div><div class="col-md-2"><input class="form-control form-control-sm sales-order-serial" maxlength="100" placeholder="Serie (opcional)"></div><div class="col-md-2"><input class="form-control form-control-sm sales-order-expiration" aria-label="Vencimiento opcional" type="date"></div></div></div></div>');
+  var template = document.getElementById('sales-order-line-template');
+  var $line = $(template.content.firstElementChild.cloneNode(true));
   var $select = $line.find('select').append($('<option>').val('').text('Seleccione artículo'));
   (salesOrderCatalog.products || []).forEach(function (p) { $select.append($('<option>').val(p.id).text(p.code + ' - ' + p.name).attr('data-price', p.unit_price)); });
   if (detail && !$select.find('option').filter(function () { return String(this.value) === String(detail.item_id); }).length) $select.append($('<option>').val(detail.item_id).text(detail.item_code + ' - ' + detail.item_name + ' (inactivo)'));
   $('#sales-order-lines').append($line);
-  if (detail && detail.open_quantity != null) $('<small class="text-muted col-12">').text('Cantidad atendida: ' + (detail.processed_quantity || 0) + ' · Pendiente de entrega: ' + detail.open_quantity).appendTo($line);
-  $select.select2({ dropdownParent: $salesOrderModal, width: '100%' });
+  var $description = $line.find('.sales-order-description');
+  var $productName = $('<span>').text(detail?.item_name || '').appendTo($description);
+  if (detail && detail.open_quantity != null) $('<small class="d-block text-muted">').text('Atendida: ' + (detail.processed_quantity || 0) + ' · Pendiente: ' + detail.open_quantity).appendTo($description);
+  $select.select2({ width: '100%' });
   if (detail) { $select.val(String(detail.item_id)).trigger('change.select2'); $line.find('.sales-order-quantity').val(detail.item_quantity); $line.find('.sales-order-price').val(detail.item_unit_price); $line.find('.sales-order-discount').val(detail.item_discount_rate || 0); $line.find('.sales-order-project').val(detail.project_code || ''); $line.find('.sales-order-cost-center').val(detail.cost_center_code || ''); $line.find('.sales-order-lot').val(detail.lot_number || ''); $line.find('.sales-order-serial').val(detail.serial_number || ''); $line.find('.sales-order-expiration').val(detail.expiration_date || ''); }
-  $select.on('change', function () { $line.find('.sales-order-price').val((Number($select.find('option:selected').attr('data-price') || 0) * salesOrderPriceFactor).toFixed(2)); recalcSalesOrderTotal(); });
+  $select.on('change', function () {
+    var product = (salesOrderCatalog.products || []).find(function (row) { return String(row.id) === String($select.val()); });
+    $productName.text(product?.name || (detail && String(detail.item_id) === String($select.val()) ? detail.item_name : ''));
+    $line.find('.sales-order-price').val((Number($select.find('option:selected').attr('data-price') || 0) * salesOrderPriceFactor).toFixed(2));
+    recalcSalesOrderTotal();
+  });
   $line.find('input').on('input', recalcSalesOrderTotal);
-  $line.find('.sales-order-remove').on('click', function () { $line.remove(); salesOrderPathFields(); recalcSalesOrderTotal(); appuMarkDirty(); });
+  $line.find('.sales-order-remove').on('click', function () {
+    $select.select2('destroy');
+    $line.remove();
+    salesOrderPathFields();
+    recalcSalesOrderTotal();
+    appuMarkDirty();
+    $('#sales-order-add-line').trigger('focus');
+  });
   salesOrderPathFields(); recalcSalesOrderTotal();
+  return $line;
 }
 function recalcSalesOrderTotal() {
   var subtotal = 0;
-  $('.sales-order-line').each(function () { var gross=Number($(this).find('.sales-order-quantity').val() || 0) * Number($(this).find('.sales-order-price').val() || 0), discount=Math.min(100,Math.max(0,Number($(this).find('.sales-order-discount').val() || 0))); subtotal += Math.round(gross * (1-discount/100) * 100) / 100; });
-  $('#sales-order-total').text((subtotal + Math.round(subtotal * 18) / 100).toFixed(2));
+  $('.sales-order-line').each(function () {
+    var $line = $(this);
+    var gross = Number($line.find('.sales-order-quantity').val() || 0) * Number($line.find('.sales-order-price').val() || 0);
+    var discount = Math.min(100, Math.max(0, Number($line.find('.sales-order-discount').val() || 0)));
+    var amount = Math.round(gross * (1 - discount / 100) * 100) / 100;
+    subtotal += amount;
+    $line.find('.sales-order-line-total').text(amount.toFixed(2));
+  });
+  var tax = Math.round(subtotal * 18) / 100;
+  $('#sales-order-subtotal').text(subtotal.toFixed(2));
+  $('#sales-order-tax').text(tax.toFixed(2));
+  $('#sales-order-total').text((subtotal + tax).toFixed(2));
 }
 function renderSalesOrderCustomFields(values) {
   appuRenderCustomFields($('#sales-order-custom-fields'), salesOrderCatalog.custom_fields, values, 'sales-order-custom-');
@@ -100,7 +150,10 @@ function salesOrderFill(snapshot) {
   $salesOrderForm.find('[name=currency]').val(order.currency);
   $salesOrderForm.find('[name=reference]').val(order.reference);
   $('#sales-order-shipping-address').empty().append($('<option>').val(order.shipping_address_id || '').text(order.shipping_address || 'Dirección principal del cliente'));
-  $('#sales-order-lines').empty(); snapshot.details.forEach(addSalesOrderLine);
+  $('#sales-order-lines .select2-hidden-accessible').select2('destroy');
+  $('#sales-order-lines').empty();
+  snapshot.details.forEach(addSalesOrderLine);
+  recalcSalesOrderTotal();
   renderSalesOrderCustomFields(snapshot.custom_fields);
   $('#sales-order-identity').text(order.number + ' · ' + order.status);
   $('#sales-order-relations').attr('href', '../../views/ventas/flujo-comercial?type=sales_order&id=' + order.id);
@@ -121,7 +174,7 @@ function openSalesOrder(id) {
       if (epoch !== salesOrderEpoch) return;
       if (Number(snapshot?.order?.id) !== Number(id) || !Array.isArray(snapshot.details)) throw new Error('Respuesta de orden inválida');
       setSalesOrderCatalog(catalog);
-      salesOrderFill(snapshot); salesOrderState.set('VIEW'); $salesOrderModal.modal('show');
+      salesOrderFill(snapshot); salesOrderState.set('VIEW'); salesOrderShowDocument();
     } catch (error) {
       if (epoch === salesOrderEpoch) toastr.error(error?.responseJSON?.message || 'No se pudo consultar la orden. Vuelve a intentarlo.');
     } finally {
@@ -134,7 +187,7 @@ function setSalesOrderCatalog(catalog) {
   [['#sales-order-customer', catalog.customers, function (c) { return (c.ruc || '') + ' - ' + c.business_name; }], ['#sales-order-warehouse', catalog.warehouses, function (w) { return w.code + ' - ' + w.name; }]].forEach(function (entry) {
     var $select = $(entry[0]).empty().append($('<option>').val('').text('Seleccione'));
     (entry[1] || []).forEach(function (row) { $select.append($('<option>').val(row.id).text(entry[2](row))); });
-    if (!$select.hasClass('select2-hidden-accessible')) $select.select2({ dropdownParent: $salesOrderModal, width: '100%' });
+    if (!$select.hasClass('select2-hidden-accessible')) $select.select2({ width: '100%' });
     $select.val('').trigger('change.select2');
   });
 }
@@ -145,23 +198,29 @@ function newSalesOrder() {
     salesOrderCurrent = null; salesOrderPriceFactor = 1;
     salesOrderRequestKey = '';
     $salesOrderForm[0].reset(); appuClearValidation($salesOrderForm);
+    $('#sales-order-lines .select2-hidden-accessible').select2('destroy');
     $('#sales-order-lines,#sales-order-custom-fields').empty();
     $('#sales-order-customer,#sales-order-warehouse').val('').trigger('change.select2');
     $('#sales-order-shipping-address').html('<option value="">Dirección principal del cliente</option>');
-    $('#sales-order-total').text('0.00'); $('#sales-order-identity').text('');
+    recalcSalesOrderTotal(); $('#sales-order-identity').text('');
     var today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
     $salesOrderForm.find('[name=delivery_date]').val(today.toISOString().slice(0, 10));
-    salesOrderState.set('CREATE'); salesOrderBusy(true); $salesOrderModal.modal('show'); appuMarkSaved();
+    salesOrderState.set('CREATE'); salesOrderBusy(true); salesOrderShowDocument(); appuMarkSaved();
     $.getJSON('../../modules/ventas/ordenes.php', { catalog: 1 }).done(function (catalog) {
       if (epoch !== salesOrderEpoch) return;
       setSalesOrderCatalog(catalog); renderSalesOrderCustomFields({}); addSalesOrderLine();
-    }).fail(function () { if (epoch === salesOrderEpoch) appuShowValidation($salesOrderForm, { message: 'No se pudo cargar el catálogo. Cierra y vuelve a abrir Nueva orden.' }); })
+    }).fail(function () { if (epoch === salesOrderEpoch) appuShowValidation($salesOrderForm, { message: 'No se pudo cargar el catálogo. Pulsa Nuevo para reintentar.' }); })
       .always(function () { if (epoch === salesOrderEpoch) salesOrderBusy(false); });
   });
 }
-$('#btn-new-sales-order').on('click', newSalesOrder);
+$('#btn-new-sales-order').on('click', function () { salesOrderListTrigger = this; newSalesOrder(); });
 $('#sales-order-new').on('click', newSalesOrder);
-$('#sales-order-add-line').on('click', function () { addSalesOrderLine(); appuMarkDirty(); });
+$('#sales-order-back').on('click', salesOrderReturnToList);
+$('#sales-order-add-line').on('click', function () {
+  var $line = addSalesOrderLine();
+  $line.find('.select2-selection').trigger('focus');
+  appuMarkDirty();
+});
 $('#sales-order-edit').on('click', function () {
   if (salesOrderLoading || salesOrderSaving || !appuCan('sales.manage') || salesOrderState.get() !== 'VIEW' ||
     salesOrderCurrent?.order.status !== 'Pendiente' || salesOrderCurrent?.order.quotation_id) return;
@@ -173,12 +232,6 @@ $('#sales-order-cancel-edit').on('click', function () {
   if (salesOrderState.get() === 'EDIT' && !salesOrderLoading) openSalesOrder(salesOrderCurrent.order.id);
 });
 $salesOrderForm.on('input change', 'input,select', function () { if (['CREATE', 'EDIT'].includes(salesOrderState.get())) appuMarkDirty(); });
-$salesOrderModal.on('hide.bs.modal', function (event) {
-  if (salesOrderSaving) { event.preventDefault(); return; }
-  if (window.appuFormDirty) { event.preventDefault(); appuConfirmDiscard(function () { $salesOrderModal.modal('hide'); }); return; }
-  salesOrderEpoch++; salesOrderState.set('LIST');
-  salesOrderBusy(false);
-});
 $('#sales-order-customer').on('change', function () {
   var customerId = Number($(this).val()), customer = (salesOrderCatalog.customers || []).find(function (item) { return Number(item.id) === customerId; });
   var epoch = salesOrderEpoch;
@@ -222,7 +275,10 @@ $salesOrderForm.on('submit', function (event) {
     appuShowRequestError($salesOrderForm, xhr, 'No se pudo confirmar el guardado. Reintenta con los mismos datos.');
   });
 });
-$(document).on('click', '.js-order-view', function () { openSalesOrder(Number($(this).data('id'))); });
+$(document).on('click', '.js-order-view', function () {
+  salesOrderListTrigger = this;
+  openSalesOrder(Number($(this).data('id')));
+});
 
 function listarOrdenesVenta() {
   var epoch = ++salesOrderListEpoch;

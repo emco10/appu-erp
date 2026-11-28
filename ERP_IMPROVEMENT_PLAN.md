@@ -57,6 +57,20 @@ La evidencia inicial se obtuvo de los puntos de entrada, vistas, adaptadores, wo
 
 ## Decisiones, cambios y evidencia
 
+### Homologación visual retomada
+
+| Prioridad | Familia | Estructura y criterio de aceptación |
+|---|---|---|
+| P0 | Oferta y Orden de venta | Ficha de página completa con acciones superiores, cabecera, artículos y totales en el mismo orden. Comparar alta, consulta, retorno al listado y conversión en QA. |
+| P1 | Ventas y Compras | Reutilizar secciones, barra, grilla y totales. Adaptar origen, impuestos, saldos y estados por operación. Verificar altas directas, copias y reaperturas. |
+| P1 | Maestros e Inventario | Fichas de mantenimiento con datos generales y secciones específicas. Movimientos con origen/destino, líneas y confirmación. Verificar direcciones, almacenes y seguimiento cuando correspondan. |
+| P2 | Finanzas, Gestión, Logística y Reportes | Compartir títulos, acciones, controles, estados y tablas. En consultas, priorizar filtros, resultados y exportaciones. En finanzas y operación fiscal, mostrar importes y estado junto a la acción que los afecta. |
+
+La base es el commit `5def976` verificado en Hostinger. La revisión en producción confirmó que Oferta y Orden comparten varias reglas de guardado, pero la primera usa una página y la segunda un modal. El primer corte aplica la ficha comercial a ambas y establece controles transversales. Los siguientes cortes extienden esa base por familia, con evidencia visual en escritorio y pantalla estrecha y pruebas funcionales en QA antes de publicar. Esta rama parte del commit desplegado y conserva el trabajo pendiente de Costos de entrega en su árbol separado.
+
+- `css/style-appu.css` aporta la jerarquía de secciones, grilla, totales, controles y foco. La Orden abre dentro de su ruta como ficha de página completa y regresa al listado con sus filtros y posición lógica de teclado. Oferta comparte el orden de secciones y columnas, muestra quitar línea y conserva su catálogo y cálculo propios.
+- `tests/sales-workspace.browser.cjs` verificó ambas fichas a 1366 y 390 px. Comprueba títulos, columnas, acciones, desplazamiento de la grilla y retorno con descarte confirmado. El ciclo de Oferta en Chromium verificó consulta, edición, UDF, conflicto, reintento y anulación en MariaDB QA.
+
 - Conservar Inicio como acceso global y situar Gestión como primer módulo. Ubicar almacenes en Gestión y separar las recepciones de compra de los movimientos de inventario.
 - Organizar las entregas comerciales dentro de Ventas. Logística conserva el seguimiento de despachos y el trámite GRE. Gestión concentra Integraciones Perú y la consulta SIRE. Los enlaces quedan filtrados por el permiso de la ruta de destino.
 - Renderizar la jerarquía y la página activa desde el servidor. Usar grupos nativos del navegador para apertura por ratón o teclado. El buscador recorre el mismo menú filtrado por permisos y muestra el contexto de cada coincidencia.

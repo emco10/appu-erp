@@ -51,13 +51,13 @@
 
   <!-- APPU se carga al final para que la identidad y los ajustes adaptables
        prevalezcan sobre los estilos base de los componentes. -->
-  <link rel="stylesheet" href="<?php echo $functions->direct_sistema(); ?>/css/style-appu.css?v=<?php echo rawurlencode(SCRIPT_VER); ?>">
+  <link rel="stylesheet" href="<?php echo $functions->direct_sistema(); ?>/css/style-appu.css?v=<?php echo rawurlencode(SCRIPT_VER . '-' . substr(hash_file('sha256', dirname(__DIR__, 2) . '/css/style-appu.css'), 0, 12)); ?>">
 
   <!-- Favicons -->
   <link rel="icon" href="<?php echo $functions->direct_sistema(); ?>/img/appu-logo-oficial.jpg" type="image/jpeg">
 
 </head>
-<body class="hold-transition sidebar-mini layout-fixed">
+<body class="hold-transition sidebar-mini layout-fixed appu-workspace">
 <div class="wrapper">
 
   <!-- Navbar -->

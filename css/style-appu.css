@@ -397,6 +397,182 @@ table.dataTable tr:hover {
     height: .7rem;
 }
 
+/* Shared workspace hierarchy. Route-specific rules belong with their view. */
+.appu-workspace {
+    --appu-workspace-border: #d6dfe2;
+    --appu-workspace-surface: #fff;
+    --appu-workspace-muted: #f4f7f8;
+    --appu-workspace-gutter: clamp(.75rem, 1.6vw, 1.375rem);
+}
+
+.appu-workspace .content-header {
+    padding: 1rem var(--appu-workspace-gutter) .75rem;
+}
+
+.appu-workspace .content-header > .container-fluid,
+.appu-workspace .content > .container-fluid {
+    padding-inline: 0;
+}
+
+.appu-workspace .content-wrapper > .content {
+    padding-inline: var(--appu-workspace-gutter);
+}
+
+.appu-workspace .content-header :is(h1, .text-center.text-lg) {
+    margin: 0;
+    color: var(--appu-primary-dark);
+    font-size: 1.375rem !important;
+    font-weight: 650;
+    line-height: 1.3;
+    text-align: start !important;
+}
+
+.appu-workspace .content-header :is(h1, .text-center.text-lg) > i {
+    color: var(--appu-primary);
+    font-size: .875em;
+}
+
+.appu-workspace .content-wrapper > .appu-document-toolbar {
+    width: auto;
+    margin-inline: var(--appu-workspace-gutter);
+}
+
+.appu-workspace .appu-document-toolbar__hint {
+    display: none;
+}
+
+.appu-workspace .appu-document-toolbar__title {
+    white-space: normal;
+}
+
+.appu-workspace .content-wrapper .card,
+.appu-workspace .modal-content {
+    border-color: var(--appu-workspace-border);
+    border-radius: .375rem;
+}
+
+.appu-workspace .modal-header,
+.appu-workspace .modal-footer {
+    border-color: var(--appu-workspace-border);
+    padding: .8rem 1rem;
+}
+
+.appu-workspace .modal-title {
+    color: var(--appu-primary-dark);
+    font-size: 1.125rem;
+    font-weight: 650;
+}
+
+.appu-workspace .form-group > label {
+    margin-bottom: .3rem;
+}
+
+.appu-workspace .table thead th {
+    border-bottom: 1px solid #aabcc2 !important;
+    padding: .625rem .75rem;
+    vertical-align: middle;
+}
+
+.appu-workspace :is(.btn, .select2-selection, summary):focus-visible {
+    outline: 2px solid var(--appu-info);
+    outline-offset: 2px;
+}
+
+.appu-document-sheet .appu-document-section,
+.appu-document-sheet .appu-document-toolbar {
+    margin: 0 0 .75rem;
+}
+
+.appu-document-sheet .appu-document-section > .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .65rem 1rem;
+    background-color: var(--appu-workspace-muted) !important;
+    border-bottom: 1px solid var(--appu-workspace-border);
+    color: var(--appu-primary-dark);
+}
+
+.appu-document-sheet .appu-document-section > .card-header .card-title {
+    float: none;
+    margin: 0;
+    color: var(--appu-primary-dark) !important;
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.appu-document-sheet .appu-document-section > .card-body {
+    padding: .85rem 1rem;
+}
+
+.appu-document-sheet .appu-document-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 19rem);
+    gap: 1rem;
+}
+
+.appu-document-summary .appu-amount {
+    grid-column: 2;
+    align-self: start;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.appu-amount > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .25rem 0;
+}
+
+.appu-amount dd { margin: 0; text-align: right; }
+.appu-amount dt { font-weight: 600; }
+.appu-amount label { margin: 0; }
+.appu-amount input { width: 7rem; text-align: end; font-variant-numeric: tabular-nums; }
+.appu-amount > div:last-child {
+    margin-top: .25rem;
+    border-top: 1px solid var(--appu-workspace-border);
+    font-size: 1.0625rem;
+    font-weight: 700;
+}
+
+.appu-document-grid {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.appu-document-grid :is(th, td) {
+    vertical-align: middle;
+}
+
+.appu-document-grid input[type=number] {
+    min-width: 4.5rem;
+    text-align: end;
+}
+
+.appu-document-grid input[type=date] { min-width: 8.5rem; }
+.appu-document-grid .appu-line-article { min-width: 12rem; }
+.appu-document-grid .appu-line-description { min-width: 10rem; overflow-wrap: anywhere; }
+.appu-document-grid .appu-line-dimension { min-width: 6.5rem; }
+.appu-document-grid .appu-line-number { min-width: 5rem; text-align: end; font-variant-numeric: tabular-nums; }
+.appu-document-grid .appu-line-action { width: 1%; text-align: center; }
+.appu-document-grid-wrap:focus-visible { outline: 2px solid var(--appu-info); outline-offset: -2px; }
+
+.appu-document-sheet [hidden],
+.appu-workspace div.content[hidden],
+[data-sales-order-view="document"] > .appu-list-toolbar {
+    display: none !important;
+}
+
+@media (max-width: 767.98px) {
+    .appu-document-sheet .appu-document-summary { grid-template-columns: minmax(0, 1fr); }
+    .appu-document-summary .appu-amount { grid-column: 1; }
+    .appu-document-sheet .appu-document-toolbar__actions { display: flex; justify-content: flex-start; }
+}
+
 @media (max-width: 575.98px) {
     .sales-monthly-row {
         grid-template-columns: minmax(90px, 1fr) minmax(55px, 1.3fr) minmax(95px, 1fr);
