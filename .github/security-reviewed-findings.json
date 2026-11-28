@@ -6303,10 +6303,10 @@
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-selector",
       "path": "ajax/registro-cliente.js",
       "fingerprint": "b50be2e3b18481769dee1bc6819f941afb6843324a24e44fbe99a93b6ecf9626",
-      "source_sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a",
+      "source_sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd",
       "scanner_version": "1.184.0",
       "id": "js-audit-b50be2e3b1848176",
-      "reviewed_commit": "341ade1bbc21dbc24d8899662bde1055ddde28ff",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -6318,14 +6318,14 @@
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "ajax/registro-cliente.js:5: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. field(name) is called with local fixed suffixes for the known client fields; the fixed name-selector prefix prevents interpreting it as HTML. Ubigeo options use literal option nodes and text()/val().",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a",
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         }
       ]
@@ -8288,10 +8288,10 @@
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-selector",
       "path": "js/identity-lookup.js",
       "fingerprint": "bd9b1f84d4933eae9a2c6896b0d22be108b134b4b8bbcb1a6a4a0e8622fd9d68",
-      "source_sha256": "4170d43a80ce7d9e9f935a613a51ae95d1c9fd514838de75324888a0623179a7",
+      "source_sha256": "8139a5cfa2fb27a334fce84a4b049268661ff94d379a8b6175792ddcd25514a6",
       "scanner_version": "1.184.0",
       "id": "js-audit-bd9b1f84d4933eae",
-      "reviewed_commit": "341ade1bbc21dbc24d8899662bde1055ddde28ff",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8303,27 +8303,27 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/identity-lookup.js:5: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. options.form/documentField are fixed first-party master adapter configuration. Profile labels/values use text(), val(), and createTextNode(); appends receive constructed nodes, not provider HTML.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "js/identity-lookup.js",
-          "sha256": "4170d43a80ce7d9e9f935a613a51ae95d1c9fd514838de75324888a0623179a7",
+          "sha256": "8139a5cfa2fb27a334fce84a4b049268661ff94d379a8b6175792ddcd25514a6",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/identity-lookup-ui.test.cjs",
-          "sha256": "507bfa4dc1bf93333d7ca5154191b4e21ba6cb32d4a604d75e1faf3eacfe4ded",
+          "sha256": "d816486bde2d0d8733d36b548b5c2f7874fb5b643eed841bd8f30c37cc1dea8f",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -8333,10 +8333,10 @@
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "js/identity-lookup.js",
       "fingerprint": "ecb24ae5ee7347b67aab8016da1401fd5ab623c902ab35c7800129bb10bcf08b",
-      "source_sha256": "4170d43a80ce7d9e9f935a613a51ae95d1c9fd514838de75324888a0623179a7",
+      "source_sha256": "8139a5cfa2fb27a334fce84a4b049268661ff94d379a8b6175792ddcd25514a6",
       "scanner_version": "1.184.0",
       "id": "js-audit-ecb24ae5ee7347b6",
-      "reviewed_commit": "341ade1bbc21dbc24d8899662bde1055ddde28ff",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8348,117 +8348,27 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/identity-lookup.js:14: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. options.form/documentField are fixed first-party master adapter configuration. Profile labels/values use text(), val(), and createTextNode(); appends receive constructed nodes, not provider HTML.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "js/identity-lookup.js",
-          "sha256": "4170d43a80ce7d9e9f935a613a51ae95d1c9fd514838de75324888a0623179a7",
+          "sha256": "8139a5cfa2fb27a334fce84a4b049268661ff94d379a8b6175792ddcd25514a6",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/identity-lookup-ui.test.cjs",
-          "sha256": "507bfa4dc1bf93333d7ca5154191b4e21ba6cb32d4a604d75e1faf3eacfe4ded",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "js/identity-lookup.js",
-      "fingerprint": "b082ef57c5f78975c6c352e5d44e202a9a3130ec5f6f2f6589a92e4d05f3ec02",
-      "source_sha256": "4170d43a80ce7d9e9f935a613a51ae95d1c9fd514838de75324888a0623179a7",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-b082ef57c5f78975",
-      "reviewed_commit": "341ade1bbc21dbc24d8899662bde1055ddde28ff",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "c2e4a88d03bdffd33df4ef150e66878167762e3996d3102383909743f52a87bd"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "d1e309551bd1fedbd44f6457543858e4ea04c71c29892a3833f2c905821e43ef"
-        },
-        {
-          "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
-        },
-        {
-          "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
-      "rationale": "js/identity-lookup.js:57: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. options.form/documentField are fixed first-party master adapter configuration. Profile labels/values use text(), val(), and createTextNode(); appends receive constructed nodes, not provider HTML.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "js/identity-lookup.js",
-          "sha256": "4170d43a80ce7d9e9f935a613a51ae95d1c9fd514838de75324888a0623179a7",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/identity-lookup-ui.test.cjs",
-          "sha256": "507bfa4dc1bf93333d7ca5154191b4e21ba6cb32d4a604d75e1faf3eacfe4ded",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "js/identity-lookup.js",
-      "fingerprint": "a6da9dd8dc252ff5c2c2e2e1dad0019a926c60140ed1d4f0b6a402479ac863be",
-      "source_sha256": "4170d43a80ce7d9e9f935a613a51ae95d1c9fd514838de75324888a0623179a7",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-a6da9dd8dc252ff5",
-      "reviewed_commit": "341ade1bbc21dbc24d8899662bde1055ddde28ff",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "c2e4a88d03bdffd33df4ef150e66878167762e3996d3102383909743f52a87bd"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "d1e309551bd1fedbd44f6457543858e4ea04c71c29892a3833f2c905821e43ef"
-        },
-        {
-          "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
-        },
-        {
-          "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
-      "rationale": "js/identity-lookup.js:58: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. options.form/documentField are fixed first-party master adapter configuration. Profile labels/values use text(), val(), and createTextNode(); appends receive constructed nodes, not provider HTML.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "js/identity-lookup.js",
-          "sha256": "4170d43a80ce7d9e9f935a613a51ae95d1c9fd514838de75324888a0623179a7",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/identity-lookup-ui.test.cjs",
-          "sha256": "507bfa4dc1bf93333d7ca5154191b4e21ba6cb32d4a604d75e1faf3eacfe4ded",
+          "sha256": "d816486bde2d0d8733d36b548b5c2f7874fb5b643eed841bd8f30c37cc1dea8f",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -8471,7 +8381,7 @@
       "source_sha256": "70b69dbe431f143e5a676afb80597adb13a91c0faa76e4daf60a462712e9eafe",
       "scanner_version": "1.184.0",
       "id": "js-audit-27fbdda3ba939675",
-      "reviewed_commit": "0bece8c22a8c0ce9d41c6fa717fee3461b937d35",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8483,11 +8393,11 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         },
         {
           "path": "ajax/registro-empleado.js",
@@ -8499,8 +8409,8 @@
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/legacy-master-workspace.js:6: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. All selector options are fixed first-party master adapter configuration, not record fields. Search result cells are created with text(), the select button is a literal node with attr(), and list columns use DataTables render.text().",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -8511,7 +8421,7 @@
         },
         {
           "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "sha256": "416dbfe6c880679a4df9f2235ddd15632c5fdfab43687b217b3dd0a1514469c7",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -8524,7 +8434,7 @@
       "source_sha256": "70b69dbe431f143e5a676afb80597adb13a91c0faa76e4daf60a462712e9eafe",
       "scanner_version": "1.184.0",
       "id": "js-audit-4da990a6dc465971",
-      "reviewed_commit": "0bece8c22a8c0ce9d41c6fa717fee3461b937d35",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8536,11 +8446,11 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         },
         {
           "path": "ajax/registro-empleado.js",
@@ -8552,8 +8462,8 @@
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/legacy-master-workspace.js:6: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. All selector options are fixed first-party master adapter configuration, not record fields. Search result cells are created with text(), the select button is a literal node with attr(), and list columns use DataTables render.text().",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -8564,7 +8474,7 @@
         },
         {
           "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "sha256": "416dbfe6c880679a4df9f2235ddd15632c5fdfab43687b217b3dd0a1514469c7",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -8577,7 +8487,7 @@
       "source_sha256": "70b69dbe431f143e5a676afb80597adb13a91c0faa76e4daf60a462712e9eafe",
       "scanner_version": "1.184.0",
       "id": "js-audit-e0e46a43aab2ac50",
-      "reviewed_commit": "0bece8c22a8c0ce9d41c6fa717fee3461b937d35",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8589,11 +8499,11 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         },
         {
           "path": "ajax/registro-empleado.js",
@@ -8605,8 +8515,8 @@
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/legacy-master-workspace.js:6: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. All selector options are fixed first-party master adapter configuration, not record fields. Search result cells are created with text(), the select button is a literal node with attr(), and list columns use DataTables render.text().",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -8617,7 +8527,7 @@
         },
         {
           "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "sha256": "416dbfe6c880679a4df9f2235ddd15632c5fdfab43687b217b3dd0a1514469c7",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -8630,7 +8540,7 @@
       "source_sha256": "70b69dbe431f143e5a676afb80597adb13a91c0faa76e4daf60a462712e9eafe",
       "scanner_version": "1.184.0",
       "id": "js-audit-5a33c029824170dc",
-      "reviewed_commit": "0bece8c22a8c0ce9d41c6fa717fee3461b937d35",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8642,11 +8552,11 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         },
         {
           "path": "ajax/registro-empleado.js",
@@ -8658,8 +8568,8 @@
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/legacy-master-workspace.js:8: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. All selector options are fixed first-party master adapter configuration, not record fields. Search result cells are created with text(), the select button is a literal node with attr(), and list columns use DataTables render.text().",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -8670,7 +8580,7 @@
         },
         {
           "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "sha256": "416dbfe6c880679a4df9f2235ddd15632c5fdfab43687b217b3dd0a1514469c7",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -8683,7 +8593,7 @@
       "source_sha256": "70b69dbe431f143e5a676afb80597adb13a91c0faa76e4daf60a462712e9eafe",
       "scanner_version": "1.184.0",
       "id": "js-audit-6d4977cb784f3241",
-      "reviewed_commit": "0bece8c22a8c0ce9d41c6fa717fee3461b937d35",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8695,11 +8605,11 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         },
         {
           "path": "ajax/registro-empleado.js",
@@ -8711,8 +8621,8 @@
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/legacy-master-workspace.js:8: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. All selector options are fixed first-party master adapter configuration, not record fields. Search result cells are created with text(), the select button is a literal node with attr(), and list columns use DataTables render.text().",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -8723,7 +8633,7 @@
         },
         {
           "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "sha256": "416dbfe6c880679a4df9f2235ddd15632c5fdfab43687b217b3dd0a1514469c7",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -8736,7 +8646,7 @@
       "source_sha256": "70b69dbe431f143e5a676afb80597adb13a91c0faa76e4daf60a462712e9eafe",
       "scanner_version": "1.184.0",
       "id": "js-audit-77b40b983b35f2a7",
-      "reviewed_commit": "0bece8c22a8c0ce9d41c6fa717fee3461b937d35",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8748,11 +8658,11 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         },
         {
           "path": "ajax/registro-empleado.js",
@@ -8764,8 +8674,8 @@
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/legacy-master-workspace.js:67: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. All selector options are fixed first-party master adapter configuration, not record fields. Search result cells are created with text(), the select button is a literal node with attr(), and list columns use DataTables render.text().",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -8776,7 +8686,7 @@
         },
         {
           "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "sha256": "416dbfe6c880679a4df9f2235ddd15632c5fdfab43687b217b3dd0a1514469c7",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -8789,7 +8699,7 @@
       "source_sha256": "70b69dbe431f143e5a676afb80597adb13a91c0faa76e4daf60a462712e9eafe",
       "scanner_version": "1.184.0",
       "id": "js-audit-ad7e138d742a2fd1",
-      "reviewed_commit": "0bece8c22a8c0ce9d41c6fa717fee3461b937d35",
+      "reviewed_commit": "e0fd6e6e07ea79e80ec0637a7b7213ab89363fd0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8801,11 +8711,11 @@
         },
         {
           "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+          "sha256": "d5161e2be56ec34121fb4aa6ac5c40ad7e6d570ec56f7b1597b5f0bcb5c6a9cd"
         },
         {
           "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+          "sha256": "88bdc4515b6b49cea54cccba069802a88ef76c1514503634e6fb10534ec12c69"
         },
         {
           "path": "ajax/registro-empleado.js",
@@ -8817,8 +8727,8 @@
         }
       ],
       "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-28",
+      "reviewed_on": "2026-11-28",
       "rationale": "js/legacy-master-workspace.js:68: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. All selector options are fixed first-party master adapter configuration, not record fields. Search result cells are created with text(), the select button is a literal node with attr(), and list columns use DataTables render.text().",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -8829,7 +8739,7 @@
         },
         {
           "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "sha256": "416dbfe6c880679a4df9f2235ddd15632c5fdfab43687b217b3dd0a1514469c7",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
