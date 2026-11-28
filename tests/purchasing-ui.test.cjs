@@ -103,6 +103,44 @@ test('El campo Aprobado por no solicita nombre manual y explica el flujo',async(
 test('Costo de entrega ignora recepción anterior y bloquea doble guardado sin perder datos al fallar',async()=>{
  const t=await setup('views/compras/costos-entrega.php',['ajax/costos-entrega.js']);try{const {$}=t;t.pending(r=>r.data?.action==='receipts')[0].deferred.resolve({receipts:[{id:1,number:'EM1',provider_name:'A'},{id:2,number:'EM2',provider_name:'B'}]});$('[name=goods_receipt_id]').val('1').trigger('change');$('[name=goods_receipt_id]').val('2').trigger('change');t.pending(r=>r.data?.receipt_id==='2')[0].deferred.resolve({receipt:{cost_currency:'PEN',valuation_currency:'PEN'},details:[{code:'SEGUNDO',name:'Correcto',quantity:2,base_value:20}]});t.pending(r=>r.data?.receipt_id==='1')[0].deferred.resolve({receipt:{cost_currency:'PEN',valuation_currency:'PEN'},details:[{code:'ANTERIOR',name:'Tardío',quantity:9,base_value:90}]});assert.match($('#landed-cost-preview').text(),/SEGUNDO/);assert.doesNotMatch($('#landed-cost-preview').text(),/ANTERIOR/);$('[name=total_cost]').val('15').trigger('input');$('#landed-cost-form').trigger('submit').trigger('submit');const writes=t.pending(r=>r.method==='POST');assert.equal(writes.length,1);writes[0].deferred.reject({responseJSON:{error:'Fallo controlado'}});assert.equal($('[name=total_cost]').val(),'15');assert.equal($('#landed-cost-form [type=submit]').prop('disabled'),false);assert.match(t.notifications.at(-1).text,/Fallo controlado/);}finally{t.dom.window.close();}
 });
+test('Costo de entrega recupera el guardado, vuelve a consultar el reparto y permite abrir otro costo', async () => {
+  const t = await setup('views/compras/costos-entrega.php', ['ajax/costos-entrega.js'], '', {
+    beforeScripts(window) { window.appuNewDocumentUrl = () => window.location.href; }
+  });
+  const { $ } = t;
+  try {
+    t.pending(r => r.data?.action === 'receipts')[0].deferred.resolve({receipts:[{id:1,number:'EM-1'}]});
+    $('[name=goods_receipt_id]').val('1').trigger('change');
+    t.pending(r => r.data?.action === 'receipt')[0].deferred.resolve({
+      receipt:{cost_currency:'PEN'}, details:[{code:'A',name:'Artículo',quantity:2,base_value:20}]
+    });
+    $('[name=concept]').val('Seguro');
+    $('[name=total_cost]').val('1.23').trigger('input');
+    $('#landed-cost-form').trigger('submit');
+    const first = t.pending(r => r.method === 'POST')[0];
+    first.deferred.reject({status:0});
+    $('#landed-cost-form').trigger('submit');
+    const retry = t.pending(r => r.method === 'POST')[0];
+    assert.match(new URLSearchParams(first.data).get('request_key'), /^[A-Za-z0-9_-]{16,64}$/);
+    assert.equal(retry.data, first.data);
+    retry.deferred.resolve({cost:{id:31,number:'CE-31'},message:'Registrado'});
+    assert.equal($('#landed-cost-form').attr('data-document-mode'), 'VIEW');
+    assert.equal($('#landed-cost-form [type=submit]').prop('disabled'), true);
+    t.pending(r => r.data?.action === 'detail')[0].deferred.reject({status:503});
+    assert.equal($('#landed-cost-title').text(), 'Costo de entrega CE-31');
+    $('#landed-cost-reopen').trigger('click');
+    t.pending(r => r.data?.action === 'detail')[0].deferred.resolve({
+      cost:{id:31,number:'CE-31',currency:'PEN',total_cost:1.23,goods_receipt_id:1,status:'Registrado'},
+      details:[{code:'A',name:'Artículo',quantity:2,base_value:20,allocated_cost:1.23}]
+    });
+    assert.equal($('#landed-cost-preview-total').text(), 'PEN 1.23');
+    assert.equal($('[name=total_cost]').prop('disabled'), true);
+    $('#landed-cost-new').trigger('click');
+    assert.equal($('#landed-cost-form').attr('data-document-mode'), 'CREATE');
+    assert.equal($('[name=total_cost]').val(), '');
+    assert.equal(new URL(t.window.location.href).searchParams.has('record_id'), false);
+  } finally { t.dom.window.close(); }
+});
 test('Solicitudes conserva solicitante, navegación e ignora apertura tardía; guarda una sola vez',async()=>{
  const t=await setup('views/compras/solicitudes.php',['ajax/solicitudes.js'],'',{beforeScripts(w,$){w.scrollTo=()=>{};$('body').prepend('<div class="appu-document-toolbar"><button class="appu-doc-search"></button><button class="appu-doc-first"></button><button class="appu-doc-prev"></button><button class="appu-doc-next"></button><button class="appu-doc-last"></button><button class="appu-doc-save"></button><button class="appu-doc-history"></button></div>');}});try{
   const {$}=t;const rows=[{id:1,number:'SC1',status:'Pendiente'},{id:2,number:'SC2',status:'Pendiente'}];t.pending(r=>!r.data&&r.method==='GET')[0].deferred.resolve({requests:rows});$('#purchase-request-table tbody tr').eq(0).find('button').first().trigger('click');$('#purchase-request-table tbody tr').eq(1).find('button').first().trigger('click');const detail=id=>({request:{id,number:'SC'+id,status:'Pendiente',requester_id:id,issue_date:'2026-10-29',required_date:'2026-10-29',currency:'PEN',details:[{product_id:id,item_code:'A'+id,item_name:'Artículo'+id,quantity:2,estimated_unit_price:10}]}});t.pending(r=>r.data?.id===2)[0].deferred.resolve(detail(2));t.pending(r=>r.data?.id===1)[0].deferred.resolve(detail(1));t.pending(r=>r.data?.employees===1)[0].deferred.resolve({employees:[{id:1,text:'Empleado1'},{id:2,text:'Empleado2'}]});assert.equal($('#purchase-request-form [name=id]').val(),'2');assert.equal($('#purchase-request-requester').val(),'2');$('.appu-doc-prev').trigger('click');t.pending(r=>r.data?.id===1)[0].deferred.resolve(detail(1));assert.equal($('#purchase-request-form [name=id]').val(),'1');$('#purchase-request-form').trigger('submit').trigger('submit');const writes=t.pending(r=>r.url.endsWith('/solicitudes.php')&&r.method==='POST');assert.equal(writes.length,1);writes[0].deferred.reject({responseJSON:{error:'Reintenta'}});assert.equal($('#purchase-request-form [name=id]').val(),'1');assert.equal($('#btn-save-purchase-request').prop('disabled'),false);

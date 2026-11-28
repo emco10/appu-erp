@@ -117,10 +117,16 @@ Para Oferta, usar `APPU_QUOTATION_BROWSER_QA=1` al ejecutar `php tests/quotation
 Para comprobantes, usar `APPU_SALES_BROWSER_QA=1` al ejecutar `php tests/legacy-sales-http.php` contra la misma base local. La prueba elige series de uso interno mediante `sunat_enabled=0`.
 Para Orden de servicio, usar `APPU_SERVICE_BROWSER_QA=1` al ejecutar `php tests/service-order-http.php` contra la misma base local. La prueba realiza la escritura en QA y simula que el navegador pierde la primera respuesta.
 
+### Costos de entrega y valorización
+
+- El alta usa el mismo registro transaccional de solicitudes que los demás documentos de Compras. Un reintento recupera el resultado original. La misma clave con datos diferentes devuelve conflicto. La ficha guarda y vuelve a la consulta del reparto persistido.
+- El alta bloquea primero la recepción. El alta y la anulación bloquean los artículos afectados y su stock en orden determinista. La anulación comprueba los movimientos vigentes después de adquirir el bloqueo, incluso si otra transacción confirmó una salida después de que comenzó la consulta.
+- Archivos principales `ajax/costos-entrega.js`, `views/compras/costos-entrega.php`, `modules/compras/costos-entrega.php` y `global/landed-cost.php`. Las regresiones de Compras verifican validación por campo, pérdida de respuesta, reintento, consulta histórica, doble anulación y salida concurrente en MariaDB QA.
+
 ### Riesgos y pendientes
 
 - Hay scripts de pantalla que dependen de IDs de navegación y contratos legados de texto. Revisar selectores, permisos y compatibilidad de cada migración de UI.
 - Los marcadores de menú que aún escriben algunos controladores pueden retirarse por módulo al adoptar el armazón comercial. La selección accesible del nuevo menú se genera a partir de la URL.
-- Unificar la consulta de cabecera y líneas y verificar los controles fiscales de los comprobantes en su entorno previsto. Extender el patrón de guardado y reapertura a Costos de entrega y revisar el tratamiento de cambios simultáneos en Compras.
+- Completar la verificación de lectura conjunta de cabecera y líneas en los demás documentos y de los controles fiscales de los comprobantes en su entorno previsto. Revisar el tratamiento de cambios simultáneos en los otros documentos de Compras.
 - Antes de desplegar, actualizar la versión de los recursos de esta entrega conforme al mecanismo de publicación del ERP.
 - El catálogo de integraciones y los módulos subordinados requieren permisos y verificación fiscal independientes. Quedan pendientes la revisión visual por formulario y la medición de rendimiento con volumen representativo.
