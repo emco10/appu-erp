@@ -73,14 +73,13 @@
     previewBody.replaceChildren();
     lines.forEach(function (line, index) {
       const row = previewBody.insertRow();
-      row.insertCell().textContent = line.code;
-      row.insertCell().textContent = line.name;
-      [Number(line.quantity).toFixed(3), Number(line.base_value).toFixed(2), Number(amounts[index]).toFixed(2)]
-        .forEach(function (value) {
-          const cell = row.insertCell();
-          cell.className = 'text-right';
-          cell.textContent = value;
-        });
+      const values = [line.code, line.name, Number(line.quantity).toFixed(3),
+        Number(line.base_value).toFixed(2), Number(amounts[index]).toFixed(2)];
+      values.forEach(function (value, column) {
+        const cell = row.insertCell();
+        if (column >= 2) cell.className = 'text-right';
+        cell.textContent = value;
+      });
     });
     if (!lines.length) emptyTable(previewBody, 5, empty);
     const total = amounts.reduce((sum, value) => sum + Number(value), 0);
