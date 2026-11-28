@@ -123,6 +123,12 @@ Para Orden de servicio, usar `APPU_SERVICE_BROWSER_QA=1` al ejecutar `php tests/
 - El alta bloquea primero la recepción. El alta y la anulación bloquean los artículos afectados y su stock en orden determinista. La anulación comprueba los movimientos vigentes después de adquirir el bloqueo, incluso si otra transacción confirmó una salida después de que comenzó la consulta.
 - Archivos principales `ajax/costos-entrega.js`, `views/compras/costos-entrega.php`, `modules/compras/costos-entrega.php` y `global/landed-cost.php`. Las regresiones de Compras verifican validación por campo, pérdida de respuesta, reintento, consulta histórica, doble anulación y salida concurrente en MariaDB QA.
 
+### Rendimiento y consistencia de Recepción de proveedor
+
+- El selector de documentos ejecutaba dos consultas generales y otra por cada candidato. El detalle calculaba la cantidad física mediante una condición que mezclaba recepción directa y heredada. En MariaDB QA, con 600 candidatos, 2 700 líneas y 750 recepciones, la mediana fue de 3 051,3 ms en ocho solicitudes HTTP después de calentar la conexión.
+- El selector usa dos consultas de datos sobre la misma lectura de MariaDB y comparte el cálculo de saldo con el detalle. Cada suma parte de las claves indexadas del documento o de la línea de recepción. Dos repeticiones con el mismo volumen de QA dieron medianas de 64,4 y 66,3 ms. Las 600 filas conservaron el saldo esperado de 26 unidades por documento. No se alteró el esquema.
+- `tests/purchase-process-http.php` verifica recepción parcial sobre la orden, traspaso del saldo a la factura de reserva, rechazo de cantidades superiores al saldo, eliminación del candidato al completarlo y restitución al anular. También verifica que una línea histórica con ambas referencias se cuente una sola vez.
+
 ### Riesgos y pendientes
 
 - Hay scripts de pantalla que dependen de IDs de navegación y contratos legados de texto. Revisar selectores, permisos y compatibilidad de cada migración de UI.
