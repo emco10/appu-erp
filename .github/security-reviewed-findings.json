@@ -6134,7 +6134,7 @@
       "source_sha256": "ffc5e44545aa8a5eb9e5b797c1fb2a05a743f20baf34ff26461fc0cb16b33718",
       "scanner_version": "1.184.0",
       "id": "js-audit-3a2348517849181a",
-      "reviewed_commit": "738fc32df28690a8ecf384e000133dc3f39abf45",
+      "reviewed_commit": "681a8c95cd79923a7212e8298e04f681682e08e0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -6146,12 +6146,12 @@
         },
         {
           "path": "modules/compras/goods-receipts.php",
-          "sha256": "1a7b6a0655ce892ccfc5005afb35b22b159e5de1a56f2b3f05f0901cabd4df09"
+          "sha256": "f89fd8846d3f446679e056e3a1aa49d811cd9c34023bf386b6ddd38a95ec5da3"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
+      "dependency_review": "Compared the complete Semgrep and CodeQL reports against the deployed source. All fingerprints matched. The updated PHP endpoint keeps the same bases and purchases JSON fields and binds each quantity expression to fixed table and column names. HTTP regression covers partial balances, source inheritance and duplicate links.",
       "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewed_on": "2026-11-28",
       "rationale": "External receipt, warehouse and item values are assigned with text() or val(). Editable inputs and the cancel button are constructed as DOM nodes; the database id is coerced to Number. The only reviewed HTML sink is appuStatusBadge, which escapes the status and selects its CSS tone from a fixed allowlist.",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -6170,7 +6170,7 @@
       "source_sha256": "ffc5e44545aa8a5eb9e5b797c1fb2a05a743f20baf34ff26461fc0cb16b33718",
       "scanner_version": "1.184.0",
       "id": "js-audit-b15d5df21f72c0b1",
-      "reviewed_commit": "738fc32df28690a8ecf384e000133dc3f39abf45",
+      "reviewed_commit": "681a8c95cd79923a7212e8298e04f681682e08e0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -6182,12 +6182,12 @@
         },
         {
           "path": "modules/compras/goods-receipts.php",
-          "sha256": "1a7b6a0655ce892ccfc5005afb35b22b159e5de1a56f2b3f05f0901cabd4df09"
+          "sha256": "f89fd8846d3f446679e056e3a1aa49d811cd9c34023bf386b6ddd38a95ec5da3"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
+      "dependency_review": "Compared the complete Semgrep and CodeQL reports against the deployed source. All fingerprints matched. The updated PHP endpoint keeps the same bases and purchases JSON fields and binds each quantity expression to fixed table and column names. HTTP regression covers partial balances, source inheritance and duplicate links.",
       "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewed_on": "2026-11-28",
       "rationale": "External receipt, warehouse and item values are assigned with text() or val(). Editable inputs and the cancel button are constructed as DOM nodes; the database id is coerced to Number. The only reviewed HTML sink is appuStatusBadge, which escapes the status and selects its CSS tone from a fixed allowlist.",
       "disposition": "reviewed_audit",
       "evidence": [
@@ -6206,7 +6206,7 @@
       "source_sha256": "ffc5e44545aa8a5eb9e5b797c1fb2a05a743f20baf34ff26461fc0cb16b33718",
       "scanner_version": "1.184.0",
       "id": "js-audit-c15d7c9fd0a147c8",
-      "reviewed_commit": "738fc32df28690a8ecf384e000133dc3f39abf45",
+      "reviewed_commit": "681a8c95cd79923a7212e8298e04f681682e08e0",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -6218,12 +6218,12 @@
         },
         {
           "path": "modules/compras/goods-receipts.php",
-          "sha256": "1a7b6a0655ce892ccfc5005afb35b22b159e5de1a56f2b3f05f0901cabd4df09"
+          "sha256": "f89fd8846d3f446679e056e3a1aa49d811cd9c34023bf386b6ddd38a95ec5da3"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
+      "dependency_review": "Compared the complete Semgrep and CodeQL reports against the deployed source. All fingerprints matched. The updated PHP endpoint keeps the same bases and purchases JSON fields and binds each quantity expression to fixed table and column names. HTTP regression covers partial balances, source inheritance and duplicate links.",
       "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "reviewed_on": "2026-11-28",
       "rationale": "External receipt, warehouse and item values are assigned with text() or val(). Editable inputs and the cancel button are constructed as DOM nodes; the database id is coerced to Number. The only reviewed HTML sink is appuStatusBadge, which escapes the status and selects its CSS tone from a fixed allowlist.",
       "disposition": "reviewed_audit",
       "evidence": [
