@@ -17,7 +17,58 @@ function tr_reverse_line(PDO $pdo,array $line,array $header,int $userId):void{
 }
 $method=$_SERVER['REQUEST_METHOD']??'GET';
 if($method==='GET'){
- app_require_permission('inventory.view');$warehouses=$pdo->query("SELECT id,code,name FROM tbl_warehouse WHERE active_status=1 ORDER BY name")->fetchAll();$products=$pdo->query("SELECT id,code,name FROM tbl_product WHERE active_status=1 ORDER BY name")->fetchAll();$lots=$pdo->query("SELECT id,warehouse_id,product_id,lot_number,expiration_date,quantity,reserved_quantity FROM tbl_product_lot WHERE quantity>0 ORDER BY expiration_date IS NULL,expiration_date,lot_number")->fetchAll();$stocks=$pdo->query("SELECT warehouse_id,product_id,quantity,reserved_quantity FROM tbl_warehouse_stock WHERE quantity<>0 OR reserved_quantity<>0")->fetchAll();$transfers=$pdo->query("SELECT h.id transfer_id,h.number,h.transfer_date,h.document_date,h.status,h.comments,COUNT(d.id) line_count,SUM(d.quantity) total_quantity,w1.name from_warehouse,w2.name to_warehouse FROM tbl_inventory_transfer h LEFT JOIN tbl_inventory_transfer_detail d ON d.transfer_id=h.id LEFT JOIN tbl_warehouse w1 ON w1.id=h.from_warehouse_id LEFT JOIN tbl_warehouse w2 ON w2.id=h.to_warehouse_id GROUP BY h.id ORDER BY h.id DESC LIMIT 100")->fetchAll();echo json_encode(compact('warehouses','products','lots','stocks','transfers'),JSON_UNESCAPED_UNICODE);exit;
+ app_require_permission('inventory.view');
+ if (($_GET['action'] ?? '') === 'detail') {
+  $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+  if ($id === false) tr_error('Selecciona una transferencia válida.');
+  header('Cache-Control: private, no-store');
+  $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+  $pdo->exec('START TRANSACTION READ ONLY');
+  try {
+   $header = $pdo->prepare('SELECT id, number, transfer_date, document_date, status, comments FROM tbl_inventory_transfer WHERE id = ?');
+   $header->execute([$id]);
+   $transfer = $header->fetch();
+   if (!$transfer) {
+    $pdo->exec('ROLLBACK');
+    http_response_code(404);
+    echo json_encode(['error' => 'La transferencia no está disponible.'], JSON_UNESCAPED_UNICODE);
+    exit;
+   }
+   $detail = $pdo->prepare(
+    'SELECT line.line_number, product.code, product.name, origin.name AS origin, destination.name AS destination,
+        lot.lot_number, line.quantity, line.unit_cost, line.inventory_value
+     FROM tbl_inventory_transfer_detail line
+     JOIN tbl_product product ON product.id = line.product_id
+     JOIN tbl_warehouse origin ON origin.id = line.from_warehouse_id
+     JOIN tbl_warehouse destination ON destination.id = line.to_warehouse_id
+     LEFT JOIN tbl_product_lot lot ON lot.id = line.lot_id
+     WHERE line.transfer_id = ?
+     UNION ALL
+     SELECT 1, product.code, product.name, origin.name, destination.name, lot.lot_number,
+        legacy.quantity, NULL, NULL
+     FROM tbl_inventory_transfer legacy
+     JOIN tbl_product product ON product.id = legacy.product_id
+     JOIN tbl_warehouse origin ON origin.id = legacy.from_warehouse_id
+     JOIN tbl_warehouse destination ON destination.id = legacy.to_warehouse_id
+     LEFT JOIN tbl_product_lot lot ON lot.id = legacy.lot_id
+     WHERE legacy.id = ? AND NOT EXISTS (
+        SELECT 1 FROM tbl_inventory_transfer_detail existing WHERE existing.transfer_id = legacy.id
+     )
+     ORDER BY line_number'
+   );
+   $detail->execute([$id, $id]);
+   $lines = $detail->fetchAll();
+   $pdo->exec('ROLLBACK');
+   echo json_encode(compact('transfer', 'lines'), JSON_UNESCAPED_UNICODE);
+  } catch (Throwable $error) {
+   if ($pdo->inTransaction()) $pdo->rollBack();
+   error_log('APPU transfer detail could not be read');
+   http_response_code(500);
+   echo json_encode(['error' => 'No se pudo consultar la transferencia. Reintenta.'], JSON_UNESCAPED_UNICODE);
+  }
+  exit;
+ }
+ $warehouses=$pdo->query("SELECT id,code,name FROM tbl_warehouse WHERE active_status=1 ORDER BY name")->fetchAll();$products=$pdo->query("SELECT id,code,name FROM tbl_product WHERE active_status=1 ORDER BY name")->fetchAll();$lots=$pdo->query("SELECT id,warehouse_id,product_id,lot_number,expiration_date,quantity,reserved_quantity FROM tbl_product_lot WHERE quantity>0 ORDER BY expiration_date IS NULL,expiration_date,lot_number")->fetchAll();$stocks=$pdo->query("SELECT warehouse_id,product_id,quantity,reserved_quantity FROM tbl_warehouse_stock WHERE quantity<>0 OR reserved_quantity<>0")->fetchAll();$transfers=$pdo->query("SELECT h.id transfer_id,h.number,h.transfer_date,h.document_date,h.status,h.comments,COUNT(d.id) line_count,SUM(d.quantity) total_quantity,w1.name from_warehouse,w2.name to_warehouse FROM tbl_inventory_transfer h LEFT JOIN tbl_inventory_transfer_detail d ON d.transfer_id=h.id LEFT JOIN tbl_warehouse w1 ON w1.id=h.from_warehouse_id LEFT JOIN tbl_warehouse w2 ON w2.id=h.to_warehouse_id GROUP BY h.id ORDER BY h.id DESC LIMIT 100")->fetchAll();echo json_encode(compact('warehouses','products','lots','stocks','transfers'),JSON_UNESCAPED_UNICODE);exit;
 }
 app_require_permission('inventory.manage');$action=strtolower(trim((string)($_POST['action']??'create')));if(!in_array($action,['create','cancel'],true))tr_error('Accion de transferencia invalida.');$userId=(int)($_SESSION['loggedInUser']['USERID']??0);
 try{

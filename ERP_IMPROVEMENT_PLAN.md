@@ -148,3 +148,11 @@ La ficha usa el identificador cargado para activar las cuatro flechas y calcular
 La barra compartida se aplica a Oferta, Factura, Boleta, Nota de crédito, Orden de compra y de servicio, Factura de proveedor, Recepción, Orden de venta, Entrega, Costos de entrega y entradas y salidas de inventario. En fichas con consulta dentro de la página se mantiene el documento anterior hasta que se completa la lectura. Solicitudes de compra y Maestros ya tienen flechas enlazadas a sus propios registros. Transferencias y cobros/pagos requieren adaptar sus vistas de consulta e historial.
 
 Los archivos de referencia son `js/document-navigation.js`, `js/footer-functions.js`, `modules/documentos/navegacion.php` y los controladores de Orden de venta, Entregas, Costos de entrega y movimientos de inventario. La regresión cubre límites, cambios de documento, reintentos, respuestas tardías y aislamiento por tipo.
+
+### Consulta de transferencias, cobros y pagos
+
+Transferencias ofrece consulta con los artículos, almacenes, lotes y valores guardados, incluida la lectura de una transferencia histórica que solo tenga la cabecera original. Las flechas mantienen fija la ficha hasta que se recuperan el encabezado y todas las líneas. Después de guardar, la ficha abre por el identificador confirmado.
+
+El historial de Finanzas permite abrir cada cobro o pago. Las cuatro flechas consultan únicamente su tipo y muestran los documentos a los que se aplicó el importe. El detalle usa una lectura consistente y evita el paso de regularización de saldos de la pantalla de cartera. La prueba HTTP verifica cantidades, valorización, aplicaciones y ausencia de cambios al consultar.
+
+Solicitudes conserva la marca de edición hasta obtener la respuesta de consulta y muestra la posición real dentro del registro. Durante una consulta fallida se conserva el borrador.

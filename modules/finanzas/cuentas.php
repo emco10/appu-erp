@@ -8,6 +8,46 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'){
  app_require_permission('finance.view');
  $requestedType=strtolower(trim((string)($_GET['type']??'')));
  if(!in_array($requestedType,['','receivable','payable'],true))$json(422,['error'=>'Tipo de cuenta financiera inválido.']);
+ if (($_GET['action'] ?? '') === 'payment_detail') {
+  $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+  if ($id === false || $requestedType === '') $json(422, ['error' => 'Selecciona un cobro o pago válido.']);
+  header('Cache-Control: private, no-store');
+  $incoming = $requestedType === 'receivable';
+  try {
+   $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+   $pdo->exec('START TRANSACTION READ ONLY');
+   $header = $pdo->prepare($incoming
+    ? 'SELECT header.id, header.payment_number, header.payment_date, header.currency, header.total_amount,
+        header.payment_method, header.reference, header.notes, header.status, account.name AS account_name
+       FROM tbl_incoming_payment header LEFT JOIN tbl_financial_account account ON account.id = header.financial_account_id
+       WHERE header.id = ?'
+    : 'SELECT header.id, header.payment_number, header.payment_date, header.currency, header.total_amount,
+        header.payment_method, header.reference, header.notes, header.status, account.name AS account_name
+       FROM tbl_outgoing_payment header LEFT JOIN tbl_financial_account account ON account.id = header.financial_account_id
+       WHERE header.id = ?');
+   $header->execute([$id]);
+   $payment = $header->fetch();
+   $allocations = [];
+   if ($payment) {
+    $detail = $pdo->prepare($incoming
+     ? 'SELECT account.document_number, detail.applied_amount, detail.notes
+        FROM tbl_incoming_payment_detail detail JOIN tbl_accounts_receivable account ON account.id = detail.account_receivable_id
+        WHERE detail.incoming_payment_id = ? ORDER BY detail.id'
+     : 'SELECT account.document_number, detail.applied_amount, detail.notes
+        FROM tbl_outgoing_payment_detail detail JOIN tbl_accounts_payable account ON account.id = detail.account_payable_id
+        WHERE detail.outgoing_payment_id = ? ORDER BY detail.id');
+    $detail->execute([$id]);
+    $allocations = $detail->fetchAll();
+   }
+   $pdo->exec('ROLLBACK');
+  } catch (Throwable $error) {
+   if ($pdo->inTransaction()) $pdo->rollBack();
+   error_log('APPU payment detail could not be read');
+   $json(500, ['error' => 'No se pudo consultar el cobro o pago. Reintenta.']);
+  }
+  if (!$payment) $json(404, ['error' => 'El cobro o pago solicitado no está disponible.']);
+  $json(200, compact('payment', 'allocations') + ['type' => $requestedType]);
+ }
  try{
   $pdo->exec("INSERT IGNORE INTO tbl_accounts_receivable(document_type,document_id,document_number,customer_id,issue_date,due_date,currency,total_amount,balance_amount) SELECT 'invoice',id,CONCAT(series,'-',number),customer_id,date,DATE_ADD(date,INTERVAL payment_days DAY),currency,total_net,total_net FROM tbl_invoice WHERE customer_id>0 AND status NOT IN(2,4)");
   $pdo->exec("INSERT IGNORE INTO tbl_accounts_receivable(document_type,document_id,document_number,customer_id,issue_date,due_date,currency,total_amount,balance_amount) SELECT 'receipt',id,CONCAT(series,'-',number),customer_id,date,DATE_ADD(date,INTERVAL payment_days DAY),currency,total_net,total_net FROM tbl_receipt WHERE customer_id>0 AND status NOT IN(2,4)");
