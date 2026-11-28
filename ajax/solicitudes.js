@@ -7,7 +7,7 @@ $(function () {
     var editable=appuCan('purchases.manage')&&!saving&&!loadingRequest&&(!request || request.status==='Pendiente');
     $('#purchase-request-form :input').prop('disabled',!editable);
     $('#btn-save-purchase-request').prop('disabled',!editable);
-    $('.card-primary .card-title').first().text(request?(editable?'Editar solicitud '+request.number:'Consultar solicitud '+request.number):'Nueva solicitud');
+    $('#purchase-request-context').text(request?(editable?'Editar solicitud '+request.number:'Consultar solicitud '+request.number):'Nueva solicitud');
     $('.appu-doc-save').prop('disabled',!editable);$('.appu-doc-history').prop('disabled',!request);
     $('.appu-document-toolbar').prop('inert', saving);
     $('#purchase-request-form').attr('data-mode',request?(editable?'EDIT':'VIEW'):'CREATE').attr('aria-busy',saving||loadingRequest?'true':'false');
@@ -16,6 +16,7 @@ $(function () {
   function openRequest(id) {
     if(saving)return;var epoch=++requestEpoch;productRequest++;selectedProduct=null;loadingRequest=true;setRequestMode(currentRequest);
     $.getJSON('../../modules/compras/solicitudes.php',{id:id}).done(function(response){if(epoch!==requestEpoch)return;var request=response.request;if(!request||Number(request.id)!==Number(id)){loadingRequest=false;setRequestMode(currentRequest);return toastr.warning('La solicitud no está disponible.');}currentRequest=request;loadingRequest=false;requestKey='';
+      $('#purchase-request-reopen').addClass('d-none');
       pendingRequester=String(request.requester_id);var $requester=$('#purchase-request-requester');if(!$requester.find('option[value="'+pendingRequester+'"]').length)$requester.append($('<option>').val(pendingRequester).text(request.requester_name||'Empleado '+pendingRequester));
       $('#purchase-request-form input[name="id"]').val(request.id);$requester.val(pendingRequester).trigger('change.select2');
       $('#purchase-request-form [name="issue_date"]').val(request.issue_date);$('#purchase-request-form [name="required_date"]').val(request.required_date);$('#purchase-request-form [name="currency"]').val(request.currency);$('#purchase-request-form [name="observation"]').val(request.observation||'');
@@ -88,6 +89,7 @@ $(function () {
     var data = $(form).serializeArray();
     requestKey ||= appuRequestKey();
     data.push({ name: "details", value: JSON.stringify(details) }, { name: "request_key", value: requestKey });
+    if (currentRequest) data.push({ name: "version", value: currentRequest.version || "" });
     appuClearValidation(form);
     saving = true;
     setRequestMode(currentRequest);
@@ -105,6 +107,7 @@ $(function () {
       openRequest(response.id);
       load();
     }).fail(function (xhr) {
+      if (xhr.status === 409 && currentRequest) $('#purchase-request-reopen').removeClass('d-none');
       appuShowRequestError(form, xhr, "No se pudo guardar la solicitud. Reintenta con los mismos datos.");
     }).always(function () {
       saving = false;
@@ -138,6 +141,14 @@ $(function () {
       filterRows();updateNavigation();
     }).fail(function(){toastr.error('No se pudieron cargar las solicitudes.');});
   }
+  $('#purchase-request-reopen').on('click', function () {
+    if (!currentRequest || loadingRequest || saving) return;
+    var hadChanges = window.appuFormDirty;
+    window.appuConfirmDiscard(function () {
+      if (hadChanges) window.appuMarkDirty();
+      openRequest(currentRequest.id);
+    });
+  });
   function updateNavigation(){var index=currentRequest?requestRows.findIndex(function(row){return Number(row.id)===Number(currentRequest.id);}):-1;$('.appu-doc-first,.appu-doc-prev').prop('disabled',saving||loadingRequest||!requestRows.length||index===0);$('.appu-doc-next,.appu-doc-last').prop('disabled',saving||loadingRequest||!requestRows.length||index===requestRows.length-1);}
   function filterRows(){var term=String($('#purchase-request-search').val()||'').replace(/\*/g,'').toLowerCase();$('#purchase-request-table tbody tr').each(function(){$(this).toggle(!term||$(this).text().toLowerCase().indexOf(term)!==-1);});}
   $('#purchase-request-search').on('input',filterRows);

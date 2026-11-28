@@ -2,7 +2,11 @@
   <div class="content-header"><div class="container-fluid"><h1 class="m-0"><i class="fas fa-clipboard-check mr-2"></i>Solicitudes de compra</h1><p class="text-muted mb-0">Requerimientos internos antes de emitir una orden de compra.</p></div></div>
   <div class="content"><div class="container-fluid">
     <div class="card">
-      <div class="card-header"><h2 class="card-title">Datos del documento</h2></div>
+      <div class="card-header d-flex flex-wrap align-items-center" style="gap:.5rem">
+        <h2 class="card-title mr-auto">Datos del documento</h2>
+        <span id="purchase-request-context" role="status">Nueva solicitud</span>
+        <button type="button" id="purchase-request-reopen" class="btn btn-sm btn-outline-secondary d-none">Actualizar consulta</button>
+      </div>
       <div class="card-body">
         <form id="purchase-request-form" class="appu-document-sheet">
           <input type="hidden" name="id">

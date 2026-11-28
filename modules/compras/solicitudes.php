@@ -10,6 +10,29 @@ header('Content-Type: application/json; charset=utf-8');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $json = static function (int $status, array $payload): void { http_response_code($status); echo json_encode($payload, JSON_UNESCAPED_UNICODE); exit; };
 
+function purchase_request_snapshot(PDO $pdo, int $id, bool $lock = false): ?array
+{
+    $header = $pdo->prepare('SELECT * FROM tbl_purchase_request WHERE id=?' . ($lock ? ' FOR UPDATE' : ''));
+    $header->execute([$id]);
+    $request = $header->fetch();
+    if (!$request) return null;
+
+    $lines = $pdo->prepare('SELECT request_detail.*, product.unit_value AS unit_value FROM tbl_purchase_request_detail request_detail LEFT JOIN tbl_product product ON product.id=request_detail.product_id WHERE request_detail.request_id=? ORDER BY request_detail.id');
+    $lines->execute([$id]);
+    $details = $lines->fetchAll();
+    $fields = $pdo->prepare("SELECT field_definition_id,field_value FROM tbl_custom_field_value WHERE entity='purchase_request' AND record_id=? ORDER BY field_definition_id");
+    $fields->execute([$id]);
+    $customValues = $fields->fetchAll(PDO::FETCH_KEY_PAIR);
+
+    $storedDetails = $details;
+    foreach ($storedDetails as &$detail) unset($detail['unit_value']);
+    unset($detail);
+    $request['version'] = hash('sha256', json_encode([$request,$storedDetails,$customValues], JSON_THROW_ON_ERROR));
+    $request['details'] = $details;
+    $request['custom_fields'] = $customValues;
+    return $request;
+}
+
 if ($method === 'GET') {
     app_require_permission('purchases.view');
     if (isset($_GET['employees'])) {
@@ -19,14 +42,22 @@ if ($method === 'GET') {
     }
     $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
     if ($id !== false && $id !== null && $id > 0) {
-        $statement = $pdo->prepare("SELECT request.*, CONCAT_WS(' ', employee.name, employee.last_name_1, employee.last_name_2) AS requester_name FROM tbl_purchase_request request LEFT JOIN tbl_employee employee ON employee.id = request.requester_id WHERE request.id = ? LIMIT 1");
-        $statement->execute([$id]);
-        $request = $statement->fetch();
+        try {
+            $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+            $pdo->beginTransaction();
+            $request = purchase_request_snapshot($pdo, $id);
+            if ($request) {
+                $employee = $pdo->prepare("SELECT CONCAT_WS(' ',name,last_name_1,last_name_2) FROM tbl_employee WHERE id=?");
+                $employee->execute([$request['requester_id']]);
+                $request['requester_name'] = (string)$employee->fetchColumn();
+            }
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('APPU purchase request detail: '.$error->getMessage());
+            $json(500, ['error'=>'No se pudo consultar la solicitud de compra.']);
+        }
         if (!$request) $json(404, ['error' => 'Solicitud no encontrada.']);
-        $details = $pdo->prepare('SELECT request_detail.*, product.unit_value AS unit_value FROM tbl_purchase_request_detail request_detail LEFT JOIN tbl_product product ON product.id = request_detail.product_id WHERE request_detail.request_id = ? ORDER BY request_detail.id');
-        $details->execute([$id]);
-        $request['details'] = $details->fetchAll();
-        $custom=$pdo->prepare("SELECT field_definition_id,field_value FROM tbl_custom_field_value WHERE entity='purchase_request' AND record_id=?");$custom->execute([$id]);$request['custom_fields']=[];foreach($custom->fetchAll() as $value)$request['custom_fields'][(string)$value['field_definition_id']]=$value['field_value'];
         $json(200, ['request' => $request]);
     }
     $status = trim((string)($_GET['status'] ?? ''));
@@ -37,6 +68,10 @@ if ($method === 'GET') {
     $json(200, ['requests' => $statement->fetchAll()]);
 }
 
+if ($method !== 'POST') {
+    header('Allow: GET, POST');
+    $json(405, ['error'=>'Método no permitido.']);
+}
 app_require_permission('purchases.manage');
 $action = strtolower(trim((string)($_POST['action'] ?? 'save')));
 try {
@@ -69,7 +104,9 @@ try {
         $pdo->commit();
         $json(200, $replay);
     }
-    $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+    $inputId = $_POST['id'] ?? '';
+    $id = $inputId === '' ? null : filter_var($inputId, FILTER_VALIDATE_INT);
+    if ($inputId !== '' && (!$id || $id < 1)) throw new InvalidArgumentException('Solicitud inválida.');
     $requesterId = filter_var($_POST['requester_id'] ?? 0, FILTER_VALIDATE_INT);
     $issueDate = trim((string)($_POST['issue_date'] ?? date('Y-m-d')));
     $requiredDate = trim((string)($_POST['required_date'] ?? $issueDate));
@@ -101,16 +138,20 @@ try {
         $line = round($quantity * $price * (1-(float)$discount/100),2); $total += $line;
         $normalized[] = [$productId, (string)$product['code'], (string)$product['name'], (string)$product['description'], $quantity, $price, (float)$discount, $line, $dimensions['project_code'], $dimensions['cost_center_code'], $dimensions['lot_number'], $dimensions['serial_number'], $dimensions['expiration_date']];
     }
-    if ($id === false || $id === null || $id < 1) {
+    if ($id === null) {
         $number = app_next_document_number($pdo, 'PURCHASE_REQUEST', 'SC');
         $statement = $pdo->prepare("INSERT INTO tbl_purchase_request (number,status,requester_id,issue_date,required_date,currency,observation,total_estimate,created_by) VALUES (?, 'Pendiente', ?, ?, ?, ?, ?, ?, ?)");
         $statement->execute([$number, $requesterId ?: 0, $issueDate, $requiredDate, $currency, $observation, $total, (int)$_SESSION['loggedInUser']['USERID']]);
         $id = (int)$pdo->lastInsertId();
         $previous = '';
     } else {
-        $lock = $pdo->prepare('SELECT number,status FROM tbl_purchase_request WHERE id = ? FOR UPDATE'); $lock->execute([$id]); $existing = $lock->fetch();
+        $existing = purchase_request_snapshot($pdo, $id, true);
         if (!$existing) throw new DomainException('Solicitud no encontrada.');
-        if ($existing['status'] !== 'Pendiente') throw new DomainException('Solo se pueden editar solicitudes pendientes.');
+        $version = $_POST['version'] ?? '';
+        if (!is_string($version) || !hash_equals($existing['version'], $version)) {
+            throw new DomainException('La solicitud cambió desde que la abriste. Consulta la versión actual antes de guardar.', 409);
+        }
+        if ($existing['status'] !== 'Pendiente') throw new DomainException('Solo se pueden editar solicitudes pendientes.', 409);
         $number = $existing['number']; $previous = $existing['status'];
         $pdo->prepare('UPDATE tbl_purchase_request SET requester_id=?,issue_date=?,required_date=?,currency=?,observation=?,total_estimate=?,last_update=NOW() WHERE id=?')->execute([$requesterId ?: 0, $issueDate, $requiredDate, $currency, $observation, $total, $id]);
         $pdo->prepare('DELETE FROM tbl_purchase_request_detail WHERE request_id = ?')->execute([$id]);
