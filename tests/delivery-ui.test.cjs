@@ -22,7 +22,7 @@ test('Entrega ignora el origen anterior y Nuevo limpia cabecera, líneas y UDF',
     assert.equal($('[name=recipient_name]').val(), 'Cliente 20');
     assert.equal($('.js-guide-quantity').attr('data-source-detail-id'), '20');
     $('#guide-custom-7').val('Anterior'); const key = $('#remission-guide-form [name=request_key]').val();
-    $('#btn-new-remission-guide').trigger('click');
+    $('#guide-reset').trigger('click');
     assert.equal($('[name=recipient_name]').val(), ''); assert.equal($('.js-guide-quantity').length, 0); assert.equal($('#guide-custom-fields').text(), '');
     assert.notEqual($('#remission-guide-form [name=request_key]').val(), key);
     assert.equal($('#remission-guide-form').attr('data-document-mode'), 'CREATE');
@@ -44,9 +44,10 @@ test('Entrega muestra todos los errores y conserva datos/identificador para rein
     t.pending(r => r.method === 'POST')[0].deferred.resolve({ guide_id: 99, number: 'EN-99', delivery_status: 'Parcial', message: 'Entrega registrada' });
     $('#remission-guide-form').trigger('submit');
     assert.equal(t.requests.filter(r => r.method === 'POST').length, 2);
-    $('#remission-guide-modal').trigger('shown.bs.modal');
-    assert.equal($('#remission-guide-form').attr('data-document-mode'), 'LIST'); assert.equal(t.window.appuFormDirty, false);
-    $('#remission-guide-modal').trigger('hidden.bs.modal');
+    assert.equal($('#remission-guide-form').attr('data-document-mode'), 'VIEW');
+    assert.equal($('#guide-create-panel').prop('hidden'), true);
+    assert.equal($('#guide-preview-panel').prop('hidden'), false);
+    assert.equal(t.window.appuFormDirty, false);
     const detail = t.pending(r => r.data?.action === 'detail')[0];
     assert.equal(detail.data.guide_id, 99);
     detail.deferred.resolve({ guide: { number: 'EN-99', source_number: 'OV-10' }, details: [] });

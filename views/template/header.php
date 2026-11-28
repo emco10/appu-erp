@@ -57,7 +57,7 @@
   <link rel="icon" href="<?php echo $functions->direct_sistema(); ?>/img/appu-logo-oficial.jpg" type="image/jpeg">
 
 </head>
-<body class="hold-transition sidebar-mini layout-fixed appu-workspace">
+<body class="hold-transition sidebar-mini layout-fixed appu-workspace" data-appu-layout="<?php echo htmlspecialchars($workspaceLayout ?? 'query', ENT_QUOTES, 'UTF-8'); ?>">
 <div class="wrapper">
 
   <!-- Navbar -->

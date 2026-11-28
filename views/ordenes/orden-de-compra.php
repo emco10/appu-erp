@@ -13,7 +13,7 @@
     </div>
     <div class="content">
         <div class="container-fluid">
-        	<div style="max-width: 1140px; margin: 0 auto;">
+            <div class="appu-workspace-page">
         		<div class="card">
         			<div class="card-body">
         				<div class="row mb-2">
@@ -36,7 +36,7 @@
 	                    <div class="card-header">
 	                    	<div class="row">
 	                    		<div class="col-md-3">
-	                    			<div class="card-title">Datos de Orden</div>
+                                    <h2 class="card-title">Datos del documento</h2>
 	                    		</div>
 	                    		<div class="col-md-9">
 	                    			<div class="row">
@@ -278,7 +278,7 @@
                         <?php endif; ?>
 	                        <div class="card card-danger">
 	                            <div class="card-header">
-	                            	<div class="card-title"><i class="fas fa-box"></i>&nbsp;&nbsp;Datos del Artículo</div>
+                                    <h2 class="card-title">Artículos</h2>
 	                            </div>
 	                            <div class="card-body">
 	                                <div class="row">
@@ -381,7 +381,7 @@
 	                    	</div>
 	                    	<div class="row">
 		                        <div class="table-responsive">
-		                            <table id="table-ord-compras" class="table table-bordered table-hover">
+		                            <table id="table-ord-compras" class="table table-bordered table-hover appu-document-grid">
 		                                <thead>
 		                                    <tr>
 		                                        <th>Nro.</th>
@@ -405,36 +405,14 @@
 		                            </table>
 		                        </div>
 	                        </div>
-	                        <div class="row mt-3">
-			                	<div class="col-md-4"></div>
-			                	<div class="col-md-4"></div>
-			                	<div class="col-md-4">
-			                		<div class="row">
-			                			<div class="col-md-5 text-right">
-			                				<label>Total Compra</label>
-			                			</div>
-			                			<div class="col-md-7">
-			                				<input type="text" name="orden_totcompra" class="form-control" readonly>
-			                			</div>
-			                		</div>
-			                		<div class="row mt-2">
-			                			<div class="col-md-5 text-right">
-			                				<label>IGV</label>
-			                			</div>
-			                			<div class="col-md-7">
-			                				<input type="text" name="orden_igv" class="form-control" readonly>
-			                			</div>
-			                		</div>
-			                		<div class="row mt-2">
-			                			<div class="col-md-5 text-right">
-			                				<label>Total Neto</label>
-			                			</div>
-			                			<div class="col-md-7">
-			                				<input type="text" name="orden_totneto" class="form-control" readonly>
-			                			</div>
-			                		</div>
-			                	</div>
-	                		</div>
+	                        <section class="appu-document-totals" aria-labelledby="document-totals-title">
+	                            <h2 id="document-totals-title">Totales</h2>
+	                            <dl class="appu-amount">
+	                                <div><dt><label for="total-orden_totcompra">Subtotal</label></dt><dd><input id="total-orden_totcompra" type="text" name="orden_totcompra" class="form-control form-control-sm" readonly></dd></div>
+	                                <div><dt><label for="total-orden_igv">IGV</label></dt><dd><input id="total-orden_igv" type="text" name="orden_igv" class="form-control form-control-sm" readonly></dd></div>
+	                                <div><dt><label for="total-orden_totneto">Total</label></dt><dd><input id="total-orden_totneto" type="text" name="orden_totneto" class="form-control form-control-sm" readonly></dd></div>
+	                            </dl>
+	                        </section>
 	                    </div>
 	                </div>
 	                <div class="row mt-3 mb-3">

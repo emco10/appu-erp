@@ -1,9 +1,21 @@
 $(function () {
   $("#m_logistica_guias").addClass("active");
-  $(document).prop("title", "Guia de Remision - APPU");
+  $(document).prop("title", "Entregas y guías de remisión - APPU");
   var guideEpoch = 0, guideSourceEpoch = 0, guideListEpoch = 0, guideViewEpoch = 0, guidePreview = null, guideSaving = false, guideLoading = false;
-  var $guideForm = $('#remission-guide-form'), $guideModal = $('#remission-guide-modal');
+  var $guideForm = $('#remission-guide-form');
+  var guideListTrigger = null;
   var guideState = appuDocumentState('LIST', function (mode) { $guideForm.attr('data-document-mode', mode); });
+  function showGuidePanel(mode) {
+    guideState.set(mode);
+    $('#guide-page').attr('data-guide-page-view', mode);
+    $('#guide-list').prop('hidden', mode !== 'LIST');
+    $('#guide-create-panel').prop('hidden', mode !== 'CREATE');
+    $('#guide-preview-panel').prop('hidden', mode !== 'VIEW');
+    var $title = $('#guide-title').text(mode === 'LIST' ? 'Entregas y guías de remisión' : 'Entrega y guía de remisión');
+    if (mode === 'LIST' && guideListTrigger && document.contains(guideListTrigger)) guideListTrigger.focus();
+    else $title.trigger('focus');
+    if (mode === 'LIST') guideListTrigger = null;
+  }
   function guideError(xhr, fallback) { var response = xhr.responseJSON || {}; return response.message || (typeof response.error === 'string' ? response.error : fallback); }
   function guideBusy(busy) {
     guideSaving = busy; $guideForm.find('button,input,select').prop('disabled', busy);
@@ -92,7 +104,7 @@ $(function () {
       sources.forEach(function (source) {
         options.push({ id: source.source_type + ":" + source.id, text: source.source_type + " " + source.document_number + " - " + source.customer_name });
       });
-      $("#guide-source").empty().select2({ data: options, dropdownParent: $("#remission-guide-modal") });
+      $("#guide-source").empty().select2({ data: options, width: "100%" });
       var params = new URLSearchParams(window.location.search), type = params.get('source_type'), id = Number(params.get('source_id'));
       if (!window.appuGuideSourceHandled && ['sales_order','invoice','receipt'].includes(type) && id > 0) {
         window.appuGuideSourceHandled = true; var key = type + ':' + id;
@@ -101,7 +113,7 @@ $(function () {
       }
     }).fail(function (xhr) {
       if (epoch !== guideEpoch) return;
-      $("#guide-source").empty().select2({ data: [{ id: "", text: "No se pudieron cargar los documentos de origen." }], dropdownParent: $("#remission-guide-modal") });
+      $("#guide-source").empty().select2({ data: [{ id: "", text: "No se pudieron cargar los documentos de origen." }], width: "100%" });
       toastr.error(guideError(xhr, "No se pudieron cargar los documentos de origen. Verifica tu conexión y permisos."));
     });
   }
@@ -117,7 +129,7 @@ $(function () {
     $("#guide-source").val("").trigger("change");
     $("#remission-guide-form [name='source_type'], #remission-guide-form [name='source_id']").val("");
     $("#guide-items tbody").html('<tr><td colspan="11" class="text-center text-muted">Selecciona un documento de origen.</td></tr>');
-    $("#remission-guide-modal").modal("show");
+    showGuidePanel('CREATE');
     appuMarkSaved();
   }
 
@@ -143,7 +155,10 @@ $(function () {
 
   function readGuide(id) {
     var request = ++guideViewEpoch; guidePreview = null;
-    $('#guide-preview-header').text('Cargando entrega…'); $('#guide-preview-lines').empty(); $('#guide-preview-print').prop('disabled', true); $('#guide-preview-modal').modal('show');
+    $('#guide-preview-header').text('Cargando entrega…');
+    $('#guide-preview-lines').empty();
+    $('#guide-preview-print').prop('disabled', true);
+    showGuidePanel('VIEW');
     $.getJSON('../../modules/logistica/guias.php', { action: 'detail', guide_id: id }).done(function (data) {
       if (request !== guideViewEpoch) return;
       guidePreview = data; var guide = data.guide, $header = $('#guide-preview-header').empty();
@@ -153,9 +168,15 @@ $(function () {
     }).fail(function (xhr) { if (request === guideViewEpoch) $('#guide-preview-header').text(guideError(xhr, 'No se pudo consultar la entrega.')); });
   }
 
-  $("#btn-new-remission-guide").on("click", function () {
+  $("#btn-new-remission-guide, #guide-reset").on("click", function () {
     if (guideSaving || !appuCan('logistics.manage')) return;
-    appuConfirmDiscard(function () { resetGuideForm(); loadSources(); loadGuideWarehouses(); });
+    if (this.id === 'btn-new-remission-guide') guideListTrigger = this;
+    appuConfirmDiscard(function () {
+      guideViewEpoch++;
+      resetGuideForm();
+      loadSources();
+      loadGuideWarehouses();
+    });
   });
 
   $("#guide-source").on("change", function () {
@@ -209,9 +230,6 @@ $(function () {
     }).fail(showLookupFailure).always(function () { if (epoch === guideEpoch && sourceEpoch === guideSourceEpoch) { guideLoading = false; $guideForm.find('[type=submit]').prop('disabled', false); } });
   });
 
-  var guideModalReady = false;
-  $guideModal.on('shown.bs.modal', function () { guideModalReady = true; });
-
   $("#remission-guide-form").on("submit", function (event) {
     event.preventDefault();
     if (guideSaving || guideLoading || guideState.get() !== 'CREATE' || !appuCan('logistics.manage')) return;
@@ -231,12 +249,11 @@ $(function () {
           return;
         }
         toastr.success(response.message || "Guia registrada.");
-        function closeAndConsult() {
-          guideBusy(false); appuMarkSaved();
-          $guideModal.one('hidden.bs.modal', function () { readGuide(response.guide_id); }).modal('hide');
-        }
-        if (guideModalReady) closeAndConsult();
-        else $guideModal.one('shown.bs.modal', closeAndConsult);
+        guideBusy(false);
+        guideEpoch++;
+        guideSourceEpoch++;
+        appuMarkSaved();
+        readGuide(response.guide_id);
         loadGuides();
       }).fail(function (xhr) {
         guideBusy(false); appuShowRequestError($guideForm, xhr, 'No se pudo confirmar la entrega. Reintenta con los mismos datos.');
@@ -282,15 +299,20 @@ $(function () {
 
   loadGuides();
   $(document).on('appu:delivery-billed', loadGuides);
-  $(document).on('click', '.js-guide-view', function () { readGuide(Number($(this).data('id'))); });
+  $(document).on('click', '.js-guide-view', function () {
+    guideListTrigger = this;
+    readGuide(Number($(this).data('id')));
+  });
   $('#guide-preview-print').on('click', function () { if (guidePreview) printGuide(guidePreview.guide, guidePreview.details); });
-  $('#guide-preview-modal').on('hide.bs.modal', function () { guideViewEpoch++; });
   $guideForm.on('input change', 'input,select', function (event) { if (!event.isTrigger && guideState.get() === 'CREATE') appuMarkDirty(); });
-  $guideModal.on('hide.bs.modal', function (event) {
-    if (guideSaving) { event.preventDefault(); return; }
-    if (window.appuFormDirty) { event.preventDefault(); appuConfirmDiscard(function () { $guideModal.modal('hide'); }); return; }
-    guideModalReady = false;
-    guideEpoch++; guideSourceEpoch++; guideState.set('LIST');
+  $('.js-guide-back').on('click', function () {
+    if (guideSaving) return;
+    appuConfirmDiscard(function () {
+      guideEpoch++;
+      guideSourceEpoch++;
+      guideViewEpoch++;
+      showGuidePanel('LIST');
+    });
   });
   if (new URLSearchParams(window.location.search).get('source_id')) $('#btn-new-remission-guide').trigger('click');
 });

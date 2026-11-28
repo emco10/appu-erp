@@ -19,7 +19,7 @@
 
     <div class="content">
         <div class="container-fluid">
-            <div style="max-width: 1140px;margin: 0 auto;">
+            <div class="appu-workspace-page">
                 <form id="FRM_INSERT_USUARIO" method="post" action="<?php echo $functions->direct_sistema(); ?>/modules/usuarios/insert-update-usuario.php" enctype="multipart/form-data">
                     <input type="hidden" name="usuario_id">
                     <div class="card card-primary">

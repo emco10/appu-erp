@@ -18,7 +18,7 @@
     </div>
     <div class="content">
         <div class="container-fluid">
-            <div style="max-width: 1140px;margin: 0 auto;">
+            <div class="appu-workspace-page">
                 <form id="FRM_INSERT_CLIENTE" method="post" action="<?php echo $functions->direct_sistema(); ?>/modules/clientes/insert-update-cliente.php" enctype="multipart/form-data">
                     <input type="hidden" name="cliente_id">
                     <input type="hidden" name="partner_tax_profile_json">

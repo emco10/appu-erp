@@ -1,10 +1,10 @@
 <div class="content-wrapper">
   <div class="content-header"><div class="container-fluid"><h1 class="m-0"><i class="fas fa-clipboard-check mr-2"></i>Solicitudes de compra</h1><p class="text-muted mb-0">Requerimientos internos antes de emitir una orden de compra.</p></div></div>
   <div class="content"><div class="container-fluid">
-    <div class="card card-primary">
-      <div class="card-header"><h3 class="card-title">Nueva solicitud</h3></div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Datos del documento</h2></div>
       <div class="card-body">
-        <form id="purchase-request-form">
+        <form id="purchase-request-form" class="appu-document-sheet">
           <input type="hidden" name="id">
           <div class="form-row">
             <div class="form-group col-md-3"><label>Solicitante</label><select name="requester_id" id="purchase-request-requester" class="form-control" required></select></div>
@@ -17,7 +17,7 @@
           <div class="card card-outline card-secondary mb-3"><div class="card-header"><strong>Campos adicionales</strong></div><div class="card-body"><div class="form-row"><?php foreach ($purchaseRequestCustomFields as $customField): ?><div class="form-group col-md-4"><label><?php echo e($customField['label']); ?></label><?php if ($customField['field_type'] === 'select'): ?><select class="form-control" name="custom_field[<?php echo (int) $customField['id']; ?>]" <?php echo $customField['required_status'] ? 'required' : ''; ?>><option value="">Seleccione</option><?php $options = $pdo->prepare('SELECT label,value_code FROM tbl_app_value_option WHERE list_id=(SELECT id FROM tbl_app_value_list WHERE code=?) AND active_status=1 ORDER BY sort_order,label'); $options->execute([$customField['value_list_code']]); foreach ($options->fetchAll() as $option): ?><option value="<?php echo e($option['value_code']); ?>"><?php echo e($option['label']); ?></option><?php endforeach; ?></select><?php elseif ($customField['field_type'] === 'checkbox'): ?><div class="custom-control custom-checkbox"><input class="custom-control-input" id="purchase-request-custom-<?php echo (int) $customField['id']; ?>" type="checkbox" value="1" name="custom_field[<?php echo (int) $customField['id']; ?>]"><label class="custom-control-label" for="purchase-request-custom-<?php echo (int) $customField['id']; ?>">Sí / No</label></div><?php else: ?><input class="form-control" type="<?php echo $customField['field_type'] === 'number' ? 'number' : ($customField['field_type'] === 'date' ? 'date' : 'text'); ?>" name="custom_field[<?php echo (int) $customField['id']; ?>]" <?php echo $customField['required_status'] ? 'required' : ''; ?>><?php endif; ?></div><?php endforeach; ?></div></div></div>
           <?php endif; ?>
           <div class="card card-outline card-secondary mb-3">
-            <div class="card-header"><h3 class="card-title"><i class="fas fa-box mr-1"></i>Datos del artículo</h3></div>
+            <div class="card-header"><h2 class="card-title">Artículos</h2></div>
             <div class="card-body">
               <div class="form-row">
                 <div class="form-group col-md-6"><label>Artículo registrado</label><select id="purchase-request-product" class="form-control select2" style="width:100%"><option value="">Buscar por código o descripción</option></select></div>

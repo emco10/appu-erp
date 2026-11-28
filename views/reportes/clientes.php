@@ -12,7 +12,7 @@
     </div>
     <div class="content">
         <div class="container-fluid">
-            <div style="max-width: 1140px;margin: 0 auto;">
+            <div class="appu-workspace-page">
                 <div class="card card-primary">
                     <div class="card-header">
                         <div class="card-title">Ventas por Cliente</div>
