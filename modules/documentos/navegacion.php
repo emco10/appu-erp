@@ -41,12 +41,24 @@ if ($id === false) {
     app_navigation_response(422, ['message' => 'Selecciona un documento válido.']);
 }
 
-$scope = match ($type) {
-    'order' => ' WHERE type = 1',
-    'service_order' => ' WHERE type = 2',
-    'inventory_entry' => " WHERE document_type = 'ENTRY'",
-    'inventory_issue' => " WHERE document_type = 'ISSUE'",
-    default => '',
+$from = match ($type) {
+    'quotation' => $catalog['quotation']['table'],
+    'sales_order' => $catalog['sales_order']['table'],
+    'remission_guide' => $catalog['remission_guide']['table'],
+    'invoice' => $catalog['invoice']['table'],
+    'receipt' => $catalog['receipt']['table'],
+    'credit_note' => $catalog['credit_note']['table'],
+    'purchase_request' => $catalog['purchase_request']['table'],
+    'order' => 'tbl_order WHERE type = 1',
+    'service_order' => 'tbl_order WHERE type = 2',
+    'purchase' => $catalog['purchase']['table'],
+    'goods_receipt' => $catalog['goods_receipt']['table'],
+    'landed_cost' => $catalog['landed_cost']['table'],
+    'inventory_entry' => "tbl_inventory_document WHERE document_type = 'ENTRY'",
+    'inventory_issue' => "tbl_inventory_document WHERE document_type = 'ISSUE'",
+    'stock_transfer' => 'tbl_inventory_transfer',
+    'incoming_payment' => $catalog['incoming_payment']['table'],
+    'outgoing_payment' => $catalog['outgoing_payment']['table'],
 };
 
 try {
@@ -58,7 +70,7 @@ try {
             MAX(CASE WHEN id < ? THEN id END) AS next_id,
             COUNT(*) AS total, COUNT(CASE WHEN id >= ? THEN 1 END) AS position,
             COUNT(CASE WHEN id = ? THEN 1 END) AS current_found
-         FROM {$source['table']}{$scope}"
+         FROM {$from}"
     );
     $query->execute([$id, $id, $id, $id]);
     $row = $query->fetch(PDO::FETCH_ASSOC);

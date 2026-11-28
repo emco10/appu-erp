@@ -560,9 +560,10 @@ $(function () {
     goods_receipt: '#goods-receipt-id'
   };
   var navType = documentType === 'order' && route.indexOf('orden-de-servicio') !== -1 ? 'service_order' : documentType;
-  if (recordFields[documentType] && window.appuMountDocumentNavigation) {
+  var recordField = recordFields[documentType];
+  if (recordField && window.appuMountDocumentNavigation) {
     window.appuMountDocumentNavigation(
-      $toolbar.find('.appu-legacy-navigation')[0], navType, document.querySelector(recordFields[documentType])
+      $toolbar[0].querySelector('.appu-legacy-navigation'), navType, document.querySelector(recordField)
     );
   }
   function currentDocumentId() {
