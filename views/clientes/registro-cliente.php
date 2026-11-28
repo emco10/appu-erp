@@ -33,10 +33,10 @@
                             <div class="row">
                                 <div class="col-md-3">
                                     <div class="form-group">
-                                        <label>DNI / RUC</label>
-                                        <input minlength="8" maxlength="11" pattern="(?:[0-9]{8}|[0-9]{11})" inputmode="numeric" type="text" class="form-control" placeholder="Ingrese DNI o RUC" name="cliente_ruc" required>
-                                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-identity-consult><i class="fas fa-search mr-1"></i>Consultar DNI/RUC</button>
-                                        <small class="form-text text-muted">Consulta solo al pulsar el botón. Revisa y aplica los datos que necesites.</small>
+                                        <label for="cliente-consulta-documento">DNI / RUC</label>
+                                        <input minlength="8" maxlength="11" pattern="(?:[0-9]{8}|[0-9]{11})" inputmode="numeric" type="text" class="form-control" placeholder="Ingrese DNI o RUC" id="cliente-consulta-documento" name="cliente_ruc" required>
+                                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-identity-consult><i class="fas fa-search mr-1" aria-hidden="true"></i><span data-identity-label>Consultar</span></button>
+                                        <small class="form-text text-muted" data-identity-status role="status"></small>
                                     </div>
                                 </div>
                                 <div class="col-md-5">
