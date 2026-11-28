@@ -533,12 +533,10 @@ $(function () {
       '<button type="button" class="btn btn-sm btn-light appu-doc-new" title="Nuevo documento"><i class="fas fa-file"></i><span>Nuevo</span></button>' +
       '<button type="button" class="btn btn-sm btn-light appu-doc-search" title="Buscar documento"><i class="fas fa-search"></i><span>Buscar</span></button>' +
       '<span class="appu-document-toolbar__separator"></span>' +
-      (documentType === 'purchase_request' ?
       '<button type="button" class="btn btn-sm btn-light appu-doc-first" title="Primer documento"><i class="fas fa-angle-double-left"></i></button>' +
       '<button type="button" class="btn btn-sm btn-light appu-doc-prev" title="Documento anterior"><i class="fas fa-angle-left"></i></button>' +
       '<button type="button" class="btn btn-sm btn-light appu-doc-next" title="Documento siguiente"><i class="fas fa-angle-right"></i></button>' +
-      '<button type="button" class="btn btn-sm btn-light appu-doc-last" title="Último documento"><i class="fas fa-angle-double-right"></i></button>' :
-        '<span class="appu-legacy-navigation"></span>') +
+      '<button type="button" class="btn btn-sm btn-light appu-doc-last" title="Último documento"><i class="fas fa-angle-double-right"></i></button>' +
       '<span class="appu-document-toolbar__separator"></span>' +
       '<button type="button" class="btn btn-sm btn-primary appu-doc-save" title="Guardar documento"><i class="fas fa-save"></i><span>Guardar</span></button>' +
       '<a class="btn btn-sm btn-outline-secondary appu-doc-relations" title="Ver relaciones">Relaciones</a>' +
@@ -562,9 +560,12 @@ $(function () {
   var navType = documentType === 'order' && route.indexOf('orden-de-servicio') !== -1 ? 'service_order' : documentType;
   var recordField = recordFields[documentType];
   if (recordField && window.appuMountDocumentNavigation) {
-    window.appuMountDocumentNavigation(
-      $toolbar[0].querySelector('.appu-legacy-navigation'), navType, document.querySelector(recordField)
-    );
+    var navHost = document.createElement('span');
+    $toolbar[0].querySelector('.appu-doc-first').before(navHost);
+    $toolbar[0].querySelectorAll('.appu-doc-first,.appu-doc-prev,.appu-doc-next,.appu-doc-last').forEach(function (control) {
+      control.remove();
+    });
+    window.appuMountDocumentNavigation(navHost, navType, document.querySelector(recordField));
   }
   function currentDocumentId() {
     var $activeAction = $statusActions.filter(":visible").first();
