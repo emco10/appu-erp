@@ -90,10 +90,10 @@ $(function () {
     const incoming = type === 'receivable';
     const typeKey = incoming ? 'incoming_payment' : 'outgoing_payment';
     const $modal = $('#finance-payment-read');
-    const $source = $(incoming ? '#finance-incoming-navigation-id' : '#finance-outgoing-navigation-id');
+    const source = document.getElementById(incoming ? 'finance-incoming-navigation-id' : 'finance-outgoing-navigation-id');
     var epoch = ++paymentReadEpoch;
     readingPayment = true;
-    $source.attr('aria-busy', 'true');
+    source.setAttribute('aria-busy', 'true');
     $.getJSON('../../modules/finanzas/cuentas.php', {action:'payment_detail', type, id})
       .done(function (result) {
         if (epoch !== paymentReadEpoch) return;
@@ -119,7 +119,7 @@ $(function () {
         $modal.find('[data-record-navigation]').each(function () {
           this.classList.toggle('d-none', this.dataset.recordNavigation !== typeKey);
         });
-        $source.val(String(payment.id));
+        source.value = String(payment.id);
         $('#finance-payment-read-map').attr('href', '../trazabilidad/flujo?type=' + typeKey + '&id=' + encodeURIComponent(id));
         const $history = $('#finance-history-modal');
         if ($history.hasClass('show')) {
@@ -132,7 +132,7 @@ $(function () {
       }).always(function () {
         if (epoch !== paymentReadEpoch) return;
         readingPayment = false;
-        $source.attr('aria-busy', 'false');
+        source.setAttribute('aria-busy', 'false');
       });
   }
   $('#finance-payment-read').on('hide.bs.modal', function () {

@@ -169,7 +169,21 @@ $(function () {
   function filterRows(){var term=String($('#purchase-request-search').val()||'').replace(/\*/g,'').toLowerCase();$('#purchase-request-table tbody tr').each(function(){$(this).toggle(!term||$(this).text().toLowerCase().indexOf(term)!==-1);});}
   $('#purchase-request-search').on('input',filterRows);
   $('.appu-doc-search').off('click').on('click',function(){$('#purchase-request-search').trigger('focus');$('#purchase-request-table')[0].scrollIntoView({block:'center'});});
-  [['first',0],['prev',-1],['next',1],['last',0]].forEach(function(action){$('.appu-doc-'+action[0]).off('click').on('click',function(){if(!requestRows.length)return;var index=currentRequest?requestRows.findIndex(function(row){return Number(row.id)===Number(currentRequest.id);}):-1;index=action[0]==='first'?0:action[0]==='last'?requestRows.length-1:index<0?0:index+action[1];index=Math.max(0,Math.min(requestRows.length-1,index));confirmOpenRequest(requestRows[index].id);});});
+  [
+    ['.appu-doc-first', () => 0],
+    ['.appu-doc-prev', index => index - 1],
+    ['.appu-doc-next', index => index + 1],
+    ['.appu-doc-last', () => requestRows.length - 1]
+  ].forEach(function ([selector, resolveIndex]) {
+    const control = document.querySelector(selector);
+    if (!control) return;
+    control.addEventListener('click', function () {
+      if (control.disabled || saving || loadingRequest) return;
+      const currentIndex = requestRows.findIndex(row => Number(row.id) === Number(currentRequest?.id));
+      const target = requestRows[resolveIndex(currentIndex)];
+      if (target) confirmOpenRequest(target.id);
+    });
+  });
   $('.appu-doc-history').off('click').on('click',function(){if(currentRequest)mostrarHistorialEstados('purchase_request',currentRequest.id);});
   $("#purchase-request-refresh").on("click", load); renderDetails(); setRequestMode(null); load();
   var requestedId=Number(new URLSearchParams(window.location.search).get('record_id')||0);if(requestedId)openRequest(requestedId);
