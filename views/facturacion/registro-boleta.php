@@ -8,12 +8,12 @@
                     </div>
                 </div>
             </div>
-            <div style="max-width: 1140px; margin: 0 auto;"></div>
+
         </div>
     </div>
     <div class="content">
         <div class="container-fluid">
-            <div style="max-width: 1140px; margin: 0 auto;">
+            <div class="appu-workspace-page">
                 <div class="row mb-3">
                     <div class="col-md-6 float-right">
                         <div class="row">
@@ -39,7 +39,7 @@
                         <div class="card-header">
                             <div class="row">
                                 <div class="col-md-3">
-                                    <div class="card-title">Datos de Boleta</div>
+                                    <h2 class="card-title">Datos del documento</h2>
                                 </div>
                                 <div class="col-md-9">
                                     <div class="" style="height: 2.2rem;">
@@ -220,7 +220,7 @@
                     </div>
                     <div class="card card-danger">
                         <div class="card-header">
-                            <div class="card-title"><i class="fas fa-box"></i>&nbsp;&nbsp;Productos</div>
+                            <h2 class="card-title">Artículos</h2>
                         </div>
                         <div class="card-body">
                             <div class="row">
@@ -274,7 +274,7 @@
                                 <label>Haga doble clic sobre un ítem para eliminarlo del detalle</label>
                             </div>
                             <div class="table-responsive">
-                                <table id="table-productsfactura" class="table table-bordered table-hover">
+                                <table id="table-productsfactura" class="table table-bordered table-hover appu-document-grid">
                                     <thead>
                                         <tr>
                                             <th>ID</th>
@@ -297,53 +297,16 @@
                                 </table>
                             </div>
 
-                            <div class="row mt-3">
-                                <div class="col-md-4"></div>
-                                <div class="col-md-4">
-                                    <div class="row mb-2">
-                                        <div class="col-md-8 text-right">
-                                            <label>Descuento %</label>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <input type="number" name="facturacion_porcdesc" placeholder="Porcentaje de descuento" min="0" step="5" value="0" class="form-control">
-                                        </div>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <div class="col-md-8 text-right">
-                                            <label>Valor Dscto.</label>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <input type="text" name="facturacion_cantdesc" placeholder="" class="form-control" readonly>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="row mb-2">
-                                        <div class="col-md-6 text-right">
-                                            <label>Op. Gravada</label>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <input type="number" name="facturacion_opergrab" min="0" step="0.1" class="form-control" readonly>
-                                        </div>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <div class="col-md-6 text-right">
-                                            <label>IGV</label>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <input type="number" name="facturacion_igv" min="0" step="0.1" class="form-control" readonly>
-                                        </div>
-                                    </div>
-                                    <div class="row mb-2">
-                                        <div class="col-md-6 text-right">
-                                            <label>Total</label>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <input type="text" name="facturacion_total" class="form-control" required readonly>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <section class="appu-document-totals" aria-labelledby="document-totals-title">
+                                <h2 id="document-totals-title">Totales</h2>
+                                <dl class="appu-amount">
+                                    <div><dt><label for="total-facturacion_porcdesc">Descuento %</label></dt><dd><input id="total-facturacion_porcdesc" type="number" name="facturacion_porcdesc" placeholder="Porcentaje de descuento" min="0" step="5" value="0" class="form-control form-control-sm"></dd></div>
+                                    <div><dt><label for="total-facturacion_cantdesc">Importe del descuento</label></dt><dd><input id="total-facturacion_cantdesc" type="text" name="facturacion_cantdesc" placeholder="" class="form-control form-control-sm" readonly></dd></div>
+                                    <div><dt><label for="total-facturacion_opergrab">Subtotal gravado</label></dt><dd><input id="total-facturacion_opergrab" type="number" name="facturacion_opergrab" min="0" step="0.1" class="form-control form-control-sm" readonly></dd></div>
+                                    <div><dt><label for="total-facturacion_igv">IGV</label></dt><dd><input id="total-facturacion_igv" type="number" name="facturacion_igv" min="0" step="0.1" class="form-control form-control-sm" readonly></dd></div>
+                                    <div><dt><label for="total-facturacion_total">Total</label></dt><dd><input id="total-facturacion_total" type="text" name="facturacion_total" class="form-control form-control-sm" required readonly></dd></div>
+                                </dl>
+                            </section>
 
                             <div class="row mt-3">
                                 <?php $receiptCustomFields = $pdo->query("SELECT id,label,field_type,value_list_code,required_status FROM tbl_custom_field_definition WHERE entity='receipt' AND active_status=1 ORDER BY id")->fetchAll(); if ($receiptCustomFields): ?><div class="card card-outline card-secondary mb-3"><div class="card-header"><h3 class="card-title"><i class="fas fa-tags mr-1"></i>Campos adicionales</h3></div><div class="card-body"><div class="row"><?php foreach ($receiptCustomFields as $customField): ?><div class="col-md-4 form-group"><label><?php echo e($customField['label']); ?></label><?php if ($customField['field_type'] === 'select'): ?><select class="form-control" name="custom_field[<?php echo (int) $customField['id']; ?>]" <?php echo $customField['required_status'] ? 'required' : ''; ?>><option value="">Seleccione</option><?php $options=$pdo->prepare('SELECT label,value_code FROM tbl_app_value_option WHERE list_id=(SELECT id FROM tbl_app_value_list WHERE code=?) AND active_status=1 ORDER BY sort_order,label'); $options->execute([$customField['value_list_code']]); foreach($options->fetchAll() as $option): ?><option value="<?php echo e($option['value_code']); ?>"><?php echo e($option['label']); ?></option><?php endforeach; ?></select><?php elseif($customField['field_type']==='checkbox'): ?><input type="checkbox" value="1" name="custom_field[<?php echo (int) $customField['id']; ?>]"> Sí / No<?php else: ?><input class="form-control" type="<?php echo $customField['field_type']==='number'?'number':($customField['field_type']==='date'?'date':'text'); ?>" name="custom_field[<?php echo (int) $customField['id']; ?>]" <?php echo $customField['required_status']?'required':''; ?>><?php endif; ?></div><?php endforeach; ?></div></div></div><?php endif; ?>

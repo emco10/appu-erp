@@ -3364,13 +3364,13 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.tainted-filename",
       "path": "views/template/main.php",
-      "fingerprint": "a89c251be53dbf35940b5a5c178a1085fe0eb77a72e2d486e74c5c25a6c06aac",
-      "source_sha256": "b70ebf0bf6220abe76e0ff466ad5077a92b2c861a545b3365d54a9fb83213aeb",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "fingerprint": "b7cc78533d41f8c97fc7f6b385ab8a04454739a1d047aedc6e0a474bf4e9b924",
+      "source_sha256": "659335938e7e6cacb47e0ad5d38c0fec5c52ecc0f2dceb7891594f3fb757012b",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "scanner_version": "1.184.0",
       "id": "php-final-103",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; Codex /root visual workspace release source review",
+      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "View route and script name pass restrictive character allowlists, realpath confines views, and the AJAX file lookup uses a fixed local application directory. app_base_path rawurlencodes URL path components before script src output.",
       "dependencies": [
@@ -3383,7 +3383,7 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -4770,11 +4770,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/guias.js",
-      "fingerprint": "1d34d558f39134072c52261b21de671c7c7f948a9a52c23c617eac3d11c9c083",
-      "source_sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723",
+      "fingerprint": "bc07b9ea5fc2a8ebe6377fedab077497ed300f4c1b7c289c473a87c74f8f7eb8",
+      "source_sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9",
       "scanner_version": "1.184.0",
       "id": "js-audit-1d34d558f3913407",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -4785,20 +4785,20 @@
           "sha256": "d1e309551bd1fedbd44f6457543858e4ea04c71c29892a3833f2c905821e43ef"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root module layout source review",
+      "reviewed_on": "2026-11-28",
       "rationale": "External warehouse, source and guide values are assigned with text(), val(), or explicit escapeHtml. The new project, cost-center, lot, serial and expiration controls are constructed DOM nodes; no provider value is parsed as HTML.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723",
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/document-flow-ui.test.cjs",
-          "sha256": "5f90a90207664be1aff37bed5fb36b923400038df81c52d591e07f552e4dbc02",
+          "sha256": "6bcc8b232564d8d3a76225f7c04a2698bf341da09458ae77ffb42221d04dad59",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -4807,11 +4807,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/guias.js",
-      "fingerprint": "fb609cbdca405f6ab81ef667ffd73b565baa215503b63f060bc8dc8a7f63a9c1",
-      "source_sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723",
+      "fingerprint": "1b7c3ec4341071066123d9159c63f9497504c148494fb8a80f0835597d29f069",
+      "source_sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9",
       "scanner_version": "1.184.0",
       "id": "js-audit-fb609cbdca405f6a",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -4822,20 +4822,20 @@
           "sha256": "d1e309551bd1fedbd44f6457543858e4ea04c71c29892a3833f2c905821e43ef"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root module layout source review",
+      "reviewed_on": "2026-11-28",
       "rationale": "External warehouse, source and guide values are assigned with text(), val(), or explicit escapeHtml. The new project, cost-center, lot, serial and expiration controls are constructed DOM nodes; no provider value is parsed as HTML.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723",
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/document-flow-ui.test.cjs",
-          "sha256": "5f90a90207664be1aff37bed5fb36b923400038df81c52d591e07f552e4dbc02",
+          "sha256": "6bcc8b232564d8d3a76225f7c04a2698bf341da09458ae77ffb42221d04dad59",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -4844,11 +4844,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/guias.js",
-      "fingerprint": "fa6d0f01486a3f97edbc8648a1407bfc1bdfb34b115606179cf6e4d770153c62",
-      "source_sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723",
+      "fingerprint": "0144c939b290fd1db9c8f6644b3d587b897d4a5a26c17e3a96e5009d0c20570b",
+      "source_sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9",
       "scanner_version": "1.184.0",
       "id": "js-audit-fa6d0f01486a3f97",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -4859,20 +4859,20 @@
           "sha256": "d1e309551bd1fedbd44f6457543858e4ea04c71c29892a3833f2c905821e43ef"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root module layout source review",
+      "reviewed_on": "2026-11-28",
       "rationale": "External warehouse, source and guide values are assigned with text(), val(), or explicit escapeHtml. The new project, cost-center, lot, serial and expiration controls are constructed DOM nodes; no provider value is parsed as HTML.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723",
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/document-flow-ui.test.cjs",
-          "sha256": "5f90a90207664be1aff37bed5fb36b923400038df81c52d591e07f552e4dbc02",
+          "sha256": "6bcc8b232564d8d3a76225f7c04a2698bf341da09458ae77ffb42221d04dad59",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -4881,11 +4881,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/guias.js",
-      "fingerprint": "9e806083d6674e6049d431be715a43485a6eb862a8e7b97245e0fed6bd1f241e",
-      "source_sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723",
+      "fingerprint": "9e6388254ea3320293fcebf70b2014afd2384fd19be4c1701c14d562f8efc71a",
+      "source_sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9",
       "scanner_version": "1.184.0",
       "id": "js-audit-9e806083d6674e60",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -4896,20 +4896,20 @@
           "sha256": "d1e309551bd1fedbd44f6457543858e4ea04c71c29892a3833f2c905821e43ef"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
-      "reviewed_on": "2026-11-22",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/audit_api and /root/independent_js_review source and DOM review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root module layout source review",
+      "reviewed_on": "2026-11-28",
       "rationale": "External warehouse, source and guide values are assigned with text(), val(), or explicit escapeHtml. The new project, cost-center, lot, serial and expiration controls are constructed DOM nodes; no provider value is parsed as HTML.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723",
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/document-flow-ui.test.cjs",
-          "sha256": "5f90a90207664be1aff37bed5fb36b923400038df81c52d591e07f552e4dbc02",
+          "sha256": "6bcc8b232564d8d3a76225f7c04a2698bf341da09458ae77ffb42221d04dad59",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
@@ -9596,7 +9596,7 @@
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
       "scanner_version": "2.27.6",
       "id": "vendor-datatables-db05a596880618c2",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9612,7 +9612,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/historial-movimiento.js",
@@ -9675,8 +9675,8 @@
           "sha256": "454ebe9e2b89a575b0912bcbd95540eb7106e3b5ba5f54e876a46fa24f7e70e2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
-      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 1521. Both findings are distinct spans of the same _stripHtml return chain (the complete-tag replace and following incomplete-script replace). The sole call is _htmlNumeric at 1427; its result is checked by _isNumber for column type detection. No sanitized return is used as display HTML. Incomplete stripping is therefore not relied on as an output security boundary.",
       "disposition": "vendor_reviewed",
@@ -9701,7 +9701,7 @@
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
       "scanner_version": "2.27.6",
       "id": "vendor-datatables-7337c1c902ec7342",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9717,7 +9717,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/historial-movimiento.js",
@@ -9780,8 +9780,8 @@
           "sha256": "454ebe9e2b89a575b0912bcbd95540eb7106e3b5ba5f54e876a46fa24f7e70e2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
-      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 1521. Both findings are distinct spans of the same _stripHtml return chain (the complete-tag replace and following incomplete-script replace). The sole call is _htmlNumeric at 1427; its result is checked by _isNumber for column type detection. No sanitized return is used as display HTML. Incomplete stripping is therefore not relied on as an output security boundary.",
       "disposition": "vendor_reviewed",
@@ -9806,7 +9806,7 @@
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
       "scanner_version": "2.27.6",
       "id": "vendor-datatables-6ae974eda02be810",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9822,7 +9822,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/historial-movimiento.js",
@@ -9885,8 +9885,8 @@
           "sha256": "454ebe9e2b89a575b0912bcbd95540eb7106e3b5ba5f54e876a46fa24f7e70e2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
-      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 5958. _fnGetMaxLenString strips tags only to compare .length and returns maxIdx, an integer row index. _fnGetWidestNode uses the original display renderer for the selected row, not this stripped text. The application data-column renderers escape display output and the DOM sink regression exercises deferred width calculation.",
       "disposition": "vendor_reviewed",
@@ -9911,7 +9911,7 @@
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
       "scanner_version": "2.27.6",
       "id": "vendor-datatables-4bd2d1d1f8911717",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9927,7 +9927,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/historial-movimiento.js",
@@ -9990,8 +9990,8 @@
           "sha256": "454ebe9e2b89a575b0912bcbd95540eb7106e3b5ba5f54e876a46fa24f7e70e2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
-      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 6209. _fnSortAria strips header formatting for an accessibility label, then passes the result to th.setAttribute(\"aria-label\", label) at 6235. No HTML parser is involved in setting this attribute. The DOM regression verifies literal malicious-looking header text remains an attribute value and creates no element.",
       "disposition": "vendor_reviewed",
@@ -10016,7 +10016,7 @@
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
       "scanner_version": "2.27.6",
       "id": "vendor-datatables-18458a854a6ffdb2",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -10032,7 +10032,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/historial-movimiento.js",
@@ -10095,8 +10095,8 @@
           "sha256": "454ebe9e2b89a575b0912bcbd95540eb7106e3b5ba5f54e876a46fa24f7e70e2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
-      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 15057. DataTable.ext.type.search.html formats search-cache text, called via _fnGetCellData(type=filter) at 2831 before _fnFilterData. Application raw-data columns use render.text for display AND filter; prebuilt status/badge values are escaped by the pinned helper. The DOM regression forces html type, entity/malformed/array samples and smart search while instrumenting every Element.innerHTML setter, with zero raw dangerous tags.",
       "disposition": "vendor_reviewed",
@@ -10121,7 +10121,7 @@
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
       "scanner_version": "2.27.6",
       "id": "vendor-datatables-f0685907220c2a2c",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -10137,7 +10137,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/historial-movimiento.js",
@@ -10200,8 +10200,8 @@
           "sha256": "454ebe9e2b89a575b0912bcbd95540eb7106e3b5ba5f54e876a46fa24f7e70e2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
-      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 15158. The html-pre function returns a lowercase sorting key only. _fnSortData caches it for comparisons and row ordering; it is not returned as cell display output. The pinned DOM regression exercises order and deferred sizing using untrusted-looking values with the actual vendor renderer.",
       "disposition": "vendor_reviewed",
@@ -10226,7 +10226,7 @@
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
       "scanner_version": "2.27.6",
       "id": "vendor-datatables-483477a8b7141b75",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -10242,7 +10242,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/historial-movimiento.js",
@@ -10305,8 +10305,8 @@
           "sha256": "454ebe9e2b89a575b0912bcbd95540eb7106e3b5ba5f54e876a46fa24f7e70e2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
-      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 4595. word.replace removes a quote for smart-search tokenization after _fnEscapeRegex has escaped the user search (unless the caller explicitly opts into regex). The result is passed to new RegExp, never to an HTML/JavaScript parser; removing every quote is not a necessary XSS boundary. Own callers use ordinary search, not attacker-supplied regex mode.",
       "disposition": "vendor_reviewed",
@@ -10331,7 +10331,7 @@
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
       "scanner_version": "2.27.6",
       "id": "vendor-datatables-6bcfbb0871daafc8",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -10347,7 +10347,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/historial-movimiento.js",
@@ -10410,8 +10410,8 @@
           "sha256": "454ebe9e2b89a575b0912bcbd95540eb7106e3b5ba5f54e876a46fa24f7e70e2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
-      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "reviewer": "Codex /root/security_finalize vendor source review; /root final approval; Codex /root context-menu re-review; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 8436. The colon escape is used when restoring loaded.childRows into api.rows(), not jQuery HTML creation. Application first-party sources do not enable stateSave/stateLoad, customize rowId, or invoke row.child. The committed evidence test asserts default bStateSave=false and standard rowId and scans every first-party ajax/js/views/modules/global file so introducing any such integration fails and requires a new review. Even inside the vendor selector path, # IDs first use settings.aIds lookup at8153, then $(existingNodes).filter(selector) at8175; this occurrence does not construct DOM from a string.",
       "disposition": "vendor_reviewed",
@@ -10435,9 +10435,9 @@
       "path": "plugins/context-menu/jquery.contextMenu.js",
       "fingerprint": "1895c5c6016f0f492feabff03ac05ed4d0243fff33f4fd1d8f66477106dd09d5",
       "source_sha256": "53040768b35cb59d6af65d42bf663dabeb50e9d5333aa60af19478a1edcb3d6c",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "scanner_version": "2.27.6",
-      "reviewer": "Codex /root/independent_js_review source and real DOM review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "reviewer": "Codex /root/independent_js_review source and real DOM review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "The actual deployed plugin is jquery.contextMenu.min.js. Its equivalent source $.fn.contextMenu wrapper overwrites operation.context with the existing table jQuery collection before calling $.contextMenu(create, operation). All five APPU initializers select literal table IDs and provide only local menu options. At this occurrence o.context is that collection, not provider or record HTML. The review is conditional on these exact callers; the regression scans all first-party directories and rejects new consumers or context/build/position overrides.",
       "disposition": "vendor_reviewed",
@@ -10456,7 +10456,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/resumen-ordenes.js",
@@ -10479,7 +10479,7 @@
           "sha256": "702c1e65c53b0ea1e33e64c8f59de9ee5f13125d6b781d2faebc883033af6070"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
       "evidence": [
         {
           "path": "tests/security-context-menu-ui.test.cjs",
@@ -10495,9 +10495,9 @@
       "path": "plugins/context-menu/jquery.contextMenu.js",
       "fingerprint": "44cfae4f58c8db99310cf0682d47bc8642888476d25f186b66de4cbb20d45e5a",
       "source_sha256": "53040768b35cb59d6af65d42bf663dabeb50e9d5333aa60af19478a1edcb3d6c",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "scanner_version": "2.27.6",
-      "reviewer": "Codex /root/independent_js_review source and real DOM review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "reviewer": "Codex /root/independent_js_review source and real DOM review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "After the immediately preceding normalization, o.context equals $context.get(0), an existing DOM table node. The jQuery expression here checks that node against document; it does not parse a string. The wrapper/callers and live minified-plugin regression prove the current DOM provenance. No assertion is made that arbitrary untrusted plugin configuration is safe.",
       "disposition": "vendor_reviewed",
@@ -10516,7 +10516,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/resumen-ordenes.js",
@@ -10539,7 +10539,7 @@
           "sha256": "702c1e65c53b0ea1e33e64c8f59de9ee5f13125d6b781d2faebc883033af6070"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
       "evidence": [
         {
           "path": "tests/security-context-menu-ui.test.cjs",
@@ -10555,9 +10555,9 @@
       "path": "plugins/context-menu/jquery.contextMenu.js",
       "fingerprint": "071a40dade5df8fc6390b22a41b3e65552fe5c101462cfc217f9864421172fe3",
       "source_sha256": "53040768b35cb59d6af65d42bf663dabeb50e9d5333aa60af19478a1edcb3d6c",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "scanner_version": "2.27.6",
-      "reviewer": "Codex /root/independent_js_review source and real DOM review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "reviewer": "Codex /root/independent_js_review source and real DOM review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "The destroy branch captures context from the already-normalized o.context DOM node. The .is(o.selector) predicate compares that existing node with a locally configured selector (tbody tr), not attacker HTML. APPU removes menus through contextMenu(destroy) on an existing DOM collection; actual menu destruction is exercised for all five first-party initializers. New contexts/selectors/callers require re-review.",
       "disposition": "vendor_reviewed",
@@ -10576,7 +10576,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/resumen-ordenes.js",
@@ -10599,7 +10599,7 @@
           "sha256": "702c1e65c53b0ea1e33e64c8f59de9ee5f13125d6b781d2faebc883033af6070"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
       "evidence": [
         {
           "path": "tests/security-context-menu-ui.test.cjs",
@@ -10615,9 +10615,9 @@
       "path": "plugins/context-menu/jquery.ui.position.js",
       "fingerprint": "05410685be40c470d713f4eace8eab385a1a9c233964750fa24b30efbb84dda9",
       "source_sha256": "8ec6562621d78da9401c2a9e8711798371f91eb4cbd0a64ac238720175a78705",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "scanner_version": "2.27.6",
-      "reviewer": "Codex /root/independent_js_review type-guard and real jQuery review; /root/security_finalize source verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review",
+      "reviewer": "Codex /root/independent_js_review type-guard and real jQuery review; /root/security_finalize source verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "This is the new line163 occurrence after applying the exact upstream CVE-2021-41184 fix, not the vulnerable former line159 occurrence. options is first copied into a plain local object (line156). The typeof options.of === string branch (161-162) sends every string through $(document).find, so only non-string DOM/jQuery/event/collection values reach $(options.of) at163. jQuery does not parse these non-string values as HTML. The scanner trace carries options.of but omits this branch condition. Real-plugin tests reject HTML-of strings, reproduce the former vulnerable parse path, preserve DOM/jQuery/CSS-selector targets, and exercise the five fixed APPU menu consumers. This review is conditional on the exact upstream patch and pinned callers.",
       "disposition": "false_positive",
@@ -10640,7 +10640,7 @@
         },
         {
           "path": "ajax/guias.js",
-          "sha256": "b48f22ae32a6d719d6e0b336b57162e068ee1a919e70785b0fe08789c9dbb723"
+          "sha256": "02a39810d5a8e19963aac37c954ffabebb84e77c19b550c4ba6aa2674bad68d9"
         },
         {
           "path": "ajax/resumen-ordenes.js",
@@ -10659,7 +10659,7 @@
           "sha256": "58731b743f9d80f91acb48543723afc45433baecefd1ab6843180b8cb51c66b2"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
       "evidence": [
         {
           "path": "tests/security-context-menu-ui.test.cjs",
@@ -10672,13 +10672,13 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.tainted-filename",
       "path": "views/template/main.php",
-      "fingerprint": "be0597e40e952fefe3235978c497c28dfd5449b8157071b1869f9c2bb5d04aa9",
-      "source_sha256": "b70ebf0bf6220abe76e0ff466ad5077a92b2c861a545b3365d54a9fb83213aeb",
-      "reviewed_commit": "99ac41f04100f996a3ff0880407b43dfc74b4ebb",
+      "fingerprint": "ddd8e096ff58b3803a2e6bf97121acfe83fbb7172f6694412694de76cf223f96",
+      "source_sha256": "659335938e7e6cacb47e0ad5d38c0fec5c52ecc0f2dceb7891594f3fb757012b",
+      "reviewed_commit": "bd574a998e11cb0569742a59e166f0ace5aae67a",
       "scanner_version": "1.184.0",
       "id": "php-visual-local-asset-sha256",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; Codex /root visual workspace release source review",
+      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; Codex /root visual workspace release source review; Codex /root module layout source review",
       "reviewed_on": "2026-11-28",
       "rationale": "hash_file reads only an existing local JavaScript asset under the fixed AJAX directory. The route and final script basename are restricted to alphanumeric characters and hyphens, and the .js extension is constant. Only twelve hexadecimal digest characters reach the escaped script URL.",
       "dependencies": [
@@ -10691,7 +10691,7 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Rechecked the exact source and changed dependencies for the workspace release. Order rows clone a static template, labels use text()/val(), quote DataTables data uses a text renderer with one constant action cell, and the AJAX lookup keeps a fixed directory with an allowlisted asset name. Existing dependencies and regression evidence were checked against committed bytes.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",

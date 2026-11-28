@@ -14,7 +14,7 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                 <form id="FRM_INSERT_COTIZACION" class="appu-document-sheet" aria-labelledby="quotation-title" data-document-mode="LIST" method="post" action="<?php echo $functions->direct_sistema(); ?>/modules/cotizaciones/insert-update-cotizacion.php" enctype="multipart/form-data">
                     <input type="hidden" name="id_cotizacion">
                     <input type="hidden" name="version">
-                    <div class="card appu-document-section">
+                    <div class="card appu-document-section appu-document-lookup">
                         <div class="card-body">
                             <div class="row">
                                 <div class="col-lg-7">
@@ -97,8 +97,8 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                                         </select>
                                     </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <div class="form-group" id="div_diaspago">
+                                <div class="col-md-3" id="div_diaspago">
+                                    <div class="form-group">
                                         <label>Días de Pago</label>
                                         <input type="number" min="0" max="365" step="1" class="form-control" name="cotizacion_formpago" placeholder="Número de días">
                                     </div>

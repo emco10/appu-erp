@@ -1,20 +1,19 @@
-<div class="content-wrapper">
+<div class="content-wrapper" id="guide-page" data-guide-page-view="LIST">
     <div class="content-header">
         <div class="container-fluid">
-            <h1 class="m-0 text-dark"><i class="fas fa-truck-loading mr-2"></i>Guia de Remision</h1>
-            <p class="text-muted mb-0">Documento para controlar el traslado de productos. La emisión GRE requiere configuración y validación SUNAT.</p>
+            <h1 id="guide-title" tabindex="-1">Entregas y guías de remisión</h1>
         </div>
     </div>
-    <div class="content">
+    <div class="appu-document-toolbar appu-list-toolbar" role="group" aria-label="Acciones del listado de entregas">
+        <span class="appu-document-toolbar__eyebrow">Consulta</span>
+        <div class="appu-document-toolbar__actions">
+            <?php if (app_can('logistics.view')): ?><a class="btn btn-light btn-sm" href="<?php echo $functions->direct_paginas(); ?>logistica/gre">Gestionar GRE</a><?php endif; ?>
+            <?php if (app_can('logistics.manage')): ?><button id="btn-new-remission-guide" type="button" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1" aria-hidden="true"></i>Nuevo</button><?php endif; ?>
+        </div>
+    </div>
+    <div class="content" id="guide-list">
         <div class="container-fluid">
-            <div class="alert alert-info">
-                <strong>¿Para qué sirve?</strong> Conserva el origen, destino, productos, transporte y destinatario. <a href="<?php echo $functions->direct_paginas(); ?>logistica/gre">Gestionar GRE y consultar SUNAT</a>. El traslado con GRE requiere CDR aceptado.
-            </div>
-            <div class="card card-primary">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Guias registradas</span>
-                        <?php if (app_can('logistics.manage')): ?><button id="btn-new-remission-guide" class="btn btn-light"><i class="fas fa-plus mr-1"></i>Nueva entrega / guía</button><?php endif; ?>
-                </div>
+            <div class="card">
                 <div class="card-body table-responsive">
                     <table id="table-remission-guides" class="table table-bordered table-hover" style="width:100%">
                         <thead><tr><th>ID</th><th>Numero</th><th>Origen</th><th>Destino</th><th>Traslado</th><th>Transporte</th><th>Almacen</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -24,16 +23,19 @@
             </div>
         </div>
     </div>
-</div>
-
-<div class="modal fade" id="remission-guide-modal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
-        <form id="remission-guide-form" class="modal-content" novalidate data-document-mode="CREATE">
-            <div class="modal-header">
-            <h5 class="modal-title">Registrar guia de remision</h5>
-                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+    <div class="content" id="guide-create-panel" hidden>
+        <form id="remission-guide-form" class="appu-document-sheet" novalidate aria-labelledby="guide-title" data-document-mode="CREATE">
+            <div class="appu-document-toolbar" role="group" aria-label="Acciones de la entrega">
+                <span class="appu-document-toolbar__eyebrow">Crear</span>
+                <div class="appu-document-toolbar__actions">
+                    <button type="button" class="btn btn-light btn-sm js-guide-back"><i class="fas fa-list" aria-hidden="true"></i>Volver al listado</button>
+                    <button id="guide-reset" type="button" class="btn btn-light btn-sm"><i class="fas fa-file" aria-hidden="true"></i>Nuevo</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save" aria-hidden="true"></i>Guardar y consultar</button>
+                </div>
             </div>
-            <div class="modal-body">
+            <section class="card appu-document-section" aria-labelledby="guide-data-title">
+                <div class="card-header"><h2 class="card-title" id="guide-data-title">Datos del documento</h2></div>
+                <div class="card-body">
                 <input type="hidden" name="action" value="create">
                 <input type="hidden" name="request_key">
                 <div class="form-group"><label for="guide-series">Serie de la guía</label><select id="guide-series" name="guide_series" class="form-control"><option value="">Serie predeterminada</option></select><small class="form-text text-muted">Para emitir GRE selecciona una serie TXXX activa, configurada en Gestión. La serie interna conserva el flujo operativo.</small></div>
@@ -78,11 +80,15 @@
                     <div class="form-group col-md-6"><label>Punto de partida</label><input name="origin_address" class="form-control" required maxlength="300"></div>
                     <div class="form-group col-md-6"><label>Punto de llegada</label><input name="destination_address" class="form-control" required maxlength="300"></div>
                 </div>
-                <div class="form-group">
-                    <label class="mb-1">Productos a trasladar</label>
-                    <div class="small text-muted mb-2">Puedes generar varias guias para el mismo documento. Indica solo la cantidad que saldra en esta entrega.</div>
-                    <div class="table-responsive"><table id="guide-items" class="table table-bordered table-sm mb-3"><thead><tr><th>Código</th><th>Descripción</th><th>Solicitado</th><th>Entregado</th><th>Pendiente</th><th style="width:150px">Trasladar ahora</th><th>Proyecto</th><th>Centro costo</th><th>Lote</th><th>Serie</th><th>Vencimiento</th></tr></thead><tbody><tr><td colspan="11" class="text-center text-muted">Selecciona un documento de origen.</td></tr></tbody></table></div>
                 </div>
+            </section>
+            <section class="card appu-document-section" aria-labelledby="guide-items-title">
+                <div class="card-header"><h2 class="card-title" id="guide-items-title">Artículos</h2></div>
+                <div class="table-responsive appu-document-grid-wrap" role="region" aria-label="Artículos por entregar" tabindex="0"><table id="guide-items" class="table table-hover appu-document-grid"><thead><tr><th>Código</th><th>Descripción</th><th>Solicitado</th><th>Entregado</th><th>Pendiente</th><th style="width:150px">Trasladar ahora</th><th>Proyecto</th><th>Centro de costo</th><th>Lote</th><th>Serie</th><th>Vencimiento</th></tr></thead><tbody><tr><td colspan="11" class="text-center text-muted">Selecciona un documento de origen.</td></tr></tbody></table></div>
+            </section>
+            <section class="card appu-document-section" aria-labelledby="guide-transport-title">
+                <div class="card-header"><h2 class="card-title" id="guide-transport-title">Transporte y datos adicionales</h2></div>
+                <div class="card-body">
                 <div class="form-row">
                     <div class="form-group col-md-3"><label>Ubigeo partida</label><input name="origin_ubigeo" class="form-control" maxlength="6"></div>
                     <div class="form-group col-md-3"><label>Ubigeo llegada</label><input name="destination_ubigeo" class="form-control" maxlength="6"></div>
@@ -103,10 +109,32 @@
                     <div class="form-group col-md-3"><label>Unidad del peso</label><select name="weight_unit" class="form-control"><option value="KGM">Kilogramos</option><option value="TNE">Toneladas</option></select></div>
                 </div>
                 <div class="form-group mb-0"><label>Observaciones</label><textarea name="notes" class="form-control" rows="2" maxlength="500"></textarea></div>
-            </div>
-            <div id="guide-custom-fields" class="px-3"></div>
-            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Registrar guia</button></div>
+                <div id="guide-custom-fields"></div>
+                </div>
+            </section>
         </form>
+    </div>
+    <div class="content appu-document-sheet" id="guide-preview-panel" data-document-mode="VIEW" hidden>
+        <div class="appu-document-toolbar" role="group" aria-label="Acciones de la entrega">
+            <span class="appu-document-toolbar__eyebrow">Consulta</span>
+            <div class="appu-document-toolbar__actions">
+                <button type="button" class="btn btn-light btn-sm js-guide-back"><i class="fas fa-list" aria-hidden="true"></i>Volver al listado</button>
+                <button type="button" id="guide-preview-print" class="btn btn-primary btn-sm">Imprimir</button>
+            </div>
+        </div>
+        <section class="card appu-document-section" aria-labelledby="guide-preview-data-title">
+            <div class="card-header"><h2 class="card-title" id="guide-preview-data-title">Datos del documento</h2></div>
+            <div class="card-body" id="guide-preview-header" role="status"></div>
+        </section>
+        <section class="card appu-document-section" aria-labelledby="guide-preview-items-title">
+            <div class="card-header"><h2 class="card-title" id="guide-preview-items-title">Artículos</h2></div>
+            <div class="table-responsive appu-document-grid-wrap" role="region" aria-label="Artículos entregados" tabindex="0">
+                <table class="table table-hover appu-document-grid">
+                    <thead><tr><th scope="col">Código</th><th scope="col">Descripción</th><th scope="col">Unidad</th><th scope="col">Cantidad</th><th scope="col">Proyecto</th><th scope="col">Centro de costo</th><th scope="col">Lote</th><th scope="col">Serie</th><th scope="col">Vencimiento</th></tr></thead>
+                    <tbody id="guide-preview-lines"></tbody>
+                </table>
+            </div>
+        </section>
     </div>
 </div>
 
@@ -131,12 +159,4 @@
       <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button type="submit" class="btn btn-primary">Crear factura</button></div>
     </form>
   </div>
-</div>
-
-<div class="modal fade" id="guide-preview-modal" tabindex="-1" role="dialog" aria-hidden="true" data-document-mode="VIEW">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document"><div class="modal-content">
-    <div class="modal-header"><h5 class="modal-title">Consulta de entrega</h5><button type="button" class="close" data-bs-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button></div>
-    <div class="modal-body"><div id="guide-preview-header" role="status"></div><div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Código</th><th>Descripción</th><th>Unidad</th><th>Cantidad</th><th>Proyecto</th><th>Centro costo</th><th>Lote</th><th>Serie</th><th>Vencimiento</th></tr></thead><tbody id="guide-preview-lines"></tbody></table></div></div>
-    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" id="guide-preview-print" class="btn btn-primary">Imprimir</button></div>
-  </div></div>
 </div>

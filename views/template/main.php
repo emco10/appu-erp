@@ -18,12 +18,6 @@ if (isset($_GET['url'])) {
     include $web_root_dir."/modules/web_functions.php";
     $functions = new WebFunctions();
 
-    // Web Header (Navbar)
-    include $web_root_dir."/views/template/header.php";
-
-    // Web Sidebar
-    include $web_root_dir."/views/template/sidebar.php";
-
     // Web View (Content)
     $route = trim((string) $_GET['url'], '/');
     $routeParts = explode('/', $route);
@@ -57,6 +51,23 @@ if (isset($_GET['url'])) {
         $page_name = 'forbidden';
         $viewPath = $web_root_dir . '/views/forbidden.php';
     }
+
+    $workspaceLayout = match ($page_name) {
+        'home' => 'dashboard',
+        'forbidden' => 'message',
+        'registro-cliente', 'registro-proveedor', 'registro-empleado', 'registro-usuario',
+        'registro-producto', 'mantenimiento-producto', 'editar-producto', 'almacenes' => 'master',
+        'registro-cotizacion', 'resumen-ordenes-venta', 'registro-factura', 'registro-boleta',
+        'registro-nota-credito', 'solicitudes', 'orden-de-compra', 'orden-de-servicio',
+        'recepciones', 'compra-interna', 'costos-entrega', 'guias', 'actualizar-stock',
+        'entrada-inventario', 'ingreso-almacen', 'salida-inventario', 'transferencias' => 'document',
+        'index', 'integraciones-peru' => 'settings',
+        'cuentas-por-cobrar', 'cuentas-por-pagar', 'cuentas', 'gre', 'sire', 'panel-sunat' => 'operations',
+        default => 'query',
+    };
+
+    include $web_root_dir . '/views/template/header.php';
+    include $web_root_dir . '/views/template/sidebar.php';
 
     $page_script = $page_name;
     include $viewPath;

@@ -31,6 +31,10 @@ try {
         & node (Join-Path $PSScriptRoot 'sales-workspace.browser.cjs')
         if ($LASTEXITCODE -ne 0) { throw 'Falló la homologación visual de Ventas.' }
     }
+    if (!$RealSession -and $env:APPU_WORKSPACE_LAYOUT_BROWSER_QA -eq '1') {
+        & node (Join-Path $PSScriptRoot 'workspace-layout.browser.cjs')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de los módulos.' }
+    }
     Write-Host 'PASS HTTP QA suite'
 }
 finally {

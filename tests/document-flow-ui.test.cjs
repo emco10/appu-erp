@@ -26,7 +26,9 @@ test('Abrir una entrega por record_id muestra consulta sin generar otra salida n
     const request = t.pending(r => r.data?.action === 'detail')[0]; assert.equal(request.data.guide_id, 9);
     request.deferred.resolve({ guide: { id: 9, number: 'EN-9', source_number: 'OV-9', status: 'Registrada', transfer_date: '2026-10-27', recipient_name: 'Cliente', destination_address: 'Destino', inventory_posted: 1 }, details: [{ item_code: 'ART', description: 'Artículo QA', unit_code: 'UND', quantity: 6 }] });
     assert.match($('#guide-preview-header').text(), /OV-9/); assert.match($('#guide-preview-header').text(), /Salida física registrada/);
-    assert.equal($('#guide-preview-lines tr').length, 1); assert.equal($('#guide-preview-modal').attr('data-document-mode'), 'VIEW');
+    assert.equal($('#guide-preview-lines tr').length, 1);
+    assert.equal($('#guide-preview-panel').attr('data-document-mode'), 'VIEW');
+    assert.equal($('#guide-preview-panel').prop('hidden'), false);
     assert.equal(t.requests.filter(r => r.method === 'POST').length, 0);
   } finally { t.dom.window.close(); }
 });
