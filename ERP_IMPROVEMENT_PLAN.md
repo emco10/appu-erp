@@ -148,3 +148,9 @@ La ficha usa el identificador cargado para activar las cuatro flechas y calcular
 La barra compartida se aplica a Oferta, Factura, Boleta, Nota de crédito, Orden de compra y de servicio, Factura de proveedor, Recepción, Orden de venta, Entrega, Costos de entrega y entradas y salidas de inventario. En fichas con consulta dentro de la página se mantiene el documento anterior hasta que se completa la lectura. Solicitudes de compra y Maestros ya tienen flechas enlazadas a sus propios registros. Transferencias y cobros/pagos requieren adaptar sus vistas de consulta e historial.
 
 Los archivos de referencia son `js/document-navigation.js`, `js/footer-functions.js`, `modules/documentos/navegacion.php` y los controladores de Orden de venta, Entregas, Costos de entrega y movimientos de inventario. La regresión cubre límites, cambios de documento, reintentos, respuestas tardías y aislamiento por tipo.
+
+### Configuración general de Gestión al recargar
+
+La vista PHP carga los datos de la empresa, su ubicación fiscal y los accesos a las ocho secciones en la primera respuesta. Antes, dependían de que terminara el JavaScript del módulo. Los catálogos se cargan por sección y muestran un aviso cuando la consulta falla. El botón Actualizar vuelve a consultarlos y conserva una edición de empresa en curso. Los formularios esperan una lectura inicial satisfactoria y respetan el permiso de edición.
+
+La consulta periódica de usuarios conectados solicita solo presencia. Las pruebas comprueban el HTML inicial, reintentos, carga fallida, conservación del borrador y los flujos de empresa, permisos, valores, campos, series, cuentas e integraciones.

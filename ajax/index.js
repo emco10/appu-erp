@@ -1,41 +1,88 @@
 $(function () {
   "use strict";
   $("#m_gestion").addClass("active");
-  var $rolesCard = $("#roles-list").closest(".card");
-  var $settingsGrid = $("#custom-field-form").closest(".col-lg-7").parent(".row");
-  if ($rolesCard.length && $settingsGrid.length) $rolesCard.detach().insertAfter($settingsGrid);
+  const canManage = appuCan('management.manage');
+  const reads = {
+    general: { label: 'datos generales', ready: false },
+    series: { label: 'series', ready: false },
+    integrations: { label: 'integraciones', ready: false }
+  };
+  const refresh = document.getElementById('management-refresh');
+  const status = document.getElementById('management-load-status');
 
-  var managementSections = [
-    { selector: "#company-form", id: "management-company", label: "Empresa", icon: "fa-building" },
-    { selector: "#value-list-form", id: "management-values", label: "Valores", icon: "fa-list" },
-    { selector: "#custom-field-form", id: "management-fields", label: "Campos", icon: "fa-tags" },
-    { selector: "#roles-list", id: "management-profiles", label: "Perfiles", icon: "fa-user-shield" },
-    { selector: "#document-series-form", id: "management-series", label: "Series", icon: "fa-hashtag" },
-    { selector: "#financial-account-form", id: "management-accounts", label: "Cajas y bancos", icon: "fa-university" },
-    { selector: "#price-list-form", id: "management-prices", label: "Precios", icon: "fa-tags" },
-    { selector: "#external-integration-form", id: "management-integrations", label: "Integraciones", icon: "fa-plug" }
-  ];
-  var $managementNav = $('<nav class="appu-management-nav" aria-label="Secciones de gestión"><div class="container-fluid"><div class="nav nav-pills" role="navigation"></div></div></nav>');
-  managementSections.forEach(function (section) {
-    var $target = $(section.selector).closest(".card").first();
-    if (!$target.length) return;
-    $target.attr("id", section.id).addClass("appu-management-section");
-    $('<a class="nav-link" role="link">').attr("href", "#" + section.id)
-      .append($("<i>").addClass("fas " + section.icon + " mr-1"))
-      .append(document.createTextNode(section.label))
-      .appendTo($managementNav.find(".nav"));
-  });
-  $(".content-header").after($managementNav);
-  if ($rolesCard.length) {
-    $('<div class="alert alert-info appu-profile-help" role="note">Cada perfil reúne permisos por módulo. Asigna solo los accesos necesarios; los cambios de permisos se aplican en la siguiente solicitud del usuario.</div>')
-      .prependTo($rolesCard.find(".card-body"));
+  function updateStatus() {
+    const sections = Object.values(reads);
+    const failures = sections.filter(section => section.failed).map(section => section.label);
+    const busy = sections.some(section => section.pending);
+    if (refresh) refresh.disabled = busy;
+    if (status) {
+      status.classList.toggle('text-danger', failures.length > 0);
+      status.textContent = failures.length
+        ? 'No se pudo actualizar ' + failures.join(', ') + '. Pulsa Actualizar para reintentar.'
+        : busy ? 'Cargando configuración…' : 'Configuración cargada';
+    }
   }
-  $('<div class="form-row"><div class="form-group col-md-3"><label>Ubigeo SUNAT</label><input name="ubigeo" class="form-control" maxlength="6" pattern="[0-9]{6}" required></div><div class="form-group col-md-3"><label>Departamento</label><input name="department" class="form-control" maxlength="100" required></div><div class="form-group col-md-3"><label>Provincia</label><input name="province" class="form-control" maxlength="100" required></div><div class="form-group col-md-3"><label>Distrito</label><input name="district" class="form-control" maxlength="100" required></div></div>').insertBefore('#company-form button[type="submit"]');
+
+  function updateForms(section) {
+    document.querySelectorAll('form[data-management-load]').forEach(form => {
+      if (form.dataset.managementLoad !== section) return;
+      form.inert = !reads[section].ready || $(form).data('submitting') === true;
+      if (!canManage) $(form.elements).prop('disabled', true);
+    });
+    if (!canManage) {
+      $('.js-edit-custom-field,.js-toggle-custom-field,.js-edit-value-option,.js-toggle-value-option,.financial-account-edit,.price-list-edit,.series-save,.series-next,.series-padding,.series-active,.js-toggle-integration,.js-test-integration').prop('disabled', true);
+    }
+  }
+
+  function readSection(section, url, render) {
+    const state = reads[section];
+    const epoch = (state.epoch || 0) + 1;
+    state.epoch = epoch;
+    state.pending = true;
+    state.failed = false;
+    updateStatus();
+    state.request?.abort?.();
+    state.request = $.ajax({ url, dataType: 'json', timeout: 15000 }).done(function (data) {
+      if (epoch !== state.epoch) return;
+      try {
+        render(data);
+        state.ready = true;
+        updateForms(section);
+      } catch (_) {
+        state.failed = true;
+      }
+    }).fail(function () {
+      if (epoch === state.epoch) state.failed = true;
+    }).always(function () {
+      if (epoch !== state.epoch) return;
+      state.pending = false;
+      updateStatus();
+    });
+  }
+
   function esc(v) { return appuEscapeHtml(String(v == null ? "" : v)); }
   function fail(x, message) { var response = x.responseJSON || {}; toastr.error(response.message || (typeof response.error === 'string' ? response.error : message)); }
-  function post(form, url, done) { var $form=$(form); if($form.data('submitting'))return; appuClearValidation(form); var data=$form.serialize();$form.data('submitting',true).find('[type=submit]').prop('disabled',true);$.post(url, data).done(function (r) { $form.data('management-dirty',false);toastr.success(r.message || "Configuración guardada."); if (done) done(r); }).fail(function (x) { if (x.responseJSON && x.responseJSON.errors) appuShowValidation(form, x.responseJSON); else fail(x, "No se pudo guardar la configuración."); }).always(function(){$form.data('submitting',false).find('[type=submit]').prop('disabled',false);}); }
+  function post(form, url, done) {
+    const $form = $(form), section = form.dataset.managementLoad || 'general';
+    if (!canManage || !reads[section].ready || form.inert || $form.data('submitting')) return;
+    appuClearValidation(form);
+    const data = $form.serialize();
+    $form.data('submitting', true);
+    form.inert = true;
+    $.post(url, data).done(function (response) {
+      $form.data('management-dirty', false);
+      toastr.success(response.message || 'Configuración guardada.');
+      if (done) done(response);
+    }).fail(function (xhr) {
+      if (xhr.responseJSON?.errors) appuShowValidation(form, xhr.responseJSON);
+      else fail(xhr, 'No se pudo guardar la configuración.');
+    }).always(function () {
+      $form.data('submitting', false);
+      updateForms(section);
+    });
+  }
   $(document).on('input change','.content-wrapper form :input',function(){$(this).closest('form').data('management-dirty',true);});
-  $('<details class="appu-management-advanced mb-3"><summary><i class="fas fa-plus-circle mr-1"></i>Crear un perfil nuevo</summary><form id="role-create-form" class="border rounded p-3 mt-2"><input type="hidden" name="action" value="role_create"><div class="form-row"><div class="form-group col-md-3"><label>Código del nuevo perfil</label><input name="code" class="form-control" maxlength="50" pattern="[a-z][a-z0-9_]{1,49}" placeholder="ventas_corporativas" required></div><div class="form-group col-md-4"><label>Nombre</label><input name="name" class="form-control" maxlength="100" required></div><div class="form-group col-md-5"><label>Descripción</label><input name="description" class="form-control" maxlength="255"></div></div><button class="btn btn-primary" type="submit">Crear perfil</button><small class="form-text text-muted">El perfil nuevo inicia sin permisos. Asígnalos en la tarjeta del perfil y guarda.</small></form></details>').insertBefore('#roles-list');
+  $('<details class="appu-management-advanced mb-3"><summary><i class="fas fa-plus-circle mr-1"></i>Crear un perfil nuevo</summary><form id="role-create-form" method="post" data-management-load="general" inert class="border rounded p-3 mt-2"><input type="hidden" name="action" value="role_create"><div class="form-row"><div class="form-group col-md-3"><label>Código del nuevo perfil</label><input name="code" class="form-control" maxlength="50" pattern="[a-z][a-z0-9_]{1,49}" placeholder="ventas_corporativas" required></div><div class="form-group col-md-4"><label>Nombre</label><input name="name" class="form-control" maxlength="100" required></div><div class="form-group col-md-5"><label>Descripción</label><input name="description" class="form-control" maxlength="255"></div></div><button class="btn btn-primary" type="submit">Crear perfil</button><small class="form-text text-muted">El perfil nuevo inicia sin permisos. Asígnalos en la tarjeta del perfil y guarda.</small></form></details>').insertBefore('#roles-list');
   $('<input type="hidden" name="option_id">').appendTo('#value-option-form');
   $('<button type="button" class="btn btn-outline-secondary ml-2" id="value-option-new">Nueva opción</button>').appendTo('#value-option-form');
   [['LANDED_COST','Costos de entrega'],['INVENTORY_ENTRY','Entrada de inventario'],['INVENTORY_ISSUE','Salida de inventario']].forEach(function(option){$('<option>').val(option[0]).text(option[1]).appendTo('#document-series-form [name=document_type]');});
@@ -123,7 +170,7 @@ $(function () {
         }).join("");
         return "<fieldset class='appu-permission-group'><legend><span>" + esc(group.label) + "</span><label class='appu-permission-select-all'><input type='checkbox' class='js-role-category-all'> Seleccionar todos</label></legend><div class='row'>" + checks + "</div></fieldset>";
       }).join("");
-      return "<form class='role-form appu-role-card mb-3'><input type='hidden' name='action' value='role'><input type='hidden' name='role_id' value='" + Number(r.id) + "'><div class='appu-role-card__header'><div><h4>" + esc(r.name) + "</h4><span class='text-muted'>" + esc(r.description || "Sin descripción") + " · Código: " + esc(r.code) + "</span></div><span class='badge badge-secondary'>" + selected.length + " permisos</span></div><div class='form-row'><div class='form-group col-md-6'><label>Nombre del perfil</label><input name='name' class='form-control' value='" + esc(r.name) + "' required></div><div class='form-group col-md-6'><label>Descripción</label><input name='description' class='form-control' maxlength='255' value='" + esc(r.description) + "'></div></div><fieldset><legend class='appu-permissions-heading'>Accesos por módulo</legend><div class='row'>" + groupMarkup + "</div></fieldset><button class='btn btn-primary' type='submit'><i class='fas fa-save mr-1'></i>Guardar perfil y permisos</button></form>";
+      return "<form class='role-form appu-role-card mb-3' method='post' data-management-load='general'><input type='hidden' name='action' value='role'><input type='hidden' name='role_id' value='" + Number(r.id) + "'><div class='appu-role-card__header'><div><h4>" + esc(r.name) + "</h4><span class='text-muted'>" + esc(r.description || "Sin descripción") + " · Código: " + esc(r.code) + "</span></div><span class='badge badge-secondary'>" + selected.length + " permisos</span></div><div class='form-row'><div class='form-group col-md-6'><label>Nombre del perfil</label><input name='name' class='form-control' value='" + esc(r.name) + "' required></div><div class='form-group col-md-6'><label>Descripción</label><input name='description' class='form-control' maxlength='255' value='" + esc(r.description) + "'></div></div><fieldset><legend class='appu-permissions-heading'>Accesos por módulo</legend><div class='row'>" + groupMarkup + "</div></fieldset><button class='btn btn-primary' type='submit'><i class='fas fa-save mr-1'></i>Guardar perfil y permisos</button></form>";
     }).join("");
     $("#roles-list").html(markup || "<div class='alert alert-light border mb-0'>No hay perfiles configurados.</div>");
     $("#roles-list .appu-permission-group").each(function () { syncPermissionGroup($(this)); });
@@ -140,11 +187,32 @@ $(function () {
   function renderPriceLists(lists) { $("#price-lists-table tbody").html(lists.map(function (a) { return "<tr><td>"+esc(a.code)+"</td><td>"+esc(a.name)+"</td><td>"+esc(a.currency)+"</td><td>"+Number(a.factor).toFixed(4)+"</td><td>"+(Number(a.active_status)===1?"Activo":"Inactivo")+"</td><td><button type='button' class='btn btn-sm btn-outline-primary price-list-edit' data-list='"+esc(JSON.stringify(a))+"'>Editar</button></td></tr>"; }).join("")); }
 
   function renderConnectedUsers(users){$("#connected-users").html(users.length ? users.map(function(u){return "<span class='badge badge-secondary mr-2 mb-1'><i class='fas fa-circle text-success mr-1'></i>"+esc(u.display_name)+" ("+esc(u.username)+")</span>";}).join('') : "<span class='text-muted'>No hay usuarios activos en los últimos 5 minutos.</span>");}
-  function load() { return $.getJSON("../../modules/gestion/configuracion.php").done(function (d) { if(!$('#company-form').data('management-dirty'))Object.keys(d.company || {}).forEach(function (key) { $("#company-form [name='" + key + "']").val(d.company[key]); }); renderLists(d.lists || []); renderFields(d.fields || []); addCustomFieldEditButtons(d.fields || []); if(!$('.role-form').filter(function(){return $(this).data('management-dirty');}).length)renderRoles(d.roles || [], d.permissions || []); renderAccounts(d.financial_accounts || []); renderPriceLists(d.price_lists || []); renderConnectedUsers(d.connected_users||[]); }).fail(function (x) { fail(x, "No se pudo cargar Gestión."); }); }
+  function load() {
+    readSection('general', '../../modules/gestion/configuracion.php', function (data) {
+      if (!data?.company || !Array.isArray(data.lists) || !Array.isArray(data.roles)) throw new Error('Configuración inválida');
+      const company = document.getElementById('company-form');
+      if (company && !$(company).data('management-dirty')) {
+        Object.keys(data.company).forEach(function (key) {
+          const field = company.elements.namedItem(key);
+          if (field) field.value = data.company[key] ?? '';
+        });
+      }
+      $('#management-company-source').remove();
+      renderLists(data.lists);
+      renderFields(data.fields || []);
+      addCustomFieldEditButtons(data.fields || []);
+      if (!$('.role-form').filter(function () { return $(this).data('management-dirty') || $(this).data('submitting'); }).length) {
+        renderRoles(data.roles, data.permissions || []);
+      }
+      renderAccounts(data.financial_accounts || []);
+      renderPriceLists(data.price_lists || []);
+      renderConnectedUsers(data.connected_users || []);
+    });
+  }
 
-  function loadSeries() { return $.getJSON("../../modules/gestion/series.php").done(function (d) { $("#document-series-table tbody").html((d.series || []).map(function (s) { return "<tr><td>" + esc(s.document_type) + "</td><td>" + esc(s.series) + "</td><td><input class='form-control form-control-sm series-next' type='number' min='1' value='" + Number(s.next_number) + "'></td><td><input class='form-control form-control-sm series-padding' type='number' min='1' max='12' value='" + Number(s.number_padding) + "'></td><td><select class='form-control form-control-sm series-active'><option value='1'" + (Number(s.active_status) === 1 ? " selected" : "") + ">Sí</option><option value='0'" + (Number(s.active_status) !== 1 ? " selected" : "") + ">No</option></select></td><td><button type='button' class='btn btn-sm btn-primary series-save' data-id='" + Number(s.id) + "'>Guardar</button></td></tr>"; }).join("")); }).fail(function (x) { fail(x, "No se pudieron cargar las series."); }); }
+  function loadSeries() { readSection("series", "../../modules/gestion/series.php", function (d) { if (!Array.isArray(d?.series)) throw new Error("Series inválidas"); $("#document-series-table tbody").html((d.series || []).map(function (s) { return "<tr><td>" + esc(s.document_type) + "</td><td>" + esc(s.series) + "</td><td><input class='form-control form-control-sm series-next' type='number' min='1' value='" + Number(s.next_number) + "'></td><td><input class='form-control form-control-sm series-padding' type='number' min='1' max='12' value='" + Number(s.number_padding) + "'></td><td><select class='form-control form-control-sm series-active'><option value='1'" + (Number(s.active_status) === 1 ? " selected" : "") + ">Sí</option><option value='0'" + (Number(s.active_status) !== 1 ? " selected" : "") + ">No</option></select></td><td><button type='button' class='btn btn-sm btn-primary series-save' data-id='" + Number(s.id) + "'>Guardar</button></td></tr>"; }).join("")); }); }
 
-  function loadIntegrations() { return $.getJSON("../../modules/gestion/integraciones.php").done(function (d) { $("#external-integrations-list").html((d.integrations || []).map(function (i) { var active = Number(i.active_status) === 1, hasUrl = String(i.base_url || "").trim() !== ""; return "<div class='d-inline-block border rounded p-2 mr-2 mb-2'><strong>" + esc(i.name) + "</strong><br><small>" + esc(i.integration_type) + " · " + (active ? "Activo" : "Inactivo") + (hasUrl ? " · URL configurada" : " · Sin URL") + "</small><br><button type='button' class='btn btn-sm mt-1 js-toggle-integration " + (active ? "btn-outline-danger" : "btn-outline-success") + "' data-integration='" + esc(JSON.stringify(i)) + "' data-active='" + (active ? 0 : 1) + "'>" + (active ? "Desactivar" : "Activar") + "</button> " + (hasUrl ? "<button type='button' class='btn btn-sm btn-outline-primary mt-1 js-test-integration' data-code='" + esc(i.code) + "'>Probar</button>" : "") + "</div>"; }).join("") || "<span class='text-muted'>No hay integraciones configuradas.</span>"); }); }
+  function loadIntegrations() { readSection("integrations", "../../modules/gestion/integraciones.php", function (d) { if (!Array.isArray(d?.integrations)) throw new Error("Integraciones inválidas"); $("#external-integrations-list").html((d.integrations || []).map(function (i) { var active = Number(i.active_status) === 1, hasUrl = String(i.base_url || "").trim() !== ""; return "<div class='d-inline-block border rounded p-2 mr-2 mb-2'><strong>" + esc(i.name) + "</strong><br><small>" + esc(i.integration_type) + " · " + (active ? "Activo" : "Inactivo") + (hasUrl ? " · URL configurada" : " · Sin URL") + "</small><br><button type='button' class='btn btn-sm mt-1 js-toggle-integration " + (active ? "btn-outline-danger" : "btn-outline-success") + "' data-integration='" + esc(JSON.stringify(i)) + "' data-active='" + (active ? 0 : 1) + "'>" + (active ? "Desactivar" : "Activar") + "</button> " + (hasUrl ? "<button type='button' class='btn btn-sm btn-outline-primary mt-1 js-test-integration' data-code='" + esc(i.code) + "'>Probar</button>" : "") + "</div>"; }).join("") || "<span class='text-muted'>No hay integraciones configuradas.</span>"); }); }
 
   $("#company-form").on("submit", function (e) { e.preventDefault(); post(this, "../../modules/gestion/configuracion.php", load); });
   $('#role-create-form').on('submit',function(e){e.preventDefault();var form=this;post(form,'../../modules/gestion/configuracion.php',function(){form.reset();load();});});
@@ -152,15 +220,27 @@ $(function () {
   $('#value-option-new').on('click',function(){$('#value-option-form')[0].reset();$('#value-option-form [name=option_id]').val('');$('#value-option-form').data('management-dirty',false).find('[name=value_code]').prop('readonly',false);});
   $("#value-list-form,#value-option-form,#custom-field-form,#financial-account-form,#price-list-form").on("submit", function (e) { e.preventDefault(); var form = this; post(form, "../../modules/gestion/configuracion.php", function () { form.reset();$(form).find('[name=id],[name=option_id]').val('');$(form).find('[name=value_code]').prop('readonly',false); load(); }); });
   $(document).on("submit", ".role-form", function (e) { e.preventDefault(); post(this, "../../modules/gestion/configuracion.php", load); });
-  $(document).on("click", ".js-toggle-custom-field", function () { $.post("../../modules/gestion/configuracion.php", { action: "custom_field_toggle", field_id: $(this).data("id"), active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); load(); }).fail(function (x) { fail(x, "No se pudo actualizar el campo."); }); });
-  $(document).on("click", ".js-toggle-value-option", function () { $.post("../../modules/gestion/configuracion.php", { action: "value_option_toggle", option_id: $(this).data("id"), active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); load(); }).fail(function (x) { fail(x, "No se pudo actualizar la opción."); }); });
+  $(document).on("click", ".js-toggle-custom-field", function () { if (!canManage) return; $.post("../../modules/gestion/configuracion.php", { action: "custom_field_toggle", field_id: $(this).data("id"), active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); load(); }).fail(function (x) { fail(x, "No se pudo actualizar el campo."); }); });
+  $(document).on("click", ".js-toggle-value-option", function () { if (!canManage) return; $.post("../../modules/gestion/configuracion.php", { action: "value_option_toggle", option_id: $(this).data("id"), active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); load(); }).fail(function (x) { fail(x, "No se pudo actualizar la opción."); }); });
   $(document).on("click", ".financial-account-edit", function () { var a = $(this).data("account"); if (typeof a === "string") a = JSON.parse(a); Object.keys(a).forEach(function (key) { $("#financial-account-form [name='" + key + "']").val(a[key]); }); });
   $(document).on("click", ".price-list-edit", function () { var a=$(this).data("list"); if(typeof a==="string")a=JSON.parse(a); Object.keys(a).forEach(function(key){$("#price-list-form [name='"+key+"']").val(a[key]);}); });
-  $(document).on("click", ".series-save", function () { var $r = $(this).closest("tr"); $.post("../../modules/gestion/series.php", { id: $(this).data("id"), next_number: $r.find(".series-next").val(), number_padding: $r.find(".series-padding").val(), active_status: $r.find(".series-active").val() }).done(function (x) { toastr.success(x.message); loadSeries(); }).fail(function (x) { fail(x, "No se pudo actualizar la serie."); }); });
-  $("#document-series-form").on("submit", function (e) { e.preventDefault(); var form = this; $.post("../../modules/gestion/series.php", $(form).serialize() + "&action=create").done(function (r) { toastr.success(r.message); form.reset(); loadSeries(); }).fail(function (x) { fail(x, "No se pudo crear la serie."); }); });
+  $(document).on("click", ".series-save", function () { if (!canManage) return; var $r = $(this).closest("tr"); $.post("../../modules/gestion/series.php", { id: $(this).data("id"), next_number: $r.find(".series-next").val(), number_padding: $r.find(".series-padding").val(), active_status: $r.find(".series-active").val() }).done(function (x) { toastr.success(x.message); loadSeries(); }).fail(function (x) { fail(x, "No se pudo actualizar la serie."); }); });
+  $("#document-series-form").on("submit", function (e) { e.preventDefault(); if (!canManage || this.inert || !reads.series.ready) return; var form = this; $.post("../../modules/gestion/series.php", $(form).serialize() + "&action=create").done(function (r) { toastr.success(r.message); form.reset(); loadSeries(); }).fail(function (x) { fail(x, "No se pudo crear la serie."); }); });
   $("#external-integration-form").on("submit", function (e) { e.preventDefault(); var form = this; post(form, "../../modules/gestion/integraciones.php", function () { form.reset(); loadIntegrations(); }); });
-  $(document).on("click", ".js-toggle-integration", function () { var i = $(this).data("integration"); if (typeof i === "string") i = JSON.parse(i); $.post("../../modules/gestion/integraciones.php", { code: i.code, name: i.name, integration_type: i.integration_type, base_url: i.base_url || "", active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); loadIntegrations(); }).fail(function (x) { fail(x, "No se pudo actualizar la integración."); }); });
-  $(document).on("click", ".js-test-integration", function () { var $b = $(this).prop("disabled", true).text("Probando..."); $.post("../../modules/gestion/integraciones.php", { action: "test", code: $b.data("code") }).done(function (r) { toastr.success((r.message || "Integración disponible") + (r.http_status ? " HTTP " + r.http_status : "") + " · " + Number(r.elapsed_ms || 0) + " ms"); }).fail(function (x) { fail(x, "No se pudo probar la integración."); }).always(function () { $b.prop("disabled", false).text("Probar"); }); });
+  $(document).on("click", ".js-toggle-integration", function () { if (!canManage) return; var i = $(this).data("integration"); if (typeof i === "string") i = JSON.parse(i); $.post("../../modules/gestion/integraciones.php", { code: i.code, name: i.name, integration_type: i.integration_type, base_url: i.base_url || "", active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); loadIntegrations(); }).fail(function (x) { fail(x, "No se pudo actualizar la integración."); }); });
+  $(document).on("click", ".js-test-integration", function () { if (!canManage) return; var $b = $(this).prop("disabled", true).text("Probando..."); $.post("../../modules/gestion/integraciones.php", { action: "test", code: $b.data("code") }).done(function (r) { toastr.success((r.message || "Integración disponible") + (r.http_status ? " HTTP " + r.http_status : "") + " · " + Number(r.elapsed_ms || 0) + " ms"); }).fail(function (x) { fail(x, "No se pudo probar la integración."); }).always(function () { $b.prop("disabled", false).text("Probar"); }); });
   $("#custom-field-form [name='field_type']").on("change", function () { var list = $(this).val() === "select"; $("#custom-field-form [name='value_list_code']").prop("required", list).closest(".form-group").toggle(list); }).trigger("change");
-  load(); loadSeries(); loadIntegrations(); window.setInterval(function(){$.getJSON('../../modules/gestion/configuracion.php').done(function(data){renderConnectedUsers(data.connected_users||[]);});}, 60000);
+  function reloadManagement() {
+    load();
+    loadSeries();
+    loadIntegrations();
+  }
+  refresh?.addEventListener('click', reloadManagement);
+  reloadManagement();
+  window.setInterval(function () {
+    if (document.hidden || !reads.general.ready) return;
+    $.getJSON('../../modules/gestion/configuracion.php', { section: 'presence' }).done(function (data) {
+      if (Array.isArray(data?.connected_users)) renderConnectedUsers(data.connected_users);
+    });
+  }, 60000);
 });
