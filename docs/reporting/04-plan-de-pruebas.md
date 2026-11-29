@@ -65,3 +65,7 @@ Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra
 - La sesión real verifica que un perfil de inventario de solo lectura no puede crear conteos.
 - Chromium móvil recorrió apertura, captura de cero, revisión, cierre, consulta R10 y enlace al conteo. Los registros sintéticos se retiraron de QA.
 - Captura y reporte verificados a 1366 y 390 px. La regresión completa de PHP, JavaScript, HTTP y sesión real terminó con código 0 con la migración aplicada en QA.
+
+## Avance de R11
+
+La migración de observaciones se aplicó dos veces en la base local QA. Una transacción de prueba verificó demanda de 8, disponibilidad de 5 y faltante de 3, recuperación por la misma clave y rechazo de demanda cero. Se revirtió el dato sintético. Faltan la captura desde la interfaz, la vinculación documental, el reporte, los permisos y las pruebas de concurrencia y de extremo a extremo.
