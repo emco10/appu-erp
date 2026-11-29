@@ -23,9 +23,10 @@ function app_record_demand_observation(PDO $pdo, array $input, int $actor): arra
         throw new InvalidArgumentException('El canal no es válido.');
     }
     $channel = trim($channel);
-    $lock = $pdo->prepare('SELECT id FROM tbl_product WHERE id=? AND active_status=1 FOR UPDATE');
-    $lock->execute([$product]);
-    if (!$lock->fetchColumn()) throw new InvalidArgumentException('El artículo no existe o está inactivo.');
+    // Serialize retries for the same actor before testing the unique request key.
+    $actorLock = $pdo->prepare('SELECT id FROM tbl_user WHERE id=? FOR UPDATE');
+    $actorLock->execute([$actor]);
+    if (!$actorLock->fetchColumn()) throw new InvalidArgumentException('El usuario no existe.');
     $existing = $pdo->prepare('SELECT * FROM tbl_demand_observation WHERE created_by=? AND request_key=? FOR UPDATE');
     $existing->execute([$actor,$key]);
     $record = $existing->fetch();
@@ -37,6 +38,9 @@ function app_record_demand_observation(PDO $pdo, array $input, int $actor): arra
         }
         return $record;
     }
+    $lock = $pdo->prepare('SELECT id FROM tbl_product WHERE id=? AND active_status=1 FOR UPDATE');
+    $lock->execute([$product]);
+    if (!$lock->fetchColumn()) throw new InvalidArgumentException('El artículo no existe o está inactivo.');
     $check = $pdo->prepare('SELECT id FROM tbl_warehouse WHERE id=? AND active_status=1');
     $check->execute([$warehouse]);
     if (!$check->fetchColumn()) throw new InvalidArgumentException('El almacén no existe o está inactivo.');
