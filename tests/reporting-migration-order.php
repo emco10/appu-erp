@@ -1,0 +1,60 @@
+<?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require __DIR__ . '/../global/config.php';
+if (!str_ends_with(DB, '_qa') || !in_array(strtolower(SERVER), ['localhost','127.0.0.1','::1'], true)) {
+    throw new RuntimeException('La prueba requiere una base QA local.');
+}
+$name = 'appu_reporting_' . bin2hex(random_bytes(6)) . '_qa';
+if (!preg_match('/^appu_reporting_[a-f0-9]{12}_qa$/D', $name)) throw new LogicException('Nombre de prueba inválido.');
+$admin = new PDO('mysql:host=' . SERVER . ';charset=utf8mb4', DB_USER, DB_PASSWORD, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$created = false;
+$previous = getenv('APPU_DB_NAME');
+try {
+    $admin->exec("CREATE DATABASE `{$name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    $created = true;
+    $db = new PDO('mysql:host=' . SERVER . ';dbname=' . $name . ';charset=utf8mb4', DB_USER, DB_PASSWORD,
+        [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+    foreach ([
+        'CREATE TABLE tbl_user (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
+        'CREATE TABLE tbl_warehouse (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
+        'CREATE TABLE tbl_product (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
+        'CREATE TABLE tbl_permission (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,code VARCHAR(100) NOT NULL UNIQUE,name VARCHAR(200) NOT NULL) ENGINE=InnoDB',
+        'CREATE TABLE appu_schema_migrations (version VARCHAR(255) NOT NULL PRIMARY KEY,checksum CHAR(64) NOT NULL,applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,baseline TINYINT(1) NOT NULL DEFAULT 0) ENGINE=InnoDB',
+    ] as $sql) $db->exec($sql);
+    $files=glob(__DIR__ . '/../db/migrations/*.sql'); sort($files,SORT_STRING);
+    $first='20261128_create_reporting_quality_tracking.sql';
+    $expected=['20261128_create_reporting_quality_tracking.sql','20261129_create_demand_observations.sql',
+        '20261129_create_inventory_counts.sql','20261129_z_create_demand_cancellations.sql'];
+    $pending=[];
+    $insert=$db->prepare('INSERT INTO appu_schema_migrations(version,checksum,baseline) VALUES(?,?,1)');
+    foreach ($files as $file) {
+        $version=basename($file);
+        if (strcmp($version,$first)<0) $insert->execute([$version,hash_file('sha256',$file)]);
+        else $pending[]=$version;
+    }
+    if ($pending!==$expected) throw new RuntimeException('El conjunto u orden de migraciones de reportería cambió; revise sus dependencias.');
+    putenv('APPU_DB_NAME='.$name);
+    $run = static function (string $mode): string {
+        $process=proc_open([PHP_BINARY,__DIR__.'/../db/migrate.php',$mode],
+            [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__));
+        if (!is_resource($process)) throw new RuntimeException('No se inició el migrador QA.');
+        fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);
+        fclose($pipes[1]);fclose($pipes[2]);$code=proc_close($process);
+        if ($code!==0) throw new RuntimeException('Migrador QA falló: '.$err.$out);
+        return $out;
+    };
+    $out=$run('--apply');
+    if (!str_contains($out,'applied=4')) throw new RuntimeException('El migrador no aplicó las cuatro migraciones esperadas.');
+    if (!str_contains($run('--apply'),'applied=0')) throw new RuntimeException('La segunda ejecución no fue idempotente.');
+    $count=(int)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN
+        ('tbl_reporting_quality_case','tbl_reporting_quality_event','tbl_reporting_quality_snapshot','tbl_demand_observation',
+         'tbl_demand_observation_cancellation','tbl_inventory_count','tbl_inventory_count_line','tbl_inventory_count_capture')")->fetchColumn();
+    if ($count!==8) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
+    if ((int)$db->query("SELECT COUNT(*) FROM tbl_permission WHERE code IN ('reports.audit.view','reports.audit.manage')")->fetchColumn()!==2)
+        throw new RuntimeException('Faltan permisos de auditoría.');
+    echo "PASS reporting migration order, foreign keys and repeatable runner on isolated QA database\n";
+} finally {
+    if ($previous===false) putenv('APPU_DB_NAME'); else putenv('APPU_DB_NAME='.$previous);
+    $db=null;
+    if ($created) $admin->exec("DROP DATABASE `{$name}`");
+}
