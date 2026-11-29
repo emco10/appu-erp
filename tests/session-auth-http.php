@@ -31,6 +31,11 @@ try{
  $grant->execute([$role, 'inventory.view']);
  [$status] = $request('/modules/inventory/counts.php',['action'=>'create','warehouse_id'=>1]);
  authHttpAssert($status === 403, 'Read-only inventory profile can create a physical count.');
+ [$status] = $request('/modules/inventory/demand-observation.php',['action'=>'cancel','id'=>1,'reason'=>'Prueba QA'],false);
+ authHttpAssert($status === 419, 'Demand cancellation accepted a request without CSRF.');
+ [$status] = $request('/modules/inventory/demand-observation.php',['action'=>'cancel','id'=>1,'reason'=>'Prueba QA']);
+ authHttpAssert($status === 403, 'Read-only inventory profile can cancel demand.');
+
  [$status] = $request('/modules/reportes/consulta.php?report=R31');
  authHttpAssert($status === 403, 'R31 exposed quality data without audit permission.');
  $qualityWrite = '/modules/reportes/seguimiento-calidad.php';

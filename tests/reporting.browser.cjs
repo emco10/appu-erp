@@ -59,6 +59,14 @@ const { chromium, expect } = require('@playwright/test');
       await expect(page.locator('#appu-report-status')).toContainText('Sin datos suficientes');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
+      await page.goto('/views/productos/evaluar-demanda');
+      await expect(page.locator('#demand-form')).toBeVisible();
+      await expect(page.locator('#demand-product option').nth(1)).toBeAttached();
+      await page.goto('/views/reportes/analisis?report=R11');
+      await expect(page.getByRole('heading', {name: 'Demanda no atendida', exact: true})).toBeVisible();
+      await expect(page.locator('#appu-report-results')).toBeVisible();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+      assert.deepEqual(errors, []);
       await page.close();
     }
   } finally {

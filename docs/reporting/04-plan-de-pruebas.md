@@ -79,3 +79,5 @@ R11 incluye gráficos de evaluaciones con faltante por fecha, artículo y canal.
 R11 permite asociar opcionalmente una oferta u orden existente que contenga el artículo y almacén. En QA se comprobó el guardado con orden y el conflicto al reintentar con otro origen. El enlace al mapa exige permiso de ventas. Quedan pendientes la anulación de eventos, las pruebas HTTP y visuales, concurrencia y las exportaciones adicionales.
 
 R11 permite anular una evaluación desde el reporte con motivo obligatorio. En QA se comprobó la validación del motivo, la conservación del autor y la exclusión de la evaluación anulada del universo del reporte. La migración de cancelaciones se aplicó únicamente en QA. Permanecen pendientes las pruebas de concurrencia y visuales, además de exportaciones adicionales.
+
+R11 pasó la revisión de navegación en Chromium a 1366 y 390 px. Una sesión real confirmó el rechazo de anulación sin CSRF y de un perfil de inventario de solo lectura. Queda pendiente una prueba con dos solicitudes concurrentes.
