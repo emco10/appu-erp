@@ -1,4 +1,4 @@
-(function (window, document) {
+(function () {
   'use strict';
 
   const status = document.getElementById('appu-startup-status');
@@ -56,4 +56,4 @@
       else finish('ready');
     });
   }, { once: true });
-})(window, document);
+})();
