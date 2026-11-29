@@ -1,0 +1,51 @@
+# Reglas de negocio y criterios de medición
+
+## Contabilización física observada en el código
+
+| Escenario | Evento físico único y evidencia | Tratamiento analítico |
+|---|---|---|
+| Cotización y orden | La cotización no descarga. La orden confirmada puede comprometer stock. | Ver reservas activas y aplicaciones vigentes. Separar conversión y entrega. |
+| Factura estándar directa y boleta | El insert de factura estándar con origen documental y el insert de boleta registran salida tipo 3 vía `warehouse_apply_stock_delta`. | Facturar y contabilizar stock coinciden en este escenario. La boleta es una venta, no una orden adicional. |
+| Orden con entrega física y factura posterior | `app_post_sales_delivery` crea el movimiento tipo 3 con guía y línea. `app_invoice_from_deliveries` registra origen `DELIVERY` y las aplicaciones de facturación sobre líneas. | La factura reconoce el importe comercial. El costo se asigna desde las líneas de guía facturadas, considerando parcialidad. No se repite la salida. |
+| Factura de reserva | La factura no descarga. Guías inventariadas de su origen la descargan por cantidad entregada. | Facturación y cumplimiento se miden por separado. El costo de la cantidad no entregada queda N/D. |
+| Anticipo | Factura `ADVANCE` no descarga; la aplicación al comprobante final está registrada aparte. | Excluir anticipo y sus NC directas de la venta neta para evitar doble cómputo. |
+| Guía sobre factura estándar o boleta ya contabilizada | La guía no postea el stock en el flujo de `global/sales-fulfillment.php`. | Conservar referencia logística sin duplicar la salida del comprobante. |
+| Nota de crédito | Solo `DEVOLUCION_TOTAL` y `DEVOLUCION_ITEM` generan movimiento tipo 4 en la línea base. El costo registrado puede tomar el promedio actual, incluso cero. | Importe elegible con signo negativo. Cantidad física desde el registro tipo 4 y reverso, nunca desde cualquier nota. El costo recuperado requiere trazabilidad. |
+| OC y factura de proveedor | Flujo de compra sin entrada hasta recepción. | Tratar orden, factura y recepción como tres etapas del mismo circuito. |
+| Recepción | `modules/compras/goods-receipts.php` registra entrada tipo 1 y valor base por línea. | Usar `valuation_exchange_rate` capturado para el costo base si aplica. Mantener separado el costo en moneda del documento. |
+| Transferencia | El origen tipo 6 y destino tipo 7 tienen cantidad y valor opuestos por línea. | Efecto global cero, mostrados ambos almacenes. La anulación registra reversos tipo 5. |
+| Ajustes, entradas/salidas manuales | `global/inventory-document.php` registra tipos 1/9 con valor de línea. El ingreso legacy conserva movimientos históricos. Costos de entrega registran ajuste tipo 8 sin cantidad. | Separar ajustes de costo y cambios físicos. No contar transferencias o ajustes como compras. |
+| Anulación | Los flujos registran reversos tipo 5 y reversiones de aplicaciones cuando aplica. | El Kardex conserva ambos movimientos hasta el corte. Los KPI comerciales y de pendencia excluyen estados terminales del tipo pertinente. |
+
+## Dinero, neto e impuestos
+
+- Separar grupos por moneda normalizada con `global/currency.php`. MN se representa como PEN y ME como USD. Esto conserva la unidad de origen. En conversión, exigir tasa histórica, fecha y fuente con cobertura visible. La tasa de recepción vale para esa recepción, no para una venta ajena.
+- R01 y KPI-V01 usan importe comercial sin IGV, con signo según documento y con conciliación de descuento/ajuste de cabecera. Antes de certificar el reparto por línea, verificar `total_sub`, `total_tax`, `total_net`, `discount_value`, redondeo y descuentos en los emisores directos y por entrega. La suma por línea debe explicar exactamente el total de cabecera. No reutilizar el nombre de la métrica del panel legacy como prueba de equivalencia.
+- Separar estado documentario del fiscal. Definir política de vigencia por tipo en código y documentar exclusiones, NC cuyo origen está ausente, moneda incoherente y soporte de reserva. Reportar cobertura para el universo que no se puede clasificar.
+- Costo histórico por movimiento, en moneda de valoración demostrable, como `ABS(inventory_value_delta/quantity)` si la cantidad no es cero. Cuando un dato es cero y falta evidencia de valoración, marcar N/D. Para márgenes, revelar N elegible/N total y no introducir un costo actual para compensar un histórico ausente.
+
+## Inventario, fechas y cohortes
+
+- R08 tiene grano `warehouse_id,product_id` al corte actual. Disponible = físico menos reservado. Pendiente de recibir se muestra aparte y solo por vínculo y destino comprobables. R09 reconstruye cantidad y valor antes del intervalo y luego aplica movimientos en orden `registration_date,id`. No ocultar la falta de saldo inicial histórico. Filtros de visualización por tipo o usuario se aplican después del cálculo de saldos.
+- Para stock, la fecha de corte debe nombrar qué instante representa. Los movimientos tienen registro SQL y algunos documentos fecha operativa. No mezclar las dos escalas dentro de una serie.
+- Cotización convertida = vínculo comprobado a destino elegible. Una cotización cuenta una vez, aunque tenga varios destinos. La cohorte se define por fecha de emisión y ventana de maduración. El monto parcial se concilia desde aplicaciones elegibles por línea.
+- OTIF usa compromiso original y universo vencido o cerrado. La cantidad entregada proviene de eventos válidos acumulados y la primera entrega se presenta aparte. Un vencido sin entrega incumple si es evaluable. Sin fecha original o entrega real demostrable, indicar exclusión y cobertura. Usar horas corridas en Lima salvo calendario hábil explícito.
+- Pago y cobro se miden al grano aplicación, con encabezado vigente y moneda homogénea. Para aging, validar si el saldo puede reconstruirse a la fecha pedida. Una cuenta actual no prueba el saldo en una fecha anterior.
+
+## KPI versionados
+
+| ID | Fórmula / grano | Denominador y estado ante brecha |
+|---|---|---|
+| KPI-V01 | Suma neta sin IGV de venta válida menos NC elegible, por moneda | N de comprobantes clasificados, faltantes de moneda/origen por separado. |
+| KPI-V02 | Cotizaciones convertidas únicas / elegibles de la cohorte | N elegibles maduras. No calculable si N=0. |
+| KPI-V03 | Mediana de emisión menos recepción real de la solicitud | N de pares válidos. Sin captura histórica, no medible. |
+| KPI-V04 | Mediana de entrega final menos confirmación de orden | N de trazas completas, con parciales acumulados. |
+| KPI-I01 | Líneas contadas con diferencia dentro de tolerancia / líneas efectivamente contadas | N evaluado, tolerancia de la sesión. Una sesión cancelada no cuenta. |
+| KPI-I02 | Líneas de demanda con faltante / líneas de demanda evaluadas | N de demanda antes de la decisión. Stock cero aislado no cuenta como quiebre. |
+| KPI-I03 | Costo de ventas / valor promedio a cortes comparables | N de cortes con valor verificable y cobertura del costo en el período. |
+| KPI-L01 | Órdenes íntegramente a tiempo / órdenes evaluables | N vencidas o cerradas con compromiso original, incluyendo abiertas vencidas. |
+| KPI-C01 | Líneas completas a tiempo / líneas con obligación vencida | N compromisos originales trazables. |
+| KPI-G01 | Relaciones válidas / relaciones examinadas | N de relaciones con validación definida y acceso autorizado. |
+| KPI-G02 | Registros conformes / universo evaluado por regla | N independiente por regla. No promediar tasas heterogéneas. |
+
+Los umbrales, objetivos y definiciones 1.0 se validan con la fuente del proceso antes de publicarse. Las pruebas funcionales del prototipo son evidencia del software, nunca evidencia causal de mejora operativa.

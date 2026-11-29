@@ -1,0 +1,24 @@
+# Plan de pruebas y evidencia técnica
+
+## Línea base en QA
+
+| Validación | Comando o evidencia | Resultado |
+|---|---|---|
+| Esquema y motor | `docs/reporting/auditoria-qa.sql` y esquema local `db_appu_qa` | MariaDB 10.4.24, zona `-05:00`. Se inventariaron las tablas y columnas, con SHOW CREATE de las fuentes críticas. |
+| Regresión completa previa | `tests/run-all-qa.ps1` | Exit 0. Esquema, smoke, 145 pruebas JS, 46 rutas HTTP, 15 acciones de historial, flujos principales y sesión real con CSRF, concesión y revocación. |
+| Contrato legacy de reportes | `php tests/reports-http.php` con `tests/document-workbench.php` | Exit 0. Monedas PEN/MN y USD/ME, cancelaciones, anticipos, PDF, fechas inválidas, ingresos comparados con Inicio y valoración por lote. La expectativa legacy usa su importe anterior y no certifica todavía neto sin IGV. |
+| TC y valoración | `php tests/inventory-valuation-http.php` con el mismo servidor QA | Exit 0. Recepciones parciales USD con valor base PEN, tipo de cambio guardado, flete valorizado en base y reversión. |
+| Cobertura espontánea en QA | Auditoría de solo lectura tras limpiar fixtures | Sin filas de movimiento ni de stock y sin comprobantes en las fuentes consultadas. Un producto maestro y ninguna diferencia de cantidad en ese universo. La definición de `canal_venta` está en la migración del repositorio, pero no se halló en las filas de definiciones de esta base. Verificar semillas/migraciones antes de usarla en integración. |
+| EXPLAIN exploratorio | Consulta producto–almacén–fecha, límite 50 | Plan `range` con `idx_warehouse_product_date`. Sin volumen para afirmar rendimiento o aprobar índices. |
+
+Todos los fixtures descritos son de prueba y se ejecutan contra `db_appu_qa`.
+
+## Estrategia por fase
+
+- **Fase 1.** Pruebas de fecha imposible, rango máximo, números, formatos y lista blanca de orden. Visitante 401, falta de permiso 403 coherente entre consulta/exportación y filtrado de ámbito. Páginas anterior/siguiente, total estable, un mismo filtro para KPI, tabla y CSV. CSV UTF-8 con neutralización de fórmulas. Compatibilidad de rutas legacy.
+- **Fase 2.** R08 saldo físico y reservas reversadas, dos almacenes y un solo saldo por SKU. R09 apertura de 20 + 5 − 7 = 18, con ajuste sin cantidad, reversos, empate de segundo, corte y 10 mil movimientos. Una apertura sin evidencia obliga a indicar cobertura. R30 fases, aplicaciones, extremos no autorizados y reversos. R31 una excepción por regla y denominadores independientes. Conteo 2/3 con tolerancia y concurrencia. Faltante de 3 cuando se requieren 8 con 5 disponibles. Stock cero sin demanda crea cero eventos.
+- **Fase 3.** R01 factura sin IGV 100 y NC parcial 20 → 80, boleta, reserva, anulación, anticipo, moneda, ajuste y líneas conciliadas. R02 conversión única con dos destinos y cortes de maduración. R03/R21 orden de 10 con entregas de 4 y 3 deja saldo de 3. Reversar la de 3 deja saldo de 6. R04 eventos válidos, mediana/p90 y N. R20 compromiso original, abierto vencido y cobertura. R22 incidencia y estado auditables.
+- **Fases 4–6.** Recepción parcial frente a facturación, pedidos vencidos, conciliación independiente de tablero, costo histórico invariable con cambios del promedio actual, finanzas con parciales y cortes no reconstruibles, catálogo de KPI versionado, edad verificable, proyecciones y ranking sin datos suficientes.
+- **Fase 7.** E2E por rol en escritorio/móvil, teclas, filtros persistidos y reset, estados vacío/error/carga, drilldown y exportación fila a fila, QA de volumen y EXPLAIN con distribuciones realistas, lint y controles de seguridad de CI. Trazas de fórmula con dato fuente, criterio, resultado esperado, real, referencia de commit y límites.
+
+Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra y evidencia en la matriz. No atribuir efectos operativos a la existencia del prototipo.
