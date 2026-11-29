@@ -28,6 +28,8 @@ function app_reporting_catalog(): array
                 'date_to' => ['type'=>'date','label'=>'Hasta','offset'=>'today'],
                 'maturity' => ['type'=>'select','label'=>'Ventana desde la emisión','empty'=>'30 días',
                     'options'=>['7'=>'7 días','60'=>'60 días','90'=>'90 días']],
+                'grain' => ['type'=>'select','label'=>'Nivel de detalle','empty'=>'Cotizaciones',
+                    'options'=>['line'=>'Líneas de cotización']],
                 'q' => ['type'=>'text','label'=>'Cotización o cliente'],
                 'seller_id' => ['type'=>'id','label'=>'Vendedor (ID)'],
                 'cohort_state' => ['type'=>'select','label'=>'Clasificación','empty'=>'Todas', 'options'=>[

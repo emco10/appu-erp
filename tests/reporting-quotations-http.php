@@ -6,6 +6,7 @@ if (!str_ends_with(DB, '_qa')) throw new RuntimeException('Use una base _qa.');
 $http = new AppQaHttpClient(getenv('APPU_QA_URL') ?: 'http://127.0.0.1:8765', DB);
 $key = 'QA-R02-' . bin2hex(random_bytes(4));
 $quotes = $orders = [];
+$products = $quoteLines = $orderLines = [];
 $invoice = null;
 function quotation_report_assert(bool $ok, string $message): void { if (!$ok) throw new RuntimeException($message); }
 try {
@@ -50,6 +51,26 @@ try {
         $insert->execute([$key.'-OBOUND'.$i,$state,$qid,$customer,$warehouse,$key,$old,$old,$user,$created]);
         $orders[]=(int)$pdo->lastInsertId();
     }
+    $productInsert=$pdo->prepare("INSERT INTO tbl_product(code,brand,name,description,stock_quantity,unit_price,unit_value,active_status)
+        VALUES(?,'QA','Artículo R02','',0,10,'NIU',1)");
+    foreach ([0,1] as $i) { $productInsert->execute([$key.'-P'.$i]); $products[]=(int)$pdo->lastInsertId(); }
+    $lineInsert=$pdo->prepare("INSERT INTO tbl_quotation_detail(quotation_id,item_id,item_name,item_description,item_unit_price,item_quantity,item_discounted_total)
+        VALUES(?,?,'Artículo QA','',10,?,?)");
+    foreach ([[$quotes[0],$products[0],10],[$quotes[0],$products[1],5],[$quotes[5],$products[0],2],[$quotes[2],$products[0],1]] as [$qid,$product,$qty]) {
+        $lineInsert->execute([$qid,$product,$qty,$qty*10]); $quoteLines[]=(int)$pdo->lastInsertId();
+    }
+    $lineInsert=$pdo->prepare("INSERT INTO tbl_sales_order_detail(sales_order_id,item_id,item_code,item_name,item_description,item_quantity,item_unit_price,item_total)
+        VALUES(?,?,'QA','Artículo QA','',?,10,?)");
+    foreach ([[$orders[0],3],[$orders[1],2],[$orders[0],3],[$orders[0],1]] as [$order,$qty]) {
+        $lineInsert->execute([$order,$products[0],$qty,$qty*10]); $orderLines[]=(int)$pdo->lastInsertId();
+    }
+    $app=$pdo->prepare("INSERT INTO tbl_document_line_application(source_type,source_id,source_line_id,target_type,target_id,target_line_id,stage,quantity,status,created_by)
+        VALUES('quotation',?,?,'sales_order',?,?,'CONVERSION',?,?,?)");
+    $app->execute([$quotes[0],$quoteLines[0],$orders[0],$orderLines[0],3,'ACTIVE',$user]);
+    $app->execute([$quotes[0],$quoteLines[0],$orders[1],$orderLines[1],2,'ACTIVE',$user]);
+    $app->execute([$quotes[0],$quoteLines[1],$orders[0],$orderLines[2],1,'ACTIVE',$user]);
+    $app->execute([$quotes[5],$quoteLines[2],$orders[0],$orderLines[2],1,'REVERSED',$user]);
+    $app->execute([$quotes[2],$quoteLines[3],$orders[0],$orderLines[3],1,'ACTIVE',$user]);
     $url='/modules/reportes/consulta.php?'.http_build_query(['report'=>'R02','date_from'=>$old,'date_to'=>$today->format('Y-m-d'),'q'=>$key]);
     [$status,$result]=$http->request($url);
     quotation_report_assert($status===200 && $result['meta']['total_rows']===12, 'Cohorte incorrecta: '.json_encode($result));
@@ -94,6 +115,34 @@ try {
     [$status,$sellerOnly]=$http->request($url.'&seller_id='.$user);
     quotation_report_assert($status===200 && $sellerOnly['meta']['total_rows']===12,
         'El filtro de vendedor no respeta el universo.');
+    [$status,$lineResult]=$http->request($url.'&grain=line');
+    quotation_report_assert($status===200 && $lineResult['meta']['total_rows']===4
+        && $lineResult['kpis']===$result['kpis']
+        && !in_array('total_net',array_column($lineResult['columns'],'key'),true),
+        'El grano de línea alteró los KPI o incluyó el total repetido de cabecera.');
+    $byLine=array_column($lineResult['rows'],null,'line_id');
+    quotation_report_assert((float)$byLine[$quoteLines[0]]['applied_qty']===5.0
+        && $byLine[$quoteLines[0]]['line_evidence']==='Aplicaciones activas verificadas'
+        && $byLine[$quoteLines[1]]['applied_qty']===null
+        && $byLine[$quoteLines[1]]['line_evidence']==='Aplicación de línea inconsistente'
+        && $byLine[$quoteLines[2]]['applied_qty']===null
+        && $byLine[$quoteLines[2]]['line_evidence']==='Sin aplicaciones activas por línea'
+        && $byLine[$quoteLines[3]]['applied_qty']===null
+        && $byLine[$quoteLines[3]]['line_evidence']==='Cotización no vigente con aplicaciones activas',
+        'Cantidades de línea, reversión o evidencia incorrectas.');
+    [$status,$linePage]=$http->request($url.'&grain=line&page_size=1&page=2');
+    quotation_report_assert($status===200 && count($linePage['rows'])===1 && $linePage['kpis']===$result['kpis'],
+        'La paginación de líneas alteró los indicadores.');
+    [$status,,$lineCsv]=$http->request($url.'&grain=line&format=csv');
+    quotation_report_assert($status===200 && str_contains($lineCsv,'Cantidad aplicada observada'), 'CSV sin detalle de líneas.');
+    $lineInsert->execute([$orders[0],$products[0],6,60]); $extraLine=(int)$pdo->lastInsertId(); $orderLines[]=$extraLine;
+    $app->execute([$quotes[0],$quoteLines[0],$orders[0],$extraLine,6,'ACTIVE',$user]);
+    $extraApplication=(int)$pdo->lastInsertId();
+    [$status,$overApplied]=$http->request($url.'&grain=line');
+    $overLine=array_column($overApplied['rows'],null,'line_id')[$quoteLines[0]];
+    quotation_report_assert($status===200 && $overLine['applied_qty']===null
+        && $overLine['line_evidence']==='Cantidad aplicada supera el origen', 'No se detectó la sobreaplicación.');
+    $pdo->prepare('DELETE FROM tbl_document_line_application WHERE id=?')->execute([$extraApplication]);
     [$status,$shortWindow]=$http->request($url.'&maturity=7');
     quotation_report_assert($status===200 && $shortWindow['kpis'][1]['value']===6
         && $shortWindow['kpis'][2]['value']===0 && $shortWindow['kpis'][3]['value']==0, 'Ventana de siete días incorrecta.');
@@ -106,8 +155,12 @@ try {
     quotation_report_assert($status===422, 'Se aceptó una ventana no registrada.');
     echo "PASS R02 conversion, maturity, cancellation, duplicate destinations and pagination\n";
 } finally {
+    foreach ($quotes as $id) $pdo->prepare("DELETE FROM tbl_document_line_application WHERE source_type='quotation' AND source_id=?")->execute([$id]);
     foreach ($quotes as $id) $pdo->prepare("DELETE FROM tbl_document_flow WHERE source_type='quotation' AND source_id=?")->execute([$id]);
     if ($invoice) $pdo->prepare('DELETE FROM tbl_invoice WHERE id=?')->execute([$invoice]);
+    foreach ($orderLines as $id) $pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE id=?')->execute([$id]);
+    foreach ($quoteLines as $id) $pdo->prepare('DELETE FROM tbl_quotation_detail WHERE id=?')->execute([$id]);
     foreach ($orders as $id) $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$id]);
     foreach ($quotes as $id) $pdo->prepare('DELETE FROM tbl_quotation WHERE id=?')->execute([$id]);
+    foreach ($products as $id) $pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$id]);
 }

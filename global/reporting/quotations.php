@@ -90,9 +90,57 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
     $total = (int)$stats['total'];
     $eligible = (int)$stats['eligible'];
     $converted = (int)$stats['converted'];
-    [$page,$size] = app_reporting_page($filters,$total,$export);
-    $order = $filters['sort'] === 'oldest' ? 'date,id' : 'date DESC,id DESC';
-    $statement = $pdo->prepare($cte . "SELECT * FROM filtered ORDER BY {$order} LIMIT {$size} OFFSET " . (($page-1)*$size));
+    $lines = $filters['grain'] === 'line';
+    $lineEngine = !$lines || app_document_engine_available($pdo);
+    $tableTotal = $total;
+    if ($lines) {
+        $statement = $pdo->prepare($cte . 'SELECT COUNT(*) FROM filtered q JOIN tbl_quotation_detail l ON l.quotation_id=q.id');
+        $statement->execute($params);
+        $tableTotal = (int)$statement->fetchColumn();
+    }
+    [$page,$size] = app_reporting_page($filters,$tableTotal,$export);
+    $order = $filters['sort'] === 'oldest' ? 'q.date,q.id' : 'q.date DESC,q.id DESC';
+    if (!$lines) {
+        $statement = $pdo->prepare($cte . "SELECT q.* FROM filtered q ORDER BY {$order} LIMIT {$size} OFFSET " . (($page-1)*$size));
+    } else {
+        $lineFields = "NULL AS applied_qty, 'Motor de aplicaciones no disponible' AS line_evidence";
+        if ($lineEngine) {
+            $lineFields = "CASE WHEN q.status NOT IN (1,3) OR q.status IS NULL OR a.invalid_count>0 OR a.applied_qty>l.item_quantity+0.000001
+                    OR q.evidence_issue IS NOT NULL THEN NULL ELSE a.applied_qty END AS applied_qty,
+                CASE WHEN q.evidence_issue IS NOT NULL THEN 'Cabecera con evidencia inconsistente'
+                    WHEN a.app_count IS NOT NULL AND (q.status NOT IN (1,3) OR q.status IS NULL) THEN 'Cotización no vigente con aplicaciones activas'
+                    WHEN a.invalid_count>0 THEN 'Aplicación de línea inconsistente'
+                    WHEN a.applied_qty>l.item_quantity+0.000001 THEN 'Cantidad aplicada supera el origen'
+                    WHEN a.app_count IS NULL THEN 'Sin aplicaciones activas por línea'
+                    ELSE 'Aplicaciones activas verificadas' END AS line_evidence";
+            $cte .= ", target_consumption AS (SELECT target_id,target_line_id,SUM(quantity) AS quantity
+                FROM tbl_document_line_application WHERE target_type='sales_order' AND stage='CONVERSION'
+                    AND status='ACTIVE' GROUP BY target_id,target_line_id),
+                line_apps AS (SELECT a.source_id,a.source_line_id,COUNT(*) AS app_count,
+                    SUM(CASE WHEN a.status<>'ACTIVE' OR a.target_type<>'sales_order' OR a.stage<>'CONVERSION'
+                        OR a.quantity<=0 OR o.id IS NULL OR o.status NOT IN ('Pendiente','Confirmada')
+                        OR (COALESCE(o.quotation_id,0)<>q.id AND NOT EXISTS
+                            (SELECT 1 FROM tbl_document_flow f WHERE f.source_type='quotation' AND f.source_id=q.id
+                             AND f.target_type='sales_order' AND f.target_id=o.id AND f.relationship_type='CONVERSION'
+                             AND COALESCE(o.quotation_id,0)=0))
+                        OR l.item_id IS NULL OR l.item_id<=0 OR l.item_quantity<=0 OR d.id IS NULL
+                        OR d.item_id IS NULL OR d.item_id<=0 OR d.item_id<>l.item_id OR a.quantity>d.item_quantity+0.000001
+                        OR tc.quantity>d.item_quantity+0.000001 THEN 1 ELSE 0 END) AS invalid_count,
+                    SUM(a.quantity) AS applied_qty
+                FROM tbl_document_line_application a JOIN filtered q ON q.id=a.source_id
+                    JOIN tbl_quotation_detail l ON l.id=a.source_line_id AND l.quotation_id=q.id
+                    LEFT JOIN tbl_sales_order o ON a.target_type='sales_order' AND o.id=a.target_id
+                    LEFT JOIN tbl_sales_order_detail d ON d.id=a.target_line_id AND d.sales_order_id=o.id
+                    LEFT JOIN target_consumption tc ON tc.target_id=a.target_id AND tc.target_line_id=a.target_line_id
+                WHERE a.source_type='quotation' AND a.status<>'REVERSED'
+                GROUP BY a.source_id,a.source_line_id) ";
+        }
+        $join = $lineEngine ? ' LEFT JOIN line_apps a ON a.source_id=q.id AND a.source_line_id=l.id' : '';
+        $statement = $pdo->prepare($cte . "SELECT q.*,l.id AS line_id,l.item_id,l.item_name,l.item_description,
+            l.item_quantity,l.item_unit_price,l.item_discounted_total,{$lineFields}
+            FROM filtered q JOIN tbl_quotation_detail l ON l.quotation_id=q.id{$join}
+            ORDER BY {$order},l.id LIMIT {$size} OFFSET " . (($page-1)*$size));
+    }
     $statement->execute($params);
     $rows = $statement->fetchAll();
     foreach ($rows as &$row) {
@@ -107,7 +155,17 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
         'status'=>'Estado actual','currency'=>'Moneda','total_net'=>'Importe cotizado (incluye IGV)',
         'classification'=>'Clasificación','evidence_issue'=>'Incidencia de evidencia','first_conversion'=>'Primer registro observado en ventana',
         'converted_amount'=>'Importe convertido'] as $key=>$label) {
+        if ($lines && $key === 'total_net') continue; // A header amount repeated per line is not additive.
         $columns[] = ['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['seller_id','total_net','converted_amount'],true)];
+    }
+    if ($lines) {
+        foreach (['line_id'=>'ID línea','item_id'=>'Artículo (ID)','item_name'=>'Artículo','item_description'=>'Descripción',
+            'item_quantity'=>'Cantidad cotizada','item_unit_price'=>'Precio unitario original',
+            'item_discounted_total'=>'Total de línea registrado','applied_qty'=>'Cantidad aplicada observada',
+            'line_evidence'=>'Evidencia de línea'] as $key=>$label) {
+            $columns[] = ['key'=>$key,'label'=>$label,'numeric'=>in_array($key,
+                ['line_id','item_id','item_quantity','item_unit_price','item_discounted_total','applied_qty'],true)];
+        }
     }
     $charts = [];
     if (!$export && $total) {
@@ -147,7 +205,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
             'unit'=>'%','maximum'=>100,'series'=>$series];
     }
     return [
-        'meta'=>['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,
+        'meta'=>['page'=>$page,'page_size'=>$size,'total_rows'=>$tableTotal,'currency'=>null,
             'state'=>$total ? 'PARTIAL_COVERAGE' : 'NO_DATA'],
         'columns'=>$columns,'rows'=>$rows,'charts'=>$charts,
         'kpis'=>[
@@ -169,6 +227,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
             'Las cotizaciones maduras con destino ausente, origen contradictorio, estado o relación desconocidos o fecha anterior a emisión se excluyen del denominador.',
             'Se usa la fecha de registro del vínculo o, para una clave directa, la de creación del destino; esta última no demuestra cuándo se asignó la clave. Vínculos ausentes o incorporados a posteriori afectan la cobertura.',
             'El importe convertido no se calcula: las conversiones directas y descuentos no siempre tienen aplicaciones por línea conciliables. La moneda e importe cotizados son originales.',
+            ...($lines ? ['La tabla muestra líneas; los indicadores y gráficos mantienen grano cotización. El total de línea es el importe registrado, no necesariamente el importe neto fiscal de la operación. La cantidad aplicada refleja solo aplicaciones activas de orden verificadas a la fecha de consulta, sin limitarse a la ventana. Sin aplicaciones se muestra N/D; las conversiones directas pueden no tenerlas.'] : []),
         ],
     ];
 }
