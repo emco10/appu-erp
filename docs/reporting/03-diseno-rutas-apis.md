@@ -67,3 +67,9 @@ Entrada en Gestión y catálogo de reportes. El acceso requiere `reports.view` y
 Para revisión y tendencia se requiere un registro de observaciones separado del libro transaccional, con identidad estable de regla, entidad e ID. Las anotaciones y capturas históricas usan un permiso de gestión separado y registran autor y fecha. El GET es de solo lectura y se conserva el historial aunque el hallazgo deje de aparecer en la consulta actual.
 
 La migración aditiva `20261128_create_reporting_quality_tracking.sql` incorpora casos, eventos y observaciones de R31. Crea los permisos `reports.audit.view` y `reports.audit.manage` sin concederlos a roles existentes. El POST `modules/reportes/seguimiento-calidad.php` usa los controles de sesión y CSRF y exige permiso base, de auditoría, gestión y el dominio de la regla. El GET de reportería mantiene independencia del esquema de seguimiento. La migración solo se ejecutó en QA local. En staging se debe verificar la asignación de permisos y el historial de migraciones antes de aplicarla.
+
+## Conteos físicos y R10
+
+`views/productos/conteos-fisicos` es la ficha de captura y consulta. `modules/inventory/counts.php` usa `inventory.view` para GET, `inventory.manage` y CSRF para POST. La apertura requiere clave de solicitud y reutiliza el control de reintentos del ERP. El número de versión de cada línea controla recuentos concurrentes. El POST guarda explícitamente la sesión y su evidencia. R10 consulta sesiones cerradas usando el servicio común de reportería.
+
+La migración aditiva `20261129_create_inventory_counts.sql` añade sesión, posiciones y eventos de captura. La apliqué en QA local con verificación de repetición. La ventana de corte se apoya en el registro físico por producto y almacén. No requiere cambios al mecanismo de contabilización de almacenes.

@@ -52,3 +52,5 @@ La ruta propuesta para cada código es `views/reportes/analisis?report=<código>
 **Avance de R31.** Disponible en QA con 11 controles de lectura, denominadores independientes, resumen por regla, excepciones paginadas, enlaces a registros autorizados, gráfico de recuentos y CSV para la regla seleccionada. Continúan pendientes la revisión/asignación, el historial de detecciones y tendencia, XLSX/PDF y las pruebas en staging.
 
 **Seguimiento R31 en QA.** Se añadieron primera detección registrada, estado, responsable, eventos con autor y tendencia por observaciones. Se conserva el alcance parcial en XLSX/PDF y validación de staging. El gráfico refleja exclusivamente observaciones registradas.
+
+**R10 en QA.** La captura ya abre sesiones con corte, guarda cantidades y revisiones por línea, controla movimientos intermedios y separa los conteos cerrados de los cancelados. El reporte, sus gráficos y el CSV muestran exactitud, completitud y diferencias al corte. Los artículos identificados por serie se cuentan por cantidad mientras el ERP carezca de un padrón de series. Permanecen pendientes XLSX/PDF y validación en staging.

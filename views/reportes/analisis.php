@@ -40,6 +40,9 @@ $base = $functions->direct_sistema();
             <?php else: ?>
                 <div id="appu-report" data-report="<?= e($selected) ?>" data-base="<?= e($base) ?>">
                     <a href="<?= e($base . '/views/reportes/analisis') ?>" class="d-inline-block mb-2">Catálogo de reportes</a>
+                    <?php if (isset($report['capture_path'])): ?>
+                        <a href="<?= e($base . '/views/' . $report['capture_path']) ?>" class="d-inline-block ml-2 mb-2">Abrir sesiones de conteo</a>
+                    <?php endif; ?>
                     <section class="card">
                         <div class="card-body">
                             <form id="appu-report-filters" class="form-row align-items-end">

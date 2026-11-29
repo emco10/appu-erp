@@ -58,3 +58,10 @@ Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra
 - Las pruebas HTTP comprobaron una captura repetida, cifras recalculadas por el servidor, casos registrados tanto para un control de stock como para uno de aplicaciones documentales, tendencia, cambio de estado, asignación, autoría, conflicto de edición 409 y validaciones de excepción y usuario. La sesión real verifica respuestas 419 sin CSRF y 403 sin permiso.
 - Chromium pasó en escritorio y móvil. Una prueba adicional en móvil usó un artículo sintético de QA para guardar una revisión y verificar que el estado persistía al recargar el detalle.
 - La regresión completa pasó con código 0. Las observaciones y los datos de prueba se retiraron de QA. Hostinger no se modificó.
+
+## Evidencia R10
+
+- `tests/reporting-counts-http.php` comprobó apertura y reintento, corte con dos lotes, captura con tolerancia, conflicto de versión y de movimiento intermedio, ajuste posterior al conteo, cierre y cancelación. La exactitud observada en el caso de QA fue 2/3 y la completitud 3/4. Las pruebas también verifican la diferencia valorizada, el registro de captura, CSV y ausencia de ajustes a existencias.
+- La sesión real verifica que un perfil de inventario de solo lectura no puede crear conteos.
+- Chromium móvil recorrió apertura, captura de cero, revisión, cierre, consulta R10 y enlace al conteo. Los registros sintéticos se retiraron de QA.
+- Captura y reporte verificados a 1366 y 390 px. La regresión completa de PHP, JavaScript, HTTP y sesión real terminó con código 0 con la migración aplicada en QA.

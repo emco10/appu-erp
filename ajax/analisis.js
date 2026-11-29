@@ -187,7 +187,7 @@ $(function () {
         chart.append(section);
         return;
       }
-      const maximum = Math.max(1, ...group.series.map(point => Number(point.value)));
+      const maximum = group.maximum ?? Math.max(1, ...group.series.map(point => Number(point.value)));
       group.series.forEach(function (point) {
         const item = $('<div class="d-flex align-items-center flex-wrap mb-1">');
         if (point.filter && Object.keys(point.filter).length) {

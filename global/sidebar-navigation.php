@@ -62,6 +62,8 @@ function app_sidebar_catalog(): array
             'm_transferencias' => ['Transferencia de stock', 'exchange-alt', 'productos/transferencias'],
             'm_stock_almacen' => ['Stock por almacén y lote', 'warehouse', 'productos/stock-por-almacen'],
             'm_r08_stock_report' => ['Disponibilidad por almacén', 'chart-bar', 'reportes/analisis?report=R08'],
+            'm_physical_counts' => ['Conteos físicos', 'clipboard-check', 'productos/conteos-fisicos'],
+            'm_r10_accuracy' => ['Exactitud de conteos', 'chart-bar', 'reportes/analisis?report=R10'],
             'm_kardex_report' => ['Kardex por almacén', 'history', 'reportes/analisis?report=R09'],
             'm_historial_movimiento' => ['Auditoría de movimientos', 'history', 'productos/historial-movimiento'],
         ]],
@@ -121,6 +123,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
             $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
                 'm_r08_stock_report' => $reportCode === 'R08',
                 'm_kardex_report' => $reportCode === 'R09',
+                'm_r10_accuracy' => $reportCode === 'R10',
                 'm_r30_trace_report' => $reportCode === 'R30',
                 'm_r31_quality_report' => $reportCode === 'R31',
                 'm_report_catalog' => $reportCode === '',

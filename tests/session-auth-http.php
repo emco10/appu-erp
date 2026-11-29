@@ -29,6 +29,8 @@ try{
  [$status] = $request('/views/reportes/analisis?report=R08');
  authHttpAssert($status === 403, 'Report page exposed without inventory permission.');
  $grant->execute([$role, 'inventory.view']);
+ [$status] = $request('/modules/inventory/counts.php',['action'=>'create','warehouse_id'=>1]);
+ authHttpAssert($status === 403, 'Read-only inventory profile can create a physical count.');
  [$status] = $request('/modules/reportes/consulta.php?report=R31');
  authHttpAssert($status === 403, 'R31 exposed quality data without audit permission.');
  $qualityWrite = '/modules/reportes/seguimiento-calidad.php';
