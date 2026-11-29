@@ -18,9 +18,13 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
         $result['warnings'][]='La captura de demanda requiere la migración correspondiente.';
         return $result;
     }
+    $cancelTable=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
+        AND table_name='tbl_demand_observation_cancellation'")->fetchColumn();
+    if (!$cancelTable) $warnings[]='La anulaci?n requiere la migraci?n correspondiente.';
     $scope=" FROM tbl_demand_observation d JOIN tbl_product p ON p.id=d.product_id
         JOIN tbl_warehouse w ON w.id=d.warehouse_id
         WHERE d.created_at>=? AND d.created_at<DATE_ADD(?,INTERVAL 1 DAY)";
+    if ($cancelTable) $scope.=' AND NOT EXISTS (SELECT 1 FROM tbl_demand_observation_cancellation c WHERE c.observation_id=d.id)';
     $params=[$filters['date_from'],$filters['date_to']];
     if ($filters['warehouse_id']) {
         $scope.=' AND d.warehouse_id=?';
@@ -55,6 +59,8 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
     unset($row);
     $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'READY':'NO_DATA'];
     $result['rows']=$rows;
+    $result['warnings']=$warnings;
+    $result['can_cancel']=$cancelTable && !$export && app_can('inventory.manage');
     $result['kpis']=[
         ['label'=>'Demandas evaluadas','value'=>$total ?: null,'unit'=>'líneas','sample_size'=>$total],
         ['label'=>'Demandas con faltante','value'=>$total ? $shortages : null,'unit'=>'líneas','sample_size'=>$total],

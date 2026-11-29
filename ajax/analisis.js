@@ -145,6 +145,7 @@ $(function () {
     }
     const header = $('<tr>');
     data.columns.forEach(column => header.append($('<th scope="col">').text(column.label)));
+    if (data.can_cancel) header.append($('<th scope="col">').text('Acci?n'));
     if (canReview) header.append($('<th scope="col">').text('Seguimiento'));
     const grid = root.find('#appu-report-table');
     grid.find('thead').empty().append(header);
@@ -163,6 +164,20 @@ $(function () {
         }
         line.append(cell);
       });
+      if (data.can_cancel) {
+        const action = $('<td>').appendTo(line);
+        $('<button type="button" class="btn btn-sm btn-outline-danger">').text('Anular').appendTo(action).on('click', function () {
+          const reason = window.prompt('Motivo de anulaci?n, m?nimo 5 caracteres');
+          if (reason === null) return;
+          if (reason.trim().length < 5) { status.addClass('text-danger').text('Indica un motivo de al menos 5 caracteres.'); return; }
+          const button = $(this).prop('disabled', true);
+          $.ajax({url: root.data('base') + '/modules/inventory/demand-observation.php', method: 'POST', dataType: 'json',
+            headers: {'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')},
+            data: {action: 'cancel', id: row.id, reason}})
+            .done(() => load(page))
+            .fail(xhr => { button.prop('disabled', false); status.addClass('text-danger').text(xhr.responseJSON?.message || 'No se pudo anular.'); });
+        });
+      }
       if (canReview && row.review_fields) {
         const actions = $('<td>').appendTo(line);
         $('<button type="button" class="btn btn-sm btn-outline-secondary">').text('Revisar').appendTo(actions).on('click', function () {
