@@ -148,6 +148,8 @@ El análisis inicial de GitHub identificó llamadas de construcción de interfaz
 
 Las pruebas aportan evidencia para la revisión, no son una aprobación automática de hallazgos. El escaneo y la identificación exacta de las alertas pendientes deben repetirse sobre el commit definitivo antes de plantear cualquier publicación.
 
+En el escaneo `46300456258` las llamadas de interfaz corregidas dejaron de aparecer y quedaron cinco observaciones de `echoed-request` en respuestas JSON. Se revisaron su contexto, cabeceras, permisos y consumidores en `docs/security/reporting-json-review-20261129.md`. Se registraron únicamente esas cinco identidades exactas con hashes de código, dependencias y pruebas; el verificador ejecutado contra el artefacto de ese escaneo informó 258 revisiones exactas y cero hallazgos sin revisar. Esto no elimina los resultados del informe ni acredita ausencia de vulnerabilidades. Queda por verificar el siguiente escaneo de GitHub con el manifiesto actualizado.
+
 ### Revisión de navegador recuperada
 
 Se localizó la instalación existente de Playwright y Chromium y se incorporó la opción `APPU_REPORTING_BROWSER_QA=1` al ejecutor HTTP, que controla el ciclo de vida del servidor QA. La suite HTTP completa y `tests/reporting.browser.cjs` pasaron en 1366 y 390 px: catálogo, filtros, limpieza, estado vacío, R02 con selección de ventana y detalle por línea, R03, Kardex, trazabilidad, calidad y demanda, sin errores JavaScript ni desbordamiento de página. El gráfico semanal con datos y su filtrado se comprobaron por separado en DOM; esta ejecución de navegador no acredita su apariencia con una muestra real de órdenes. No se utilizó producción.

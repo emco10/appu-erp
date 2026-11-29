@@ -10131,6 +10131,321 @@
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         }
       ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/inventory/counts.php",
+      "fingerprint": "ebe5eef29ef14d5b24d9499f7078aec92404ff5bf977602901fdcf01016d6e97",
+      "source_sha256": "cf320be01b9999419dd50f1822d0add347658aa172463417346342cb1edcd062",
+      "reviewed_commit": "7e8aa3771d50d92c6a5ae18a1d22653fabb8f16e",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-01",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "3c97ae81dc9b9b979189c49480c4ab0c1420c4c4dae226cf5e20185180ce422c"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "1e53d4e72fc57f228aaa6721bc4cd5e35bc3f2e734771589183a7e6cdc0a9c42",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/inventory/demand-observation.php",
+      "fingerprint": "4f2e423afc7f82dc2251867bd9e3c37b54197cfe35bb5e002657d0cb7281fb5e",
+      "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
+      "reviewed_commit": "7e8aa3771d50d92c6a5ae18a1d22653fabb8f16e",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-02",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "3c97ae81dc9b9b979189c49480c4ab0c1420c4c4dae226cf5e20185180ce422c"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "1e53d4e72fc57f228aaa6721bc4cd5e35bc3f2e734771589183a7e6cdc0a9c42",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/inventory/demand-observation.php",
+      "fingerprint": "4367b9648e995233779a02e1eb132e06875ada2080dcbdd0e32f800ba42f4e8b",
+      "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
+      "reviewed_commit": "7e8aa3771d50d92c6a5ae18a1d22653fabb8f16e",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-03",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "3c97ae81dc9b9b979189c49480c4ab0c1420c4c4dae226cf5e20185180ce422c"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "1e53d4e72fc57f228aaa6721bc4cd5e35bc3f2e734771589183a7e6cdc0a9c42",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/reportes/consulta.php",
+      "fingerprint": "7542e48bd5a457ab658e36d89f85beb099e436b7d5f29f5f8258eaaf702094b6",
+      "source_sha256": "8713eeef53d3fedc2dfc19f7cc77205b84f6f803f6f545ff818c0ca064960512",
+      "reviewed_commit": "7e8aa3771d50d92c6a5ae18a1d22653fabb8f16e",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-04",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "3c97ae81dc9b9b979189c49480c4ab0c1420c4c4dae226cf5e20185180ce422c"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "1e53d4e72fc57f228aaa6721bc4cd5e35bc3f2e734771589183a7e6cdc0a9c42",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/reportes/seguimiento-calidad.php",
+      "fingerprint": "e33c7459e57d26a5507fb176b27f743169e0e9bac051a42d18254a0ac476baa6",
+      "source_sha256": "de750b88384461b5ac09c28d305bb790d861b56b0353bf71de02b434d6551773",
+      "reviewed_commit": "7e8aa3771d50d92c6a5ae18a1d22653fabb8f16e",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-05",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "3c97ae81dc9b9b979189c49480c4ab0c1420c4c4dae226cf5e20185180ce422c"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "1e53d4e72fc57f228aaa6721bc4cd5e35bc3f2e734771589183a7e6cdc0a9c42",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
     }
   ],
   "additional_review_runs": [
