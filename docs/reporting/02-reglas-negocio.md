@@ -79,4 +79,10 @@ La consulta evalúa el estado actual de cada regla y muestra una fila por excepc
 | Reversiones de inventario | Documentos de inventario anulados con residual físico o de valor por artículo y almacén en el registro de movimientos. |
 | Fecha de inventario | Documento de inventario con fecha contable de calendario inválida. |
 
-La hora mostrada corresponde a la detección durante el cálculo actual. Las excepciones se reportan sin corregir ni guardar cambios sobre las fuentes. El estado de revisión, asignación y tendencia requieren historial persistente. En esta entrega se explicita esa brecha.
+La hora mostrada corresponde a la detección durante el cálculo actual. Las excepciones se reportan sin corregir ni guardar cambios sobre las fuentes. El estado de revisión, la asignación y la tendencia proceden del registro descrito a continuación.
+
+### Seguimiento de R31
+
+Los cambios de revisión se registran como eventos con autor, fecha, versión, estado y responsable. Cada caso pertenece a una combinación estable de regla, entidad, ID y ámbito. La primera detección se conserva. Guardar se permite solo para una excepción que sigue verificable. Los cambios simultáneos se resuelven con versión y respuesta 409 si otra sesión ya guardó. Revisar una excepción no modifica el ERP ni elimina el hallazgo de los indicadores.
+
+La observación se registra por acción explícita, una vez por día, regla y versión de definición. Los conteos y los casos proceden del mismo snapshot de lectura. Solo los usuarios con acceso a todas las fuentes de la regla pueden guardar y ver su tendencia global. Los días sin captura aparecen como huecos. Cada punto conserva su denominador. La consulta actual funciona sin las tablas nuevas y, en ese caso, informa que el seguimiento requiere la migración.

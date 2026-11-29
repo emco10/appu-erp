@@ -15,6 +15,8 @@ $http = new AppQaHttpClient(getenv('APPU_QA_URL') ?: 'http://127.0.0.1:8765', DB
 $key = 'QA-R30-' . bin2hex(random_bytes(4));
 $order = $product = $invoice = null;
 $guides = [];
+$qualitySnapshotDate = null;
+$qualityCases = [];
 $date = '2041-02-01';
 
 function flow_check(bool $valid, string $message): void
@@ -105,6 +107,19 @@ try {
     $ownBilling = array_column($billing,'id');
     $matches = array_intersect($ownBilling,array_column($excess['rows'],'entity_id'));
     flow_check($status === 200 && count($matches) === 2, 'R31 did not verify excessive application totals.');
+    require_once __DIR__.'/../global/reporting/quality-tracking.php';
+    if (app_reporting_quality_tracking_available($pdo)) {
+        $write = '/modules/reportes/seguimiento-calidad.php';
+        [$status,$capture] = $http->request($write,['action'=>'capture','rule'=>'overapplied']);
+        flow_check($status === 200, 'Could not capture a CTE-based rule observation.');
+        if ($capture['created']) {
+            $qualitySnapshotDate = $pdo->query('SELECT CURRENT_DATE()')->fetchColumn();
+            $qualityCases = $ownBilling;
+            $case = $pdo->prepare("SELECT COUNT(*) FROM tbl_reporting_quality_case WHERE rule_code='overapplied' AND entity_id IN (?,?)");
+            $case->execute($ownBilling);
+            flow_check((int)$case->fetchColumn() === 2, 'The CTE capture did not persist the exceptions.');
+        }
+    }
     $pdo->prepare('UPDATE tbl_document_line_application SET target_line_id=2147483000 WHERE id=?')->execute([$reversal['id']]);
     [$status,$broken] = $http->request($quality.'line_integrity');
     flow_check($status === 200 && in_array($reversal['id'],array_column($broken['rows'],'entity_id'),true),
@@ -113,6 +128,10 @@ try {
 } finally {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
+    }
+    if ($qualitySnapshotDate) {
+        $pdo->prepare("DELETE FROM tbl_reporting_quality_snapshot WHERE rule_code='overapplied' AND observation_date=?")->execute([$qualitySnapshotDate]);
+        $pdo->prepare("DELETE FROM tbl_reporting_quality_case WHERE rule_code='overapplied' AND entity_id IN (?,?)")->execute($qualityCases);
     }
     if ($order) {
         foreach (['tbl_document_flow','tbl_document_line_application'] as $table) {

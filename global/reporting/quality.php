@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/quality-rules.php';
+require_once __DIR__ . '/quality-tracking.php';
 require_once __DIR__ . '/../currency.php';
 
 function app_reporting_quality_movement_dataset(): string
@@ -127,6 +128,9 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
     $page = 1;
     $size = $filters['page_size'];
     $checkedAt = $pdo->query('SELECT NOW()')->fetchColumn();
+    $trackingAvailable = app_reporting_quality_tracking_available($pdo);
+    $manage = $trackingAvailable && $selected !== null && app_can('reports.audit.manage');
+    $fullScope = $trackingAvailable && $selected !== null && app_reporting_quality_full_scope($selected);
 
     foreach ($rules as $code => $rule) {
         [$cte, $dataset, $params] = app_reporting_quality_dataset($code);
@@ -154,7 +158,18 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
             WHERE detail IS NOT NULL ORDER BY entity_id {$direction}, scope_id {$direction} LIMIT {$size} OFFSET " . (($page-1)*$size));
         $query->execute($params);
         $rows = $query->fetchAll();
+        $cases = $trackingAvailable ? app_reporting_quality_cases($pdo, $code, $rows) : [];
+        $states = app_reporting_quality_review_states();
         foreach ($rows as &$row) {
+            if ($trackingAvailable) {
+                $case = $cases[$row['entity_id'].':'.($row['scope_id'] ?? 0)] ?? null;
+                $row['first_detected_at'] = $case['first_detected_at'] ?? null;
+                $row['review_status'] = $case ? $states[$case['review_status']] : 'Sin registrar';
+                $row['assigned_to'] = $case['assigned_to'] ?? null;
+                if ($manage && !$export) {
+                    $row['review_fields'] = ['status'=>$case['review_status'] ?? 'OPEN', 'version'=>$case['version'] ?? 0];
+                }
+            }
             $row['rule'] = $rule['label'];
             $row['severity'] = $rule['severity'];
             $row['detected_at'] = $checkedAt;
@@ -179,7 +194,20 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
     $charts = !$export && $series ? [[
         'title' => 'Excepciones por regla y universo propio', 'unit' => 'registros', 'series' => $series,
     ]] : [];
+    if (!$export && $fullScope) {
+        $history = app_reporting_quality_trend($pdo, $selected);
+        if ($history) {
+            $charts[] = ['kind'=>'line', 'observations'=>true, 'title'=>'Excepciones en las observaciones diarias', 'unit'=>'registros','series'=>$history];
+        }
+    }
+    $trackingColumns = $trackingAvailable ? [
+        ['key'=>'first_detected_at','label'=>'Primera detección registrada'],
+        ['key'=>'review_status','label'=>'Estado de revisión'],
+        ['key'=>'assigned_to','label'=>'Responsable (ID)','numeric'=>true],
+    ] : [];
     return [
+        'tracking' => ['can_review'=>$manage && !$export,'can_capture'=>$manage && $fullScope && !$export && $current['universe'] > 0,
+            'states'=>$manage && !$export ? app_reporting_quality_review_states() : []],
         'meta' => ['page' => $page, 'page_size' => $size, 'total_rows' => $total, 'currency' => null,
             'state' => !$current['universe'] ? 'NOT_COMPUTABLE' : 'READY', 'selected_rule' => $selected, 'selected_rule_label' => $current['label'], 'tested_rows' => $current['universe']],
         'columns' => [
@@ -187,6 +215,7 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
             ['key' => 'entity', 'label' => 'Entidad'], ['key' => 'entity_id', 'label' => 'ID', 'numeric' => true],
             ['key' => 'scope_id', 'label' => 'Almacén (ID)', 'numeric' => true], ['key' => 'detail', 'label' => 'Descripción'],
             ['key' => 'detected_at', 'label' => 'Detectado en esta consulta'],
+            ...$trackingColumns,
         ],
         'rows' => $rows, 'charts' => $charts, 'rule_summary' => array_values($summary),
         'kpis' => [
@@ -197,7 +226,9 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
         ],
         'warnings' => [
             'Regla en detalle: ' . $current['label'] . '. Cada regla conserva su propio universo.',
-            'Se evalúa el estado al consultar. Todavía no se guardan la primera detección, la revisión, la asignación ni una serie histórica.',
+            $trackingAvailable
+                ? 'La revisión no corrige la excepción. La tendencia usa la primera observación guardada de cada día con alcance completo.'
+                : 'El seguimiento requiere la migración de calidad. Esta consulta muestra el estado actual.',
             'Las notas de crédito sin origen resoluble, aplicaciones sin alcance suficiente y fuentes de inventario fuera del catálogo no integran los controles que no pueden verificarlas.',
         ],
     ];

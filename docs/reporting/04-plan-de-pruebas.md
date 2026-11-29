@@ -51,3 +51,10 @@ Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra
 - `tests/session-auth-http.php` valida que el perfil de inventario sin permiso de auditoría no puede abrir el endpoint de R31 y no ve su entrada de menú.
 - Chromium comprueba la pantalla, el resumen, la selección de regla y el estado sin datos a 1366 y 390 px. No hubo migraciones ni cambios en producción.
 - Regresión completa con código 0, 145 pruebas JS, 47 rutas HTTP y 15 acciones de historial. Una prueba CLI adicional confirmó que un auditor de inventario sin acceso a ventas no recibe los metadatos de la regla de moneda y no puede solicitarla directamente.
+
+## Evidencia del seguimiento de R31
+
+- Apliqué la migración objetivo dos veces mediante el separador SQL del proyecto, con la conexión comprobada contra `db_appu_qa`. La segunda ejecución conservó las tablas y permisos.
+- Las pruebas HTTP comprobaron una captura repetida, cifras recalculadas por el servidor, casos registrados tanto para un control de stock como para uno de aplicaciones documentales, tendencia, cambio de estado, asignación, autoría, conflicto de edición 409 y validaciones de excepción y usuario. La sesión real verifica respuestas 419 sin CSRF y 403 sin permiso.
+- Chromium pasó en escritorio y móvil. Una prueba adicional en móvil usó un artículo sintético de QA para guardar una revisión y verificar que el estado persistía al recargar el detalle.
+- La regresión completa pasó con código 0. Las observaciones y los datos de prueba se retiraron de QA. Hostinger no se modificó.

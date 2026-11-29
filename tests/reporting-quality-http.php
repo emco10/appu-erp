@@ -15,6 +15,8 @@ $url = '/modules/reportes/consulta.php?report=R31&rule=';
 $key = 'QA-R31-' . bin2hex(random_bytes(4));
 $products = $docs = $credits = $movements = [];
 $customer = $provider = $invoice = $warehouse = null;
+$cleanupSnapshot = false;
+$observedDate = null;
 
 function quality_check(bool $valid, string $message): void
 {
@@ -113,10 +115,66 @@ try {
     quality_check($status === 200 && $next === 200 && $page1['rows'][0]['entity_id'] < $page2['rows'][0]['entity_id'], 'Paginacion inestable.');
     quality_check((int)$pdo->query('SELECT stock_quantity FROM tbl_product WHERE id='.(int)$products[0])->fetchColumn() === 8,
         'La consulta cambio un saldo.');
+    require_once __DIR__.'/../global/reporting/quality-tracking.php';
+    if (app_reporting_quality_tracking_available($pdo)) {
+        $write = '/modules/reportes/seguimiento-calidad.php';
+        $capture = ['action'=>'capture','rule'=>'stock_total'];
+        // This database may already contain an observation. Never replace an existing snapshot.
+        $observedDate = (string)$pdo->query('SELECT CURRENT_DATE()')->fetchColumn();
+        $snapshot = $pdo->prepare('SELECT evaluated_rows,exception_rows FROM tbl_reporting_quality_snapshot
+            WHERE rule_code=? AND definition_version=? AND observation_date=?');
+        $keys = ['stock_total',APPU_REPORTING_QUALITY_VERSION,$observedDate];
+        $snapshot->execute($keys);
+        $existing = $snapshot->fetch();
+        [$status,$response] = $http->request($write,$capture);
+        $cleanupSnapshot = !$existing && $status === 200 && ($response['created'] ?? false);
+        quality_check($status === 200 && $response['created'] === !$existing, 'Fallo la observacion diaria.');
+        $snapshot->execute($keys);
+        $record = $snapshot->fetch();
+        if ($existing) {
+            quality_check($record === $existing, 'La observacion existente cambio.');
+        } else {
+            quality_check((int)$record['evaluated_rows'] >= 3 && (int)$record['exception_rows'] >= 1,
+                'La captura no calcul? cifras desde el servidor.');
+        }
+        [$status,$repeat] = $http->request($write,$capture);
+        quality_check($status === 200 && $repeat['created'] === false, 'La misma fecha cre? una segunda observacion.');
+        [$status,$tracked] = $http->request($url.'stock_total');
+        quality_check($status === 200 && $tracked['tracking']['can_capture']
+            && count(array_filter($tracked['charts'], static fn ($chart) => ($chart['kind'] ?? '') === 'line')) === 1,
+            'La observacion no aparece como tendencia.');
+        $update = ['action'=>'review','rule'=>'stock_total','entity_id'=>$products[0],'scope_id'=>0,
+            'version'=>0,'review_status'=>'IN_REVIEW','assigned_to'=>$user];
+        [$status,$saved] = $http->request($write,$update);
+        quality_check($status === 200 && empty($saved['error']), 'La revision o asignacion no se guardo.');
+        [$status] = $http->request($write,$update);
+        quality_check($status === 409, 'Una revision obsoleta sobrescribio la version actual.');
+        [$status] = $http->request($write,array_replace($update,['entity_id'=>$products[2]]));
+        quality_check($status === 422, 'Se guardo una revision para una entidad sin excepci?n.');
+        [$status] = $http->request($write,array_replace($update,['version'=>1,'assigned_to'=>2147483000]));
+        quality_check($status === 422, 'Se acepto un responsable inexistente.');
+        [$status,$tracked] = $http->request($url.'stock_total');
+        $row = array_values(array_filter($tracked['rows'], static fn ($item) => $item['entity_id'] === $products[0]))[0];
+        quality_check($status === 200 && $row['review_fields']['version'] === 1 &&
+            $row['assigned_to'] === $user && $row['first_detected_at'] !== null, 'La revision no se muestra en R31.');
+        $event = $pdo->prepare("SELECT COUNT(*) FROM tbl_reporting_quality_event WHERE rule_code='stock_total' AND entity_id=? AND version=1 AND created_by=?");
+        $event->execute([$products[0],$user]);
+        quality_check((int)$event->fetchColumn() === 1, 'No se registro el autor o se duplico la revision.');
+    }
     echo "PASS HTTP quality controls, separate denominators, no-data, pagination, privacy and read-only behavior\n";
 } finally {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
+    }
+    if ($cleanupSnapshot) {
+        $pdo->prepare("DELETE FROM tbl_reporting_quality_snapshot WHERE rule_code='stock_total' AND observation_date=?")
+            ->execute([$observedDate]);
+    }
+    if (isset($write) && $products) {
+        foreach ($products as $id) {
+            $pdo->prepare("DELETE FROM tbl_reporting_quality_event WHERE rule_code='stock_total' AND entity_id=?")->execute([$id]);
+            $pdo->prepare("DELETE FROM tbl_reporting_quality_case WHERE rule_code='stock_total' AND entity_id=?")->execute([$id]);
+        }
     }
     foreach ($movements as $id) $pdo->prepare('DELETE FROM tbl_warehouse_movement WHERE id=?')->execute([$id]);
     foreach ($credits as $id) $pdo->prepare('DELETE FROM tbl_credit_note WHERE id=?')->execute([$id]);

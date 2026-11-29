@@ -1,5 +1,7 @@
 <?php
 
+const APPU_REPORTING_QUALITY_VERSION = '1.0';
+
 function app_reporting_quality_rules(): array
 {
     return [

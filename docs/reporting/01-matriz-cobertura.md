@@ -50,3 +50,5 @@ La ruta propuesta para cada código es `views/reportes/analisis?report=<código>
 **Avance de R30.** Disponible en QA por cabecera y línea con grafo de detalle, estado y reversión, cantidades, contador de movimientos relacionados, control de ambos extremos, excepciones y CSV. Pendientes XLSX/PDF y pruebas de rendimiento de staging.
 
 **Avance de R31.** Disponible en QA con 11 controles de lectura, denominadores independientes, resumen por regla, excepciones paginadas, enlaces a registros autorizados, gráfico de recuentos y CSV para la regla seleccionada. Continúan pendientes la revisión/asignación, el historial de detecciones y tendencia, XLSX/PDF y las pruebas en staging.
+
+**Seguimiento R31 en QA.** Se añadieron primera detección registrada, estado, responsable, eventos con autor y tendencia por observaciones. Se conserva el alcance parcial en XLSX/PDF y validación de staging. El gráfico refleja exclusivamente observaciones registradas.

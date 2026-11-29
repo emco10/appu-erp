@@ -13,6 +13,45 @@ $(function () {
   let pending;
   let filters;
   let page = 1;
+  const review = root.find('#appu-quality-review');
+  const capture = root.find('#appu-quality-capture');
+  const trackingMessage = root.find('#appu-quality-message');
+  let selectedCase;
+  let qualityRule;
+  let saving = false;
+
+  function saveQuality(payload) {
+    if (saving) return;
+    saving = true;
+    review.find(':submit').add(capture).prop('disabled', true);
+    trackingMessage.removeClass('text-danger').text('Guardando…');
+    $.ajax({
+      url: root.data('base') + '/modules/reportes/seguimiento-calidad.php',
+      method: 'POST', dataType: 'json',
+      headers: {'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')},
+      data: Object.assign({rule: qualityRule}, payload)
+    }).done(function (result) {
+      trackingMessage.text(result.message);
+      load(page);
+    }).fail(function (xhr) {
+      trackingMessage.addClass('text-danger').text(xhr.responseJSON?.message || 'No se pudo guardar el seguimiento.');
+    }).always(function () {
+      saving = false;
+      review.find(':submit').add(capture).prop('disabled', false);
+    });
+  }
+
+  capture.on('click', () => saveQuality({action: 'capture'}));
+  root.find('#appu-quality-cancel').on('click', () => review.prop('hidden', true));
+  review.on('submit', function (event) {
+    event.preventDefault();
+    if (!selectedCase) return;
+    saveQuality({
+      action: 'review', entity_id: selectedCase.entity_id, scope_id: selectedCase.scope_id ?? 0,
+      version: selectedCase.review_fields.version, review_status: root.find('#appu-quality-state').val(),
+      assigned_to: root.find('#appu-quality-assigned').val()
+    });
+  });
 
   function renderTrend(section, chart) {
     const series = chart.series;
@@ -38,25 +77,34 @@ $(function () {
       context.moveTo(x(0), y(values[0]));
       values.slice(1).forEach((value, offset) => {
         const index = offset + 1;
-        context.lineTo(x(index), y(values[index - 1]));
-        context.lineTo(x(index), y(value));
+        if (chart.observations && dates[index] - dates[index - 1] > 86400000) {
+          context.moveTo(x(index), y(value));
+        } else {
+          if (!chart.observations) context.lineTo(x(index), y(values[index - 1]));
+          context.lineTo(x(index), y(value));
+        }
       });
       context.stroke();
       context.fillStyle = '#164e76';
-      if (values.length === 1) context.fillRect(x(0) - 2, y(values[0]) - 2, 4, 4);
+      if (chart.observations || values.length === 1) {
+        values.forEach((value, index) => context.fillRect(x(index) - 2, y(value) - 2, 4, 4));
+      }
       context.fillText(series[0].label, 45, 140);
       if (series.length > 1) context.fillText(series.at(-1).label, 627, 140);
       context.fillText(String(low), 5, y(low));
       if (high !== low) context.fillText(String(high), 5, y(high));
     }
-    const details = $('<details>').append($('<summary>').text('Saldos por fecha (' + chart.unit + ')')).appendTo(section);
+    const details = $('<details>').append($('<summary>').text('Valores por fecha (' + chart.unit + ')')).appendTo(section);
     const list = $('<ul class="mb-1">').appendTo(details);
-    series.forEach(point => list.append($('<li>').text(point.label + ' · ' + point.value + ' ' + chart.unit)));
+    series.forEach(point => list.append($('<li>').text(point.label + ' · ' + point.value + ' ' + chart.unit + (point.evaluated_rows ? ' / ' + point.evaluated_rows + ' evaluados' : ''))));
   }
 
   function render(data) {
     const meta = data.meta;
     page = meta.page;
+    qualityRule = meta.selected_rule;
+    capture.prop('hidden', !data.tracking?.can_capture);
+    const canReview = Boolean(data.tracking?.can_review);
     const pages = Math.max(1, Math.ceil(meta.total_rows / meta.page_size));
     root.find('#appu-report-source').text(meta.source + ' · Corte ' + new Intl.DateTimeFormat('es-PE', {
       timeZone: meta.timezone, dateStyle: 'short', timeStyle: 'short'
@@ -97,8 +145,10 @@ $(function () {
     }
     const header = $('<tr>');
     data.columns.forEach(column => header.append($('<th scope="col">').text(column.label)));
-    root.find('thead').empty().append(header);
-    const body = root.find('tbody').empty();
+    if (canReview) header.append($('<th scope="col">').text('Seguimiento'));
+    const grid = root.find('#appu-report-table');
+    grid.find('thead').empty().append(header);
+    const body = grid.find('tbody').empty();
     data.rows.forEach(function (row) {
       const line = $('<tr>');
       data.columns.forEach(function (column) {
@@ -113,6 +163,19 @@ $(function () {
         }
         line.append(cell);
       });
+      if (canReview && row.review_fields) {
+        const actions = $('<td>').appendTo(line);
+        $('<button type="button" class="btn btn-sm btn-outline-secondary">').text('Revisar').appendTo(actions).on('click', function () {
+          selectedCase = row;
+          root.find('#appu-quality-review-title').text('Revisar ' + row.entity + ' #' + row.entity_id);
+          const states = root.find('#appu-quality-state').empty();
+          Object.entries(data.tracking.states).forEach(([code, label]) => states.append($('<option>').val(code).text(label)));
+          states.val(row.review_fields.status);
+          root.find('#appu-quality-assigned').val(row.assigned_to ?? '');
+          review.prop('hidden', false);
+          states.trigger('focus');
+        });
+      }
       body.append(line);
     });
 
@@ -156,6 +219,9 @@ $(function () {
 
   function load(requestedPage) {
     if (pending) pending.abort();
+    review.prop('hidden', true);
+    capture.prop('hidden', true);
+    selectedCase = null;
     root.attr('aria-busy', 'true');
     status.toggleClass('text-danger', false).text('Consultando…');
     results.prop('hidden', true);

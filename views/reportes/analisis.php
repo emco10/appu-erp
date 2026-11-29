@@ -90,6 +90,29 @@ $base = $functions->direct_sistema();
                     </section>
                     <p class="text-muted mb-2" id="appu-report-source"><?= e($report['source']) ?></p>
                     <div id="appu-report-status" role="status" aria-live="polite"></div>
+                    <?php if ($selected === 'R31' && app_can('reports.audit.manage')): ?>
+                        <p id="appu-quality-message" role="status" aria-live="polite"></p>
+                        <button type="button" class="btn btn-sm btn-outline-primary mb-2" id="appu-quality-capture" hidden>Registrar observación de hoy</button>
+                        <form id="appu-quality-review" class="card" hidden>
+                            <div class="card-body">
+                                <h2 class="h6" id="appu-quality-review-title">Revisar excepción</h2>
+                                <div class="form-row align-items-end">
+                                    <div class="col-md form-group">
+                                        <label for="appu-quality-state">Estado de revisión</label>
+                                        <select class="form-control" id="appu-quality-state" required></select>
+                                    </div>
+                                    <div class="col-md form-group">
+                                        <label for="appu-quality-assigned">Usuario activo (ID)</label>
+                                        <input type="number" class="form-control" id="appu-quality-assigned" min="1" max="2147483647" placeholder="Sin asignar">
+                                    </div>
+                                    <div class="col-md-auto form-group">
+                                        <button type="submit" class="btn btn-primary">Guardar revisión</button>
+                                        <button type="button" id="appu-quality-cancel" class="btn btn-light">Cancelar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    <?php endif; ?>
                     <div id="appu-report-results" hidden>
                         <div id="appu-report-kpis" class="row"></div>
                         <section id="appu-report-chart" class="card" hidden></section>
@@ -102,7 +125,7 @@ $base = $functions->direct_sistema();
                                 <?php endif; ?>
                             </header>
                             <div class="table-responsive">
-                                <table class="table table-bordered table-sm mb-0">
+                                <table id="appu-report-table" class="table table-bordered table-sm mb-0">
                                     <thead></thead>
                                     <tbody></tbody>
                                 </table>

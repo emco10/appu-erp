@@ -83,7 +83,7 @@ function app_reporting_catalog(): array
             'purpose' => 'Revisa excepciones actuales y su evidencia por regla.',
             'source' => 'Maestros, inventario, comprobantes y aplicaciones documentales',
             'definition' => 'Conformidad por regla = (evaluados − excepciones) / evaluados.',
-            'version' => '1.0',
+            'version' => APPU_REPORTING_QUALITY_VERSION,
             'filters' => [
                 'rule' => ['type' => 'select', 'label' => 'Regla en detalle', 'empty' => 'Primera regla disponible',
                     'options' => array_map(static fn (array $rule): string => $rule['label'], app_reporting_quality_rules()),

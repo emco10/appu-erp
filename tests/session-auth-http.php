@@ -31,6 +31,11 @@ try{
  $grant->execute([$role, 'inventory.view']);
  [$status] = $request('/modules/reportes/consulta.php?report=R31');
  authHttpAssert($status === 403, 'R31 exposed quality data without audit permission.');
+ $qualityWrite = '/modules/reportes/seguimiento-calidad.php';
+ [$status] = $request($qualityWrite,['action'=>'capture','rule'=>'stock_total'],false);
+ authHttpAssert($status === 419, 'R31 write accepted a request without CSRF.');
+ [$status] = $request($qualityWrite,['action'=>'capture','rule'=>'stock_total']);
+ authHttpAssert($status === 403, 'R31 write accepted a profile without audit permission.');
  [$status, , $inventoryReport] = $request('/views/reportes/analisis?report=R08');
  authHttpAssert($status === 200 && !str_contains($inventoryReport, 'id="m_r31_quality_report"'),
     'R31 menu item is visible without audit permission.');
