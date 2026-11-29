@@ -83,3 +83,7 @@ R11 permite anular una evaluación desde el reporte con motivo obligatorio. En Q
 R11 pasó la revisión de navegación en Chromium a 1366 y 390 px. Una sesión real confirmó el rechazo de anulación sin CSRF y de un perfil de inventario de solo lectura. Queda pendiente una prueba con dos solicitudes concurrentes.
 
 La prueba `tests/demand-concurrency.php` ejecutó dos procesos sobre la misma solicitud. Ambos recuperaron el mismo ID, quedó una sola evaluación y el faltante fue 3 para demanda 8 y disponibilidad 5. Se incorporó al conjunto de regresión con una omisión explícita si falta la migración en QA.
+
+## Investigación adicional R02
+
+Casos añadidos antes de publicar la tasa: dos órdenes históricas, una anulada; factura directa sin aplicaciones por línea; relación de cabecera y clave directa al mismo destino sin doble conteo; factura derivada de orden sin contar dos conversiones; vínculo registrado después de la ventana; anulación posterior al fin de ventana; evento con fecha anterior a emisión; descuento de cabecera y moneda distinta. Verificar que las cohortes inmaduras no entren en el denominador y que el importe con trazabilidad incompleta aparezca como N/D. Estas pruebas están pendientes de implementación y ejecución.
