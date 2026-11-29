@@ -61,6 +61,11 @@ try{
  $q=$pdo->prepare('SELECT * FROM tbl_receipt WHERE customer_id=? ORDER BY id DESC LIMIT 1');$q->execute([$customer]);$receipt=$q->fetch();$receiptId=(int)$receipt['id'];$documents[]=['receipt',$receiptId];legacySalesAssert($receipt['ruc']===$ruc&&$receipt['name']===$key&&(float)$receipt['total_net']===23.6&&$receipt['number']!=='999999','La boleta confió en datos o numeración del navegador.');$line=$pdo->query("SELECT * FROM tbl_receipt_detail WHERE receipt_id={$receiptId} LIMIT 1")->fetch();legacySalesAssert($line['project_code']==='PR-HTTP'&&$line['cost_center_code']==='CC-LIMA'&&$line['lot_number']==='LOT-HTTP'&&$line['serial_number']==='SER-HTTP'&&$line['expiration_date']==='2035-12-31','La conversión cotización → orden → boleta perdió dimensiones de línea.');
  [$receiptReplay] = legacySalesPost($http, '/modules/facturacion/insert-boleta.php', $keyedReceipt);
  legacySalesAssert($receiptResult['error'] === false && $receiptResult['document_id'] === $receiptId && $receiptReplay === $receiptResult, 'El reintento de boleta perdió el comprobante original.');
+ $pdo->beginTransaction();
+ warehouse_apply_value_adjustment($pdo, $product, $warehouse, 40, $user, 'QA cost variation', 'qa_return_test', $receiptId, $key);
+ $pdo->commit();
+ $movementCheck = $pdo->prepare("SELECT quantity, inventory_value_delta FROM tbl_warehouse_movement
+     WHERE source_type='credit_note' AND source_id=? AND product_id=? AND type=?");
  $note=$sale;$note['facturacion_series']=$series['CREDIT_NOTE'];$note['facturacion_listadofact']='B:'.$receiptId;$note['facturacion_motivo_nc']='DEVOLUCION_ITEM';$note['facturacion_prods']=json_encode([[$product,$key,'QA','QA',10,1,10,'10',0,'PR-HTTP','CC-LIMA','LOT-HTTP','SER-HTTP','2035-12-31']]);
  $invalid=$note;$invalid['facturacion_estado']=2;legacySalesPost($http,'/modules/facturacion/insert-nota-credito.php',$invalid,422);
  $keyedNote = $note + ['response_format' => 'json', 'request_key' => $saleKeys['credit_note']];
@@ -68,6 +73,10 @@ try{
  legacySalesAssert($sourceError['errors'][0]['path'] === 'facturacion_listadofact', 'La nota no identificó el documento de origen inválido.');
  [$noteResult] = legacySalesPost($http, '/modules/facturacion/insert-nota-credito.php', $keyedNote);
  $q=$pdo->prepare('SELECT id FROM tbl_credit_note WHERE customer_id=? ORDER BY id DESC LIMIT 1');$q->execute([$customer]);$noteId=(int)$q->fetchColumn();$documents[]=['credit_note',$noteId];
+ $movementCheck->execute([$noteId, $product, STOCK_MOVEMENT_CUSTOMER_RETURN]);
+ $returnMovement = $movementCheck->fetch();
+ legacySalesAssert((float)$returnMovement['quantity'] === 1.0 && (float)$returnMovement['inventory_value_delta'] === 5.0,
+     'Return did not use the original issue cost after the warehouse average changed.');
  $statusProduct = $pdo->prepare('UPDATE tbl_product SET active_status=? WHERE id=?');
  $statusProduct->execute([0, $product]);
  try { [$noteReplay] = legacySalesPost($http, '/modules/facturacion/insert-nota-credito.php', $keyedNote); }
@@ -76,7 +85,15 @@ try{
  legacySalesPost($http, '/modules/facturacion/insert-nota-credito.php', array_replace($keyedNote, ['facturacion_clirefer' => 'Contenido distinto']), 409);
  $account=$pdo->query("SELECT balance_amount FROM tbl_accounts_receivable WHERE document_type='receipt' AND document_id={$receiptId}")->fetchColumn();legacySalesAssert(abs((float)$account-11.8)<.001,'La nota parcial no redujo CxC por el importe calculado.');
  legacySalesPost($http,'/modules/facturacion/cambiar-estado-doc.php',['TIPO_DOC'=>'RECEIPT','ID_DOC'=>$receiptId,'ESTADO_DOC'=>2,'COMENTARIO'=>'QA dependencia NC'],422);
- legacySalesPost($http,'/modules/facturacion/cambiar-estado-doc.php',['TIPO_DOC'=>'CREDIT_NOTE','ID_DOC'=>$noteId,'ESTADO_DOC'=>2,'COMENTARIO'=>'QA reversión nota']);legacySalesPost($http,'/modules/facturacion/cambiar-estado-doc.php',['TIPO_DOC'=>'RECEIPT','ID_DOC'=>$receiptId,'ESTADO_DOC'=>2,'COMENTARIO'=>'QA reversión boleta']);legacySalesPost($http,'/modules/ventas/ordenes.php',['action'=>'cancel','order_id'=>$order,'cancel_reason'=>'QA fin orden']);
+ legacySalesPost($http,'/modules/facturacion/cambiar-estado-doc.php',['TIPO_DOC'=>'CREDIT_NOTE','ID_DOC'=>$noteId,'ESTADO_DOC'=>2,'COMENTARIO'=>'QA reversión nota']);
+ $movementCheck->execute([$noteId, $product, STOCK_MOVEMENT_DOCUMENT_REVERSAL]);
+ $reversal = $movementCheck->fetch();
+ legacySalesAssert((float)$reversal['quantity'] === -1.0 && (float)$reversal['inventory_value_delta'] === -5.0,
+     'Return cancellation did not reverse the posted value.');
+ $pdo->beginTransaction();
+ warehouse_apply_value_adjustment($pdo, $product, $warehouse, -40, $user, 'QA restore cost', 'qa_return_test', $receiptId, $key);
+ $pdo->commit();
+ legacySalesPost($http,'/modules/facturacion/cambiar-estado-doc.php',['TIPO_DOC'=>'RECEIPT','ID_DOC'=>$receiptId,'ESTADO_DOC'=>2,'COMENTARIO'=>'QA reversión boleta']);legacySalesPost($http,'/modules/ventas/ordenes.php',['action'=>'cancel','order_id'=>$order,'cancel_reason'=>'QA fin orden']);
  $anonymousCustomer=(int)$pdo->query("SELECT client_id FROM tbl_customer WHERE ruc='' AND active_status=1 LIMIT 1")->fetchColumn();legacySalesAssert($anonymousCustomer>0,'La migración no creó el consumidor final interno.');
  [$status,$anonymousSearch]=$http->request('/modules/clientes/obtener-clientes.php?q=CONSUMIDOR%20FINAL');legacySalesAssert($status===200&&($anonymousSearch[0]['id']??'')==='','El consumidor final interno se expone en la búsqueda de clientes.');
  [$status,$anonymousMaster]=$http->request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL']);legacySalesAssert($status===200&&!array_filter($anonymousMaster['data']??[],fn($row)=>($row['RUC']??null)===''),'El consumidor final interno se expone en el maestro.');

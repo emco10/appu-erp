@@ -99,11 +99,6 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
             if(warehouse_credit_note_returns_stock((string)$f_reason))throw new DomainException('Un anticipo no descargó mercancías y no admite una devolución física.');
             $advance=$pdo->prepare("SELECT id FROM tbl_sales_advance_application WHERE advance_invoice_id=? AND status='ACTIVE' FOR UPDATE");$advance->execute([$f_selectcotizid]);if($advance->fetchColumn())throw new DomainException('El anticipo está aplicado a una factura final; anula primero la factura final.');
         }
-        if($f_referenced_doc_type===1&&($sourceDocument['document_subtype']??'')==='RESERVE'&&warehouse_credit_note_returns_stock((string)$f_reason)){
-            $physical=$pdo->prepare("SELECT detail.product_id,SUM(detail.quantity) quantity FROM tbl_remission_guide_detail detail JOIN tbl_remission_guide guide ON guide.id=detail.remission_guide_id WHERE guide.source_type='invoice' AND guide.source_id=? AND guide.inventory_posted=1 AND guide.status<>'Anulada' GROUP BY detail.product_id");$physical->execute([$f_selectcotizid]);$delivered=[];foreach($physical->fetchAll() as $physicalLine)$delivered[(int)$physicalLine['product_id']]=(float)$physicalLine['quantity'];
-            $returned=$pdo->prepare("SELECT detail.item_id,SUM(detail.item_quantity) quantity FROM tbl_credit_note_detail detail JOIN tbl_credit_note note ON note.id=detail.credit_note_id WHERE note.referenced_doc_type_id=1 AND note.referenced_doc_id=? AND note.status NOT IN(2,4) AND note.reason IN('DEVOLUCION_TOTAL','DEVOLUCION_ITEM') GROUP BY detail.item_id");$returned->execute([$f_selectcotizid]);foreach($returned->fetchAll() as $returnedLine)$delivered[(int)$returnedLine['item_id']]=($delivered[(int)$returnedLine['item_id']]??0)-(float)$returnedLine['quantity'];
-            foreach($f_lst_prods as $returnLine)if((float)$returnLine[5]>($delivered[(int)$returnLine[0]]??0)+.000001)throw new DomainException('La devolución física de la reserva supera la cantidad efectivamente entregada.');
-        }
         if ((int)$sourceDocument['customer_id'] !== (int)$f_cliid) throw new DomainException('El cliente no coincide con el documento de origen.');
         if ((int)$sourceDocument['warehouse_id'] !== $f_warehouse_id) throw new DomainException('El almacen no coincide con el documento de origen.');
         if (strcasecmp((string)$sourceDocument['currency'], (string)$f_currency) !== 0) throw new DomainException('La moneda no coincide con el documento de origen.');
@@ -119,8 +114,18 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
 
         $sourceLines=$pdo->prepare("SELECT item_id,item_quantity quantity,item_unit_price unit_price,item_discount_rate,project_code,cost_center_code,lot_number,serial_number,expiration_date FROM {$sourceDetailTable} WHERE {$sourceDetailKey}=? ORDER BY id");
         $sourceLines->execute([$f_selectcotizid]); $available=[]; foreach($sourceLines->fetchAll() as $line){$productId=(int)$line['item_id'];if(isset($available[$productId]))throw new DomainException('El documento de origen contiene líneas duplicadas que deben regularizarse antes de emitir la nota.');$available[$productId]=['quantity'=>(float)$line['quantity'],'price'=>(float)$line['unit_price'],'discount'=>(float)$line['item_discount_rate'],'project'=>(string)$line['project_code'],'cost_center'=>(string)$line['cost_center_code'],'lot'=>(string)$line['lot_number'],'serial'=>(string)$line['serial_number'],'expiration'=>(string)($line['expiration_date']??'')];}
-        $creditedLines=$pdo->prepare('SELECT detail.item_id,SUM(detail.item_quantity) quantity FROM tbl_credit_note_detail detail INNER JOIN tbl_credit_note note ON note.id=detail.credit_note_id WHERE note.referenced_doc_id=? AND note.referenced_doc_type_id=? AND note.status NOT IN (2,4) GROUP BY detail.item_id');
-        $creditedLines->execute([$f_selectcotizid,$f_referenced_doc_type]); foreach($creditedLines->fetchAll() as $line){if(isset($available[(int)$line['item_id']]))$available[(int)$line['item_id']]['quantity']-=(float)$line['quantity'];}
+        $creditedLines=$pdo->prepare('SELECT detail.item_id,SUM(detail.item_quantity) quantity,
+            SUM(CASE WHEN note.reason IN (\'DEVOLUCION_TOTAL\', \'DEVOLUCION_ITEM\') THEN detail.item_quantity ELSE 0 END) AS returned_quantity
+            FROM tbl_credit_note_detail detail INNER JOIN tbl_credit_note note ON note.id=detail.credit_note_id WHERE note.referenced_doc_id=? AND note.referenced_doc_type_id=? AND note.status NOT IN (2,4) GROUP BY detail.item_id');
+        $creditedLines->execute([$f_selectcotizid, $f_referenced_doc_type]);
+        $previousReturns = [];
+        foreach ($creditedLines->fetchAll() as $line) {
+            $productId = (int) $line['item_id'];
+            if (isset($available[$productId])) {
+                $available[$productId]['quantity'] -= (float) $line['quantity'];
+                $previousReturns[$productId] = (float) $line['returned_quantity'];
+            }
+        }
         foreach($f_lst_prods as $product){$productId=(int)($product[0]??0);$price=(float)($product[4]??-1);$quantity=(float)($product[5]??0);$source=$available[$productId]??null;if(!$source||$quantity<=0||$quantity>$source['quantity']+0.000001||abs($price-$source['price'])>0.01||abs((float)($product[8]??0)-$source['discount'])>.0001||(string)($product[9]??'')!==$source['project']||(string)($product[10]??'')!==$source['cost_center']||(string)($product[11]??'')!==$source['lot']||(string)($product[12]??'')!==$source['serial']||(string)($product[13]??'')!==$source['expiration'])throw new DomainException('Los artículos, cantidades, precios, descuentos o dimensiones no coinciden con el documento de origen.');$available[$productId]['quantity']-=$quantity;}
         $warehouseStatement = $pdo->prepare('SELECT id FROM tbl_warehouse WHERE id = ? AND active_status = 1');
         $warehouseStatement->execute([$f_warehouse_id]);
@@ -134,6 +139,22 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
         $insertDetail = $pdo->prepare('INSERT INTO tbl_credit_note_detail (item_description,item_id,item_code,item_name,item_quantity,item_unit_price,item_discount_rate,item_discounted_total,project_code,cost_center_code,lot_number,serial_number,expiration_date,credit_note_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
         $returnsStock = (int) $f_estado !== 2 && warehouse_credit_note_returns_stock($f_reason);
         $documentReference = $f_series . '-' . $f_faccod;
+        $restoredValues = [];
+        if ($returnsStock && array_sum($previousReturns) > 0) {
+            $returnMovements = $pdo->prepare(
+                "SELECT movement.product_id, SUM(movement.inventory_value_delta) AS inventory_value
+                 FROM tbl_credit_note note
+                 JOIN tbl_warehouse_movement movement ON movement.source_type = 'credit_note' AND movement.source_id = note.id
+                 WHERE note.referenced_doc_id = ? AND note.referenced_doc_type_id = ? AND note.status NOT IN (2,4)
+                    AND movement.warehouse_id = ? AND movement.type IN (?, ?)
+                 GROUP BY movement.product_id"
+            );
+            $returnMovements->execute([$f_selectcotizid, $f_referenced_doc_type, $f_warehouse_id,
+                STOCK_MOVEMENT_CUSTOMER_RETURN, STOCK_MOVEMENT_COST_ADJUSTMENT]);
+            foreach ($returnMovements->fetchAll() as $movement) {
+                $restoredValues[(int) $movement['product_id']] = (float) $movement['inventory_value'];
+            }
+        }
 
         foreach ($f_lst_prods as $product) {
             $id_prod = filter_var($product[0] ?? null, FILTER_VALIDATE_INT);
@@ -150,6 +171,15 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
             $insertDetail->execute([$desc_prod, $id_prod, $cod_prod, $nom_prod, $cant_prod, $prec_prod, (float)($product[8]??0), (float)($product[6]??0), (string)($product[9]??''), (string)($product[10]??''), (string)($product[11]??''), (string)($product[12]??''), ($product[13]??'') ?: null, $id_facturacion]);
 
             if ($returnsStock) {
+                $detailId = (int) $pdo->lastInsertId();
+                $returnedQuantity = $previousReturns[$id_prod] ?? 0.0;
+                $restoredValue = $restoredValues[$id_prod] ?? 0.0;
+                $returnValue = warehouse_customer_return_value(
+                    $pdo, $sourceDocument, $f_referenced_doc_type === 2 ? 'receipt' : 'invoice',
+                    (int) $id_prod, $f_warehouse_id, $cant_prod, $returnedQuantity, $restoredValue
+                );
+                $previousReturns[$id_prod] = $returnedQuantity + $cant_prod;
+                $restoredValues[$id_prod] = $restoredValue + $returnValue;
                 warehouse_apply_stock_delta(
                     $pdo,
                     (int) $id_prod,
@@ -161,7 +191,9 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
                     $id_facturacion,
                     $documentReference,
                     null,
-                    $f_warehouse_id
+                    $f_warehouse_id,
+                    $returnValue,
+                    $detailId
                 );
             }
         }

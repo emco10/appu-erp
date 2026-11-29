@@ -6,7 +6,7 @@ require_once __DIR__.'/qa-http-client.php';
 if (!str_ends_with(DB,'_qa')) throw new RuntimeException('Use una base _qa.');
 $http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
 function flowAssert(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
-$key='QAFLOW-'.bin2hex(random_bytes(4));$order=$product=$field=null;$guides=[];$invoices=[];$receipts=[];$testFailed=false;
+$key='QAFLOW-'.bin2hex(random_bytes(4));$order=$product=$field=null;$guides=[];$invoices=[];$receipts=[];$creditNotes=[];$testFailed=false;
 try {
     $user=(int)$pdo->query('SELECT id FROM tbl_user ORDER BY id LIMIT 1')->fetchColumn();
     [$status,$catalog]=$http->request('/modules/ventas/ordenes.php?catalog=1');$warehouse=(int)$catalog['warehouses'][0]['id'];$customer=(int)$catalog['customers'][0]['id'];
@@ -45,6 +45,36 @@ try {
     [$status,$flow]=$http->request('/modules/ventas/documentos.php?action=flow&type=invoice&id='.$invoiceOne['invoice_id']);flowAssert($status===200 && (int)$flow['line_applications'][0]['source_line_number']===1 && (float)$flow['line_applications'][0]['quantity']===6.0,'La factura perdió su relación de línea con la entrega.');
     [$status,$detail]=$http->request('/modules/logistica/guias.php?action=detail&guide_id='.$first['guide_id']);flowAssert($status===200 && (int)$detail['guide']['inventory_posted']===1 && $detail['guide']['source_number']===$created['number'],'No se abre la entrega con su origen.');
     $duplicateRequest=$lastBilling;$duplicateRequest['request_key']=$key.'-duplicate';[$status,$duplicate]=$http->request('/modules/ventas/documentos.php',$duplicateRequest);flowAssert($status===422,'Se facturó dos veces el mismo saldo.');
+    $creditSeries = $pdo->query("SELECT series FROM tbl_document_series WHERE document_type='CREDIT_NOTE' AND active_status=1 AND sunat_enabled=0 ORDER BY id LIMIT 1")->fetchColumn();
+    $returnStock = function (int $invoiceId) use ($http, $legacy, $creditSeries, $stock, $pdo, &$creditNotes): void {
+        $detail = $pdo->prepare('SELECT * FROM tbl_invoice_detail WHERE invoice_id=?');
+        $detail->execute([$invoiceId]);
+        $line = $detail->fetch();
+        $payload = array_replace($legacy, [
+            'facturacion_series' => $creditSeries,
+            'facturacion_listadofact' => 'F:'.$invoiceId,
+            'facturacion_motivo_nc' => 'DEVOLUCION_ITEM',
+            'facturacion_prods' => json_encode([[
+                $line['item_id'], $line['item_code'], $line['item_name'], $line['item_description'],
+                $line['item_unit_price'], 1, $line['item_unit_price'], '10', $line['item_discount_rate'],
+                $line['project_code'], $line['cost_center_code'], $line['lot_number'], $line['serial_number'],
+                $line['expiration_date'] ?? '',
+            ]]),
+            'response_format' => 'json',
+        ]);
+        [$status, $result] = $http->request('/modules/facturacion/insert-nota-credito.php', $payload);
+        if (!empty($result['document_id'])) $creditNotes[] = (int)$result['document_id'];
+        flowAssert($status === 200 && !empty($result['document_id']), 'Could not post return: '.json_encode($result));
+        flowAssert($stock() === ['quantity'=>1.0, 'reserved_quantity'=>0.0, 'inventory_value'=>5.0],
+            'Return into an empty warehouse did not restore source cost.');
+        [$status, , $raw] = $http->request('/modules/facturacion/cambiar-estado-doc.php', [
+            'TIPO_DOC'=>'CREDIT_NOTE', 'ID_DOC'=>$result['document_id'], 'ESTADO_DOC'=>2, 'COMENTARIO'=>'QA return reversal',
+        ]);
+        flowAssert($status === 200 && trim($raw) === '1', 'Could not cancel the return: '.$raw);
+        flowAssert($stock() === ['quantity'=>0.0, 'reserved_quantity'=>0.0, 'inventory_value'=>0.0],
+            'Return cancellation left a balance.');
+    };
+    $returnStock((int)$invoiceOne['invoice_id']);
     foreach(array_reverse($invoices) as $index=>$invoice) {
         [$status,,$raw]=$http->request('/modules/facturacion/cambiar-estado-doc.php',['TIPO_DOC'=>'INVOICE','ID_DOC'=>$invoice,'ESTADO_DOC'=>2,'COMENTARIO'=>'Reversión HTTP de prueba']);flowAssert($status===200 && trim($raw)==='1','No se anuló la factura: '.$raw);
         $expected=$index===0?0.0:4.0;flowAssert($stock()['quantity']===$expected && $stock()['reserved_quantity']===$expected,'Anular factura alteró inventario/compromiso.');
@@ -56,6 +86,7 @@ try {
     [$status,,$raw]=$http->request('/modules/facturacion/insert-factura.php',$legacy);flowAssert($status===200 && trim($raw)==='OK_INSERT','La factura directa no puede consumir su propio compromiso: '.$raw);
     $q=$pdo->prepare('SELECT id FROM tbl_invoice WHERE sales_order_id=? AND series=? ORDER BY id DESC LIMIT 1');$q->execute([$order,$legacy['facturacion_series']]);$direct=(int)$q->fetchColumn();$invoices[]=$direct;
     flowAssert($stock()===['quantity'=>0.0,'reserved_quantity'=>0.0,'inventory_value'=>0.0],'La factura directa no liberó solo su reserva antes de consumir stock.');
+    $returnStock($direct);
     [$status,$directOrder]=$http->request('/modules/ventas/ordenes.php?view_id='.$order);flowAssert($directOrder['order']['domain_status']==='CLOSED' && (float)$directOrder['details'][0]['open_quantity']===0.0,'La factura directa dejó cantidad pendiente de cumplir.');
     [$status,$directFlow]=$http->request('/modules/ventas/documentos.php?action=flow&type=invoice&id='.$direct);$directEdges=array_values(array_filter($directFlow['edges']??[],fn($edge)=>$edge['source']==='sales_order:'.$order && $edge['target']==='invoice:'.$direct));flowAssert($status===200 && (float)($directEdges[0]['quantity']??0)===10.0,'El mapa suma dos veces las etapas de una misma cantidad.');
     [$status,,$raw]=$http->request('/modules/facturacion/cambiar-estado-doc.php',['TIPO_DOC'=>'INVOICE','ID_DOC'=>$direct,'ESTADO_DOC'=>2,'COMENTARIO'=>'Reversión de factura directa QA']);flowAssert($status===200 && trim($raw)==='1','No se anuló la factura directa.');
@@ -86,6 +117,13 @@ try {
 finally {
     $pdo->beginTransaction();
     $pdo->prepare('DELETE FROM tbl_document_request WHERE request_key LIKE ?')->execute([$key.'%']);
+    foreach ($creditNotes as $id) {
+        $pdo->prepare("DELETE FROM tbl_document_status_history WHERE document_type='credit_note' AND document_id=?")->execute([$id]);
+        $pdo->prepare("DELETE FROM tbl_document_flow WHERE target_type='credit_note' AND target_id=?")->execute([$id]);
+        $pdo->prepare("DELETE FROM tbl_custom_field_value WHERE entity='credit_note' AND record_id=?")->execute([$id]);
+        $pdo->prepare('DELETE FROM tbl_credit_note_detail WHERE credit_note_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tbl_credit_note WHERE id=?')->execute([$id]);
+    }
     foreach($invoices as $id){$pdo->prepare('DELETE FROM tbl_sales_advance_application WHERE final_invoice_id=?')->execute([$id]);$pdo->prepare("DELETE FROM tbl_accounts_receivable WHERE document_type='invoice' AND document_id=?")->execute([$id]);$pdo->prepare('DELETE FROM tbl_invoice_detail WHERE invoice_id=?')->execute([$id]);$pdo->prepare('DELETE FROM tbl_invoice WHERE id=?')->execute([$id]);}
     foreach($receipts as $id){$pdo->prepare("DELETE FROM tbl_accounts_receivable WHERE document_type='receipt' AND document_id=?")->execute([$id]);$pdo->prepare('DELETE FROM tbl_receipt_detail WHERE receipt_id=?')->execute([$id]);$pdo->prepare('DELETE FROM tbl_receipt WHERE id=?')->execute([$id]);}
     if($order){$q=$pdo->prepare("SELECT id FROM tbl_remission_guide WHERE source_type='sales_order' AND source_id=?");$q->execute([$order]);$guides=$q->fetchAll(PDO::FETCH_COLUMN);}

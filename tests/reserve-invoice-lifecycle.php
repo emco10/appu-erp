@@ -28,7 +28,7 @@ try {
     $pdo->prepare('INSERT INTO tbl_product(code,brand,name,description,stock_quantity,unit_price,unit_value,active_status) VALUES(?,?,?,?,0,?,?,1)')
         ->execute([$code,'APPU','ARTICULO QA RESERVA','Temporal',20,'UND']);
     $productId = (int) $pdo->lastInsertId();
-    warehouse_apply_stock_delta($pdo,$productId,10,STOCK_MOVEMENT_ENTRY,$userId,'Ingreso QA reserva','goods_receipt',990001,'QA-RES-IN',null,$warehouseId);
+    warehouse_apply_stock_delta($pdo,$productId,10,STOCK_MOVEMENT_ENTRY,$userId,'Ingreso QA reserva','goods_receipt',990001,'QA-RES-IN',null,$warehouseId,50);
     warehouse_apply_lot_delta($pdo,$productId,$warehouseId,'LOTE-RES-'.$suffix,date('Y-m-d',strtotime('+180 days')),10);
     warehouse_apply_reservation_delta($pdo,$productId,10,$warehouseId);
 
@@ -67,10 +67,19 @@ try {
     $stock->execute([$warehouseId,$productId]); $row = $stock->fetch();
     if ((float)$row['quantity'] !== 6.0 || (float)$row['reserved_quantity'] !== 6.0) throw new RuntimeException('La primera entrega no concilio stock y reserva.');
 
+    warehouse_apply_value_adjustment($pdo, $productId, $warehouseId, 36, $userId, 'QA cost variation',
+        'qa_return_test', $invoiceId, $invoiceNumber);
     $guideTwo = $deliver(6,'QA-GR-RES-2-'.$suffix);
     if (app_sync_sales_order_delivery_status($pdo,$orderId) !== 'Completa') throw new RuntimeException('La segunda guia no completo la entrega.');
     $stock->execute([$warehouseId,$productId]); $row = $stock->fetch();
     if ((float)$row['quantity'] !== 0.0 || (float)$row['reserved_quantity'] !== 0.0) throw new RuntimeException('La entrega total no dejo inventario conciliado.');
+
+    $reserve = ['id'=>$invoiceId, 'document_subtype'=>'RESERVE'];
+    $returnedValue = warehouse_customer_return_value($pdo, $reserve, 'invoice', $productId, $warehouseId, 3, 0, 0);
+    if ($returnedValue !== 25.8) throw new RuntimeException('Return from reserve did not use the weighted value of both issues.');
+    if (warehouse_customer_return_value($pdo, $reserve, 'invoice', $productId, $warehouseId, 7, 3, $returnedValue) !== 60.2) {
+        throw new RuntimeException('Final partial return did not exhaust the remaining value.');
+    }
 
     foreach ([$guideTwo => 6, $guideOne => 4] as $guideId => $quantity) {
         app_cancel_sales_delivery($pdo,(int)$guideId,$userId,'Reversión de prueba QA');
