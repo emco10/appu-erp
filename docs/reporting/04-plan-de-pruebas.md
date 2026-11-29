@@ -81,3 +81,5 @@ R11 permite asociar opcionalmente una oferta u orden existente que contenga el a
 R11 permite anular una evaluación desde el reporte con motivo obligatorio. En QA se comprobó la validación del motivo, la conservación del autor y la exclusión de la evaluación anulada del universo del reporte. La migración de cancelaciones se aplicó únicamente en QA. Permanecen pendientes las pruebas de concurrencia y visuales, además de exportaciones adicionales.
 
 R11 pasó la revisión de navegación en Chromium a 1366 y 390 px. Una sesión real confirmó el rechazo de anulación sin CSRF y de un perfil de inventario de solo lectura. Queda pendiente una prueba con dos solicitudes concurrentes.
+
+La prueba `tests/demand-concurrency.php` ejecutó dos procesos sobre la misma solicitud. Ambos recuperaron el mismo ID, quedó una sola evaluación y el faltante fue 3 para demanda 8 y disponibilidad 5. Se incorporó al conjunto de regresión con una omisión explícita si falta la migración en QA.

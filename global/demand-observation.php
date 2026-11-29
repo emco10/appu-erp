@@ -26,7 +26,7 @@ function app_record_demand_observation(PDO $pdo, array $input, int $actor): arra
     $referenceType = $input['reference_type'] ?? '';
     $referenceId = $input['reference_id'] ?? '';
     if (!is_string($referenceType) || !in_array($referenceType, ['', 'quotation', 'sales_order'], true)) {
-        throw new InvalidArgumentException('El tipo de documento de origen no es v?lido.');
+        throw new InvalidArgumentException('El tipo de documento de origen no es válido.');
     }
     if ($referenceType === '') {
         if ($referenceId !== '') throw new InvalidArgumentException('Selecciona el tipo de documento de origen.');
@@ -34,7 +34,7 @@ function app_record_demand_observation(PDO $pdo, array $input, int $actor): arra
     } else {
         if (!app_can('sales.view')) throw new DomainException('No tienes acceso al documento de ventas.', 403);
         $referenceId = filter_var($referenceId, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
-        if ($referenceId === false) throw new InvalidArgumentException('Indica un documento de origen v?lido.');
+        if ($referenceId === false) throw new InvalidArgumentException('Indica un documento de origen válido.');
     }
 
     // Serialize retries for the same actor before testing the unique request key.
@@ -61,7 +61,7 @@ function app_record_demand_observation(PDO $pdo, array $input, int $actor): arra
             ? $pdo->prepare('SELECT 1 FROM tbl_quotation h JOIN tbl_quotation_detail l ON l.quotation_id=h.id WHERE h.id=? AND h.warehouse_id=? AND l.item_id=? AND h.status NOT IN (2,4)')
             : $pdo->prepare("SELECT 1 FROM tbl_sales_order h JOIN tbl_sales_order_detail l ON l.sales_order_id=h.id WHERE h.id=? AND h.warehouse_id=? AND l.item_id=? AND h.status NOT IN ('Anulada','Cancelada')");
         $query->execute([$referenceId,$warehouse,$product]);
-        if (!$query->fetchColumn()) throw new InvalidArgumentException('El origen no contiene el art?culo en el almac?n seleccionado o est? anulado.');
+        if (!$query->fetchColumn()) throw new InvalidArgumentException('El origen no contiene el artículo en el almacén seleccionado o está anulado.');
     }
     $check = $pdo->prepare('SELECT id FROM tbl_warehouse WHERE id=? AND active_status=1');
     $check->execute([$warehouse]);
