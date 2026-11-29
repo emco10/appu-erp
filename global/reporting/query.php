@@ -3,6 +3,7 @@
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/stock.php';
 require_once __DIR__ . '/kardex.php';
+require_once __DIR__ . '/flow.php';
 require_once __DIR__ . '/../reporting.php';
 
 const APPU_REPORT_EXPORT_LIMIT = 5000;
@@ -85,6 +86,7 @@ function app_reporting_run(PDO $pdo, string $code, array $report, array $filters
         $data = match ($code) {
             'R08' => app_reporting_stock($pdo, $filters, $export, app_can('reports.cost.view')),
             'R09' => app_reporting_kardex($pdo, $filters, $export, app_can('reports.cost.view')),
+            'R30' => app_reporting_document_flow($pdo, $filters, $export),
         };
         $pdo->commit();
     } catch (Throwable $exception) {

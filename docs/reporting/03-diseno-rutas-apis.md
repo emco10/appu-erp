@@ -53,3 +53,9 @@ R08 sigue parcial. Falta ligar el aprovisionamiento pendiente a un destino compr
 R09 reutiliza la vista de análisis y el endpoint de consulta/exportación. Añade filtros de fechas, SKU, almacén, tipo, referencia y usuario autorizado. Ordena y pagina en SQL. Muestra movimientos, costo histórico cuando hay evidencia, apertura y saldo acumulado. Incluye gráficos de composición y de saldo por fecha cuando hay una única posición conciliada. El enlace a la fuente se habilita mediante el catálogo documental y permisos efectivos. Las posiciones con diferencias de apertura conservan el movimiento y muestran saldo N/D.
 
 R09 permanece parcial por el alcance de XLSX/PDF y de la verificación a volumen de staging. No se alteraron movimientos, documentos ni esquema de producción. Se mantiene el módulo legacy de auditoría de movimientos.
+
+## Trazabilidad R30 en QA
+
+La consulta de R30 utiliza las relaciones y aplicaciones originales. Reutiliza el catálogo de documentos, el grafo y las reglas de etapas del motor. Los datos se consultan por período y se paginan en la base. La exportación conserva el nivel y los filtros. El reporte no contabiliza saldos ni modifica vínculos.
+
+El endpoint de lista legacy conserva su formato. Su universo ahora incluye solo los vínculos cuyos extremos están autorizados para la sesión. El identificador de actor requiere permiso de auditoría. Las vistas de documento y el grafo conservan sus rutas.

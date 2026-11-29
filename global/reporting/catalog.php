@@ -56,6 +56,25 @@ function app_reporting_catalog(): array
             'sorts' => ['oldest' => 'Antiguos primero', 'newest' => 'Recientes primero'],
             'table_title' => 'Movimientos de inventario',
         ],
+        'R30' => [
+            'title' => 'Trazabilidad documental',
+            'group' => 'Gestión y auditoría',
+            'permission' => 'reports.view',
+            'purpose' => 'Sigue relaciones y aplicaciones desde el documento de origen hasta el destino.',
+            'source' => 'Relaciones, aplicaciones por línea y movimientos vinculados',
+            'definition' => 'La verificación compara extremos autorizados, líneas, etapa y cantidades.',
+            'version' => '1.0',
+            'filters' => [
+                'date_from' => ['type' => 'date', 'label' => 'Desde', 'offset' => '-29 days'],
+                'date_to' => ['type' => 'date', 'label' => 'Hasta', 'offset' => 'today'],
+                'grain' => ['type' => 'select', 'label' => 'Nivel', 'empty' => 'Relaciones de cabecera',
+                    'options' => ['line' => 'Aplicaciones por línea']],
+                'q' => ['type' => 'text', 'label' => 'Número o etapa'],
+                'document_id' => ['type' => 'id', 'label' => 'ID de documento'],
+            ],
+            'sorts' => ['newest' => 'Recientes primero', 'oldest' => 'Antiguos primero'],
+            'table_title' => 'Relaciones y aplicaciones',
+        ],
     ];
 }
 

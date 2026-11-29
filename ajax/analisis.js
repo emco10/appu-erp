@@ -92,8 +92,8 @@ $(function () {
         if (column.key === 'product_code') {
           $('<a>').attr('href', root.data('base') + '/views/productos/registro-producto?record_id=' + encodeURIComponent(row.product_id))
             .text(row[column.key]).appendTo(cell);
-        } else if (column.key === 'reference' && row.reference_path) {
-          $('<a>').attr('href', root.data('base') + row.reference_path).text(row[column.key]).appendTo(cell);
+        } else if (typeof row[column.key + '_path'] === 'string' && row[column.key + '_path'].startsWith('/views/')) {
+          $('<a>').attr('href', root.data('base') + row[column.key + '_path']).text(row[column.key]).appendTo(cell);
         } else {
           cell.text(row[column.key] ?? 'N/D');
         }
@@ -113,12 +113,16 @@ $(function () {
       const maximum = Math.max(1, ...group.series.map(point => Number(point.value)));
       group.series.forEach(function (point) {
         const item = $('<div class="d-flex align-items-center flex-wrap mb-1">');
-        $('<button type="button" class="btn btn-link btn-sm pl-0">').text(point.label).appendTo(item).on('click', function () {
-          Object.entries(point.filter || {}).forEach(function ([name, value]) {
-            form.find('[name]').filter(function () { return this.name === name; }).val(String(value));
+        if (point.filter && Object.keys(point.filter).length) {
+          $('<button type="button" class="btn btn-link btn-sm pl-0">').text(point.label).appendTo(item).on('click', function () {
+            Object.entries(point.filter).forEach(function ([name, value]) {
+              form.find('[name]').filter(function () { return this.name === name; }).val(String(value));
+            });
+            form.trigger('submit');
           });
-          form.trigger('submit');
-        });
+        } else {
+          item.append($('<span class="mr-2">').text(point.label));
+        }
         item.append($('<meter class="mr-2">').attr({max: maximum, value: point.value, 'aria-label': point.label}).text(point.value));
         item.append($('<span>').text(point.value + ' ' + group.unit));
         section.append(item);

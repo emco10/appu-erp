@@ -37,6 +37,20 @@ const { chromium, expect } = require('@playwright/test');
       await expect(page.locator('#appu-report-results')).toBeVisible();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
+      await page.goto('/views/reportes/analisis?report=R30');
+      await expect(page.getByRole('heading', {name: 'Trazabilidad documental', exact: true})).toBeVisible();
+      const level = page.locator('select[name="grain"]');
+      await level.selectOption('line');
+      const lines = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.pathname.endsWith('/modules/reportes/consulta.php') && url.searchParams.get('grain') === 'line';
+      });
+      await page.getByRole('button', {name: 'Consultar', exact: true}).click();
+      const responseLines = await lines;
+      assert.equal(responseLines.status(), 200);
+      await expect(page.getByRole('columnheader', {name: 'Aplicación', exact: true})).toBeVisible();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+      assert.deepEqual(errors, []);
       await page.close();
     }
   } finally {

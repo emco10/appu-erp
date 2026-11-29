@@ -3,7 +3,7 @@ if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require __DIR__.'/../global/connection.php';
 if(!str_ends_with(DB,'_qa'))throw new RuntimeException('Use una base _qa.');
 $base=getenv('APPU_QA_URL')?:'http://127.0.0.1:8769';if(!in_array(parse_url($base,PHP_URL_HOST),['localhost','127.0.0.1','::1'],true))throw new RuntimeException('Use loopback QA.');
-$cookie='';$csrf='';$key='qa_auth_'.bin2hex(random_bytes(4));$employee=$role=$user=null;$failed=false;
+$cookie='';$csrf='';$key='qa_auth_'.bin2hex(random_bytes(4));$employee=$role=$user=null;$flowIds=[];$failed=false;
 $request=static function(string $path,?array $data=null,bool $withCsrf=true)use($base,&$cookie,&$csrf):array{
  $headers=['Cookie: '.$cookie,'X-Requested-With: XMLHttpRequest','Content-Type: application/x-www-form-urlencoded'];if($withCsrf)$headers[]='X-CSRF-Token: '.$csrf;
  $body=file_get_contents($base.$path,false,stream_context_create(['http'=>['method'=>$data===null?'GET':'POST','header'=>implode("\r\n",$headers),'content'=>$data===null?'':http_build_query($data),'ignore_errors'=>true,'follow_location'=>0,'timeout'=>15]]));
@@ -45,6 +45,22 @@ try{
  $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id)SELECT ?,id FROM tbl_permission WHERE code=?')->execute([$role,'sales.view']);
  [$status]=$request('/modules/cotizaciones/consultar-documento.php?id=0');
  authHttpAssert($status===422,'El permiso de consulta no llegó a la validación de la oferta.');
+ $edge = $pdo->prepare("INSERT INTO tbl_document_flow(source_type,source_id,target_type,target_id,relationship_type,created_by,registration_date)
+    VALUES('sales_order',2147482801,?,2147482802,?,?,'2041-03-02')");
+ foreach (['invoice','remission_guide'] as $target) {
+     $edge->execute([$target,$key,$user]);
+     $flowIds[] = (int)$pdo->lastInsertId();
+ }
+ $trace = '/modules/reportes/consulta.php?report=R30&date_from=2041-03-02&date_to=2041-03-02&q='.$key;
+ [$status,$body] = $request($trace);
+ authHttpAssert($status === 200 && $body['meta']['total_rows'] === 1 && $body['rows'][0]['target_type'] === 'invoice'
+    && !isset($body['rows'][0]['created_by']), 'R30 exposed a restricted endpoint or actor.');
+ [$status,$body] = $request('/modules/reportes/flujo-documental.php');
+ $newLinks = array_values(array_filter($body['flows'], static fn ($row) => $row['relationship_type'] === $key));
+ authHttpAssert($status === 200 && count($newLinks) === 1 && $newLinks[0]['target_type'] === 'invoice'
+    && $newLinks[0]['created_by'] === null, 'Legacy document flow exposed a restricted endpoint or actor.');
+ [$status] = $request($trace.'&format=csv');
+ authHttpAssert($status === 403, 'R30 exported without export permission.');
  [$status]=$request('/modules/cotizaciones/insert-update-cotizacion.php',[]);
  authHttpAssert($status===403,'El permiso de consulta permitió guardar una oferta.');
  [$status]=$request('/modules/cotizaciones/anular-cotizacion.php',[]);
@@ -54,5 +70,5 @@ try{
  [$status]=$request('/modules/gestion/configuracion.php');authHttpAssert($status===403,'El permiso revocado sigue activo en la sesión.');$pdo->prepare('UPDATE tbl_user SET active_status=0 WHERE id=?')->execute([$user]);[$status]=$request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL']);authHttpAssert($status===401,'La sesión del usuario desactivado mantiene acceso.');
  echo "PASS HTTP real login CSRF live permission grant/revoke and inactive session invalidation\n";
 }catch(Throwable $error){fwrite(STDERR,'FAIL session auth HTTP: '.$error->getMessage().PHP_EOL);$failed=true;}
-finally{if($user)$pdo->prepare('DELETE FROM tbl_user WHERE id=?')->execute([$user]);if($employee)$pdo->prepare('DELETE FROM tbl_employee WHERE id=?')->execute([$employee]);if($role){$pdo->prepare('DELETE FROM tbl_role_permission WHERE role_id=?')->execute([$role]);$pdo->prepare('DELETE FROM tbl_role WHERE id=?')->execute([$role]);}}
+finally{foreach($flowIds as $flowId)$pdo->prepare('DELETE FROM tbl_document_flow WHERE id=?')->execute([$flowId]);if($user)$pdo->prepare('DELETE FROM tbl_user WHERE id=?')->execute([$user]);if($employee)$pdo->prepare('DELETE FROM tbl_employee WHERE id=?')->execute([$employee]);if($role){$pdo->prepare('DELETE FROM tbl_role_permission WHERE role_id=?')->execute([$role]);$pdo->prepare('DELETE FROM tbl_role WHERE id=?')->execute([$role]);}}
 exit($failed?1:0);

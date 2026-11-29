@@ -6,6 +6,7 @@ function app_sidebar_catalog(): array
     return [
         'm_inicio' => ['Inicio', 'tachometer-alt', 'home'],
         'm_gestion' => ['Gestión', 'sliders-h', [
+            'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
             'm_gestion_general' => ['Configuración general', 'cog', 'gestion/index'],
             'm_almacenes' => ['Almacenes', 'warehouse', 'productos/almacenes'],
             'm_empleados' => ['Empleados', 'user-tie', 'empleados/registro-empleado'],
@@ -114,6 +115,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
             $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
                 'm_r08_stock_report' => $reportCode === 'R08',
                 'm_kardex_report' => $reportCode === 'R09',
+                'm_r30_trace_report' => $reportCode === 'R30',
                 'm_report_catalog' => $reportCode === '',
                 default => true,
             }];

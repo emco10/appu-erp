@@ -36,3 +36,10 @@ Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra
 - El caso de sesión real verifica que los campos de costo y usuario están ausentes para el perfil de inventario y que el filtro por usuario requiere permiso de auditoría.
 - El recorrido Chromium a 1366 y 390 px revisó acceso desde el catálogo, fechas por defecto, rango invertido, restablecimiento y ausencia de desborde horizontal. Las series pobladas se verificaron en el contrato HTTP.
 - La regresión completa `tests/run-all-qa.ps1` pasó. Los tiempos de QA local no son una estimación de capacidad de Hostinger.
+
+## Evidencia R30
+
+- `tests/reporting-flow-http.php` reconcilia cabeceras y aplicaciones por separado. Cubre entrega uno a muchos, facturación muchos a uno, reversión que libera saldo, movimiento enlazado por línea, un documento huérfano sin enlace, exceso acumulado al destino, paginación y CSV filtrado.
+- `tests/session-auth-http.php` comprueba con un perfil de ventas que un vínculo con extremo logístico se excluye en el reporte y en la lista anterior, que el actor se reserva a auditoría y que la exportación deniega al perfil de consulta.
+- Chromium a 1366 y 390 px verificó el cambio de nivel y su respuesta HTTP, las columnas que corresponden a líneas y la ausencia de desborde. El grafo contextual y los flujos transaccionales conservan sus pruebas anteriores.
+- La regresión completa terminó con código 0, incluidas 47 rutas HTTP, 15 historiales, R08/R09 y el flujo con sesión real. No se ejecutaron migraciones.
