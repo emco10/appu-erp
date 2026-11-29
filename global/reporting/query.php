@@ -9,6 +9,7 @@ require_once __DIR__ . '/counts.php';
 require_once __DIR__ . '/demand.php';
 require_once __DIR__ . '/quotations.php';
 require_once __DIR__ . '/sales-orders.php';
+require_once __DIR__ . '/sales-net.php';
 require_once __DIR__ . '/../reporting.php';
 
 const APPU_REPORT_EXPORT_LIMIT = 5000;
@@ -89,6 +90,7 @@ function app_reporting_run(PDO $pdo, string $code, array $report, array $filters
     try {
         $cutoff = new DateTimeImmutable((string) $pdo->query('SELECT NOW(6)')->fetchColumn(), new DateTimeZone('America/Lima'));
         $data = match ($code) {
+            'R01' => app_reporting_sales_net($pdo, $filters, $export),
             'R02' => app_reporting_quotations($pdo, $filters, $export),
             'R03' => app_reporting_sales_orders($pdo, $filters, $export),
             'R08' => app_reporting_stock($pdo, $filters, $export, app_can('reports.cost.view')),

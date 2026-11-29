@@ -20,6 +20,7 @@ function app_sidebar_catalog(): array
             'm_proveedores' => ['Proveedores', 'people-carry', 'proveedores/registro-proveedor'],
         ]],
         'm_ventas' => ['Ventas', 'shopping-cart', [
+            'm_r01_sales' => ['Ventas netas por período', 'chart-bar', 'reportes/analisis?report=R01'],
             'm_r02_quotations' => ['Conversión de cotizaciones', 'chart-bar', 'reportes/analisis?report=R02'],
             'm_r03_orders' => ['Seguimiento de órdenes', 'chart-bar', 'reportes/analisis?report=R03'],
             'm_cotizacion' => ['Ofertas de venta', 'file-invoice-dollar', [
@@ -125,6 +126,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
         }
         if ($permission !== null && app_can($permission)) {
             $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
+                'm_r01_sales' => $reportCode === 'R01',
                 'm_r02_quotations' => $reportCode === 'R02',
                 'm_r03_orders' => $reportCode === 'R03',
                 'm_r08_stock_report' => $reportCode === 'R08',

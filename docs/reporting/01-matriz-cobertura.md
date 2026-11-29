@@ -6,7 +6,7 @@ La ruta propuesta para cada código es `views/reportes/analisis?report=<código>
 
 | Código | Prioridad | Cobertura | Superficie actual | Fuente y grano por validar | Fórmula o regla | Acceso | Prueba de aceptación |
 |---|---|---|---|---|---|---|---|
-| R01 | P1 | Parcial | ventas-periodo, Inicio | invoice/receipt/credit_note y detalles | Neto sin IGV por moneda menos NC; importe y unidades con definiciones distintas | Ventas | Monedas, anulada, NC parcial, reserva, anticipo, detalle y KPI |
+| R01 | P1 | Parcial (versión 0.1 local) | Análisis de ventas netas, ventas-periodo, Inicio | invoice/receipt/credit_note, detalles y estado SUNAT registrado | Base ERP conciliada por moneda menos NC elegibles; sin cotejo XML ni ambiente | Ventas | Monedas, anulada, NC parcial, reserva, anticipo, detalle y KPI; ver límites de cobertura |
 | R02 | P1 | Parcial (versión 0.2 local) | Análisis de cotizaciones, mapa | quotation, document_flow y claves de destino | ID convertido único / cohorte madura sin inconsistencias detectadas; monto convertido N/D | Ventas | Una a varias órdenes, parcial, cancelada, sin origen; pendientes adicionales en plan de pruebas |
 | R03 | P1 | Parcial (versión 0.1 local) | Seguimiento de órdenes por línea | sales_order/detail, aplicaciones y movimientos | Solicitada − salida física trazable; reserva individual N/D | Ventas; disponibilidad además Inventario | Parciales, reversos, factura directa y reserva verificable; faltan captura de compromiso, cobertura histórica y volumen |
 | R04 | P1 | Bloqueado por datos | Historial de órdenes y mapa | document_status_history y relaciones; faltan solicitud y preparación | Mediana y p90 de pares válidos por etapa | Ventas | Captura, fechas invertidas, fines de semana, sin fin |

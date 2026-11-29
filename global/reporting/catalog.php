@@ -17,6 +17,26 @@ function app_reporting_movement_types(): array
 function app_reporting_catalog(): array
 {
     return [
+        'R01' => [
+            'title'=>'Ventas netas y facturación por período','group'=>'Ventas','permission'=>'sales.view',
+            'purpose'=>'Consulta bases netas conciliadas de comprobantes y notas de crédito por moneda.',
+            'source'=>'Facturas, boletas, notas de crédito, líneas y estado SUNAT registrado',
+            'definition'=>'Base ERP conciliada sin IGV de comprobantes elegibles menos notas de crédito elegibles, por moneda original.',
+            'version'=>'0.1',
+            'filters'=>[
+                'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
+                'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
+                'document_type'=>['type'=>'select','label'=>'Documento','empty'=>'Todos',
+                    'options'=>['invoice'=>'Facturas','receipt'=>'Boletas','credit_note'=>'Notas de crédito']],
+                'currency'=>['type'=>'select','label'=>'Moneda original','empty'=>'Todas',
+                    'options'=>['PEN'=>'PEN','USD'=>'USD','EUR'=>'EUR']],
+                'q'=>['type'=>'text','label'=>'Documento o cliente'],
+                'seller_id'=>['type'=>'id','label'=>'Vendedor (ID)'],
+                'customer_id'=>['type'=>'id','label'=>'Cliente (ID)'],
+            ],
+            'sorts'=>['newest'=>'Emisión reciente','oldest'=>'Emisión antigua'],
+            'table_title'=>'Comprobantes y cobertura',
+        ],
         'R02' => [
             'title' => 'Cotizaciones y conversión', 'group' => 'Ventas', 'permission' => 'sales.view',
             'purpose' => 'Consulta conversiones verificables de cotizaciones por cohorte.',

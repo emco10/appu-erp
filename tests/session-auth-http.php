@@ -30,10 +30,16 @@ try{
  authHttpAssert($status === 403, 'Report page exposed without inventory permission.');
  [$status] = $request('/modules/reportes/consulta.php?report=R03');
  authHttpAssert($status === 403, 'R03 exposed sales data without sales permission.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R01');
+ authHttpAssert($status === 403, 'R01 exposed sales data without sales permission.');
  $grant->execute([$role, 'sales.view']);
  [$status,$salesReport] = $request('/modules/reportes/consulta.php?report=R03');
  authHttpAssert($status === 200 && !in_array('available',array_column($salesReport['columns'],'key'),true),
     'R03 failed or exposed warehouse availability without inventory permission.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R01');
+ authHttpAssert($status === 200, 'R01 did not accept sales and reporting permissions.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R01&format=csv');
+ authHttpAssert($status === 403, 'R01 exported without export permission.');
  [$status] = $request('/modules/reportes/consulta.php?report=R03&format=csv');
  authHttpAssert($status === 403, 'R03 exported without export permission.');
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'sales.view']);
