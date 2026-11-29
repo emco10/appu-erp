@@ -20,6 +20,9 @@ try {
         throw new InvalidArgumentException('Selecciona un reporte disponible.');
     }
     app_require_permission($report['permission']);
+    foreach ($report['additional_permissions'] ?? [] as $permission) {
+        app_require_permission($permission);
+    }
     $format = $_GET['format'] ?? 'json';
     if (!in_array($format, ['json', 'csv'], true)) {
         throw new InvalidArgumentException('Formato de descarga inválido.');

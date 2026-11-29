@@ -28,7 +28,13 @@ try {
         flowAssert(($data['meta']['total_rows']??0)===1,'R03 no devolvió una línea: '.json_encode($data));
         return $data['rows'][0];
     };
+    $deliveryReport=function()use($http,$order):array {
+        [$status,$data]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order);
+        flowAssert($status===200 && ($data['meta']['total_rows']??0)===1,'No se consultó R21: '.json_encode($data));
+        return $data['rows'][0];
+    };
     $r03=$report();flowAssert((float)$r03['delivered']===0.0 && (float)$r03['pending']===10.0,'R03 no muestra la orden confirmada pendiente.');
+    $r21=$deliveryReport();flowAssert((float)$r21['pending']===10.0 && $r21['applications']==='Sin aplicaciones registradas','R21 no conserva saldo inicial.');
     $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=DATE_SUB(CURDATE(),INTERVAL 1 DAY) WHERE id=?')->execute([$order]);
     $r03=$report();$metrics=array_column($reportData()['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Sin salida' && $r03['delay_days']===1
@@ -47,6 +53,7 @@ try {
     $changed=$retryDelivery;$changed['items']=json_encode([['source_detail_id'=>$sourceLine,'quantity'=>2]]);[$status]=$http->request('/modules/logistica/guias.php',$changed);flowAssert($status===409,'Se reutilizó una operación con datos diferentes.');
     flowAssert($stock()===['quantity'=>4.0,'reserved_quantity'=>4.0,'inventory_value'=>20.0],'La primera entrega no descontó físico/liberó reserva.');
     $r03=$report();flowAssert((float)$r03['delivered']===6.0 && (float)$r03['pending']===4.0,'R03 no concilia la primera salida.');
+    $r21=$deliveryReport();flowAssert((float)$r21['delivered']===6.0 && (float)$r21['pending']===4.0 && str_contains($r21['applications'],'activa'),'R21 no muestra la primera salida.');
     $summary=$reportData();$metrics=array_column($summary['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Parcial' && $metrics['Órdenes parcialmente atendidas']['value']===1
         && $reportData('&fulfillment=partial')['meta']['total_rows']===1
@@ -63,6 +70,7 @@ try {
         && $r03['evidence']==='Aplicación o movimiento inconsistente' && $r03['fulfillment_state']==='Sin evidencia suficiente'
         && $reportData('&fulfillment=uncertain')['meta']['total_rows']===1
         && $reportData('&fulfillment=overdue')['meta']['total_rows']===0,'R03 inventó un saldo o atraso sin movimiento trazable.');
+    $r21=$deliveryReport();flowAssert($r21['delivered']===null && $r21['pending']===null && str_contains($r21['applications'],'activa'),'R21 trató una referencia no conciliada como salida válida.');
     $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=CURDATE() WHERE id=?')->execute([$order]);
     $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=? WHERE id=?')->execute([$movement['document_line_id'],$movement['id']]);
     $q=$pdo->prepare("SELECT id FROM tbl_document_line_application WHERE source_type='sales_order' AND source_id=? AND target_type='remission_guide' AND target_id=? AND stage='FULFILLMENT'");
@@ -80,11 +88,13 @@ try {
     [$status,$replayed]=$http->request('/modules/ventas/documentos.php',$lastBilling);flowAssert($status===201 && $replayed['invoice_id']===$invoiceOne['invoice_id'],'El reintento duplicó la factura.');
     flowAssert($stock()===['quantity'=>4.0,'reserved_quantity'=>4.0,'inventory_value'=>20.0],'Facturar volvió a descontar stock.');
     $r03=$report();flowAssert((float)$r03['delivered']===6.0 && (float)$r03['pending']===4.0,'R03 duplicó la salida al facturar la guía.');
+    $r21=$deliveryReport();flowAssert((float)$r21['delivered']===6.0 && (float)$r21['pending']===4.0 && substr_count($r21['applications'],'Guía ')===1,'R21 duplicó la salida al facturar la guía.');
     [$status,$blocked]=$http->request('/modules/logistica/guias.php',['action'=>'cancel','guide_id'=>$first['guide_id'],'cancellation_reason'=>'Prueba de dependencia']);flowAssert($status===422 && str_contains($blocked['message']??'','factura activa'),'Se anuló una entrega facturada.');
     [$status,$second]=$deliver(4);flowAssert($status===201,'No se completó la segunda entrega: '.json_encode($second));$guides[]=$second['guide_id'];
     [$status,$invoiceTwo]=$bill($second['guide_id']);flowAssert($status===201 && abs($invoiceTwo['total']-47.2)<.001,'No se facturó la entrega final.');$invoices[]=$invoiceTwo['invoice_id'];
     flowAssert($stock()===['quantity'=>0.0,'reserved_quantity'=>0.0,'inventory_value'=>0.0],'No concilia el flujo completo.');
     $r03=$report();flowAssert((float)$r03['delivered']===10.0 && (float)$r03['pending']===0.0,'R03 no concilia las dos salidas.');
+    $r21=$deliveryReport();flowAssert((float)$r21['delivered']===10.0 && (float)$r21['pending']===0.0 && substr_count($r21['applications'],'Guía ')===2,'R21 no muestra las dos entregas.');
     $metrics=array_column($reportData()['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Completa' && $metrics['Órdenes completas verificables']['value']===1
         && $reportData('&fulfillment=complete')['meta']['total_rows']===1,'R03 no identifica la orden completa.');
@@ -101,6 +111,7 @@ try {
     }
     flowAssert($stock()===['quantity'=>10.0,'reserved_quantity'=>10.0,'inventory_value'=>50.0],'La reversión no restauró físico/reserva/valor.');
     $r03=$report();flowAssert((float)$r03['delivered']===0.0 && (float)$r03['pending']===10.0,'R03 no excluyó salidas revertidas.');
+    $r21=$deliveryReport();flowAssert((float)$r21['delivered']===0.0 && (float)$r21['pending']===10.0 && substr_count($r21['applications'],'revertida')===2,'R21 no muestra las reversiones.');
     $pdo->prepare("INSERT INTO tbl_invoice(series,number,status,document_subtype,quotation_id,sales_order_id,customer_id,warehouse_id,ruc,name,address,reference,payment_days,date,delivery_date,currency,discount_rate,discount_value,total_sub,total_tax,total_net,seller_id,user_id)
         VALUES('QAR3',?,1,'RESERVE',0,?,?,?,?,?,'QA','',0,?,?,'PEN',0,0,100,18,118,?,?)")
         ->execute([$key,$order,$customer,$warehouse,'','QA',date('Y-m-d'),date('Y-m-d'),$user,$user]);

@@ -79,6 +79,26 @@ function app_reporting_catalog(): array
             'sorts'=>['newest'=>'Emisión reciente','oldest'=>'Emisión antigua'],
             'table_title'=>'Líneas de órdenes de venta',
         ],
+        'R21' => [
+            'title'=>'Entregas parciales y saldos por atender', 'group'=>'Ventas', 'permission'=>'sales.view',
+            'additional_permissions'=>['logistics.view'],
+            'purpose'=>'Consulta el saldo por línea de orden y sus aplicaciones de salida relacionadas.',
+            'source'=>'Órdenes, aplicaciones documentales, guías y movimientos de almacén',
+            'definition'=>'Saldo verificable = cantidad solicitada menos salidas físicas trazables vigentes; las aplicaciones se muestran como referencias, no como prueba de recepción.',
+            'version'=>'0.1',
+            'filters'=>[
+                'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
+                'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
+                'q'=>['type'=>'text','label'=>'Orden o cliente'],
+                'warehouse_id'=>['type'=>'warehouse','label'=>'Almacén','empty'=>'Todos'],
+                'order_id'=>['type'=>'id','label'=>'Orden (ID)'],
+                'fulfillment'=>['type'=>'select','label'=>'Cumplimiento','empty'=>'Todos', 'options'=>[
+                    'open'=>'Abiertas verificables','unstarted'=>'Sin salida verificable','partial'=>'Parciales verificables','complete'=>'Completas verificables',
+                    'overdue'=>'Vencidas: compromiso actual','uncertain'=>'Sin evidencia suficiente','cancelled'=>'Anuladas']],
+            ],
+            'sorts'=>['newest'=>'Emisión reciente','oldest'=>'Emisión antigua'],
+            'table_title'=>'Saldos y referencias de entregas',
+        ],
         'R08' => [
             'title' => 'Disponibilidad por almacén',
             'group' => 'Inventario',
@@ -194,7 +214,11 @@ function app_reporting_catalog(): array
 
 function app_reporting_can_view(array $report): bool
 {
-    return app_can('reports.view') && app_can($report['permission']);
+    if (!app_can('reports.view') || !app_can($report['permission'])) return false;
+    foreach ($report['additional_permissions'] ?? [] as $permission) {
+        if (!app_can($permission)) return false;
+    }
+    return true;
 }
 
 function app_reporting_default_date(string $offset): string

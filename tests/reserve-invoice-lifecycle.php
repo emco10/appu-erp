@@ -13,6 +13,7 @@ require_once $root . '/global/sales-order-lifecycle.php';
 require_once $root . '/global/sales-fulfillment.php';
 require_once $root . '/global/reporting/query.php';
 if (!str_ends_with(DB, '_qa')) throw new RuntimeException('Use una base _qa.');
+$_SESSION['loggedInUser']=['USERID'=>1,'ROLE_CODE'=>'admin','PERMISSIONS'=>[]];
 
 $pdo->beginTransaction();
 try {
@@ -110,6 +111,9 @@ try {
     $guideOne = $deliver(4,'QA-GR-RES-1-'.$suffix);
     $r03=$report();
     if ($r03['delivered']===null || $r03['pending']===null || (float)$r03['delivered']!==4.0 || (float)$r03['pending']!==6.0) throw new RuntimeException('R03 no reconoce la entrega parcial de reserva.');
+    $deliveryFilters=app_reporting_filters(['report'=>'R21','order_id'=>$orderId],app_reporting_catalog()['R21']);
+    $r21=app_reporting_delivery_balances($pdo,$deliveryFilters,false)['rows'][0];
+    if ((float)$r21['delivered']!==4.0 || !str_contains($r21['applications'],'QA-GR-RES-1-'.$suffix)) throw new RuntimeException('R21 no identifica la guía vinculada mediante factura de reserva.');
     $q=$pdo->prepare("SELECT id,document_line_id FROM tbl_warehouse_movement WHERE source_type='remission_guide' AND source_id=? AND type=3");
     $q->execute([$guideOne]);$movement=$q->fetch();
     $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=NULL WHERE id=?')->execute([$movement['id']]);

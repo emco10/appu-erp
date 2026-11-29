@@ -112,6 +112,12 @@ La suite HTTP completa pasó en QA. La prueba R02 cubre dos aplicaciones activas
 
 La auditoría de R03 detectó que la facturación puede pasar una orden de `Confirmada` a `Atendida`. R02 la clasificaba erróneamente como estado desconocido. Se corrigió tanto el reconocimiento de la conversión como la verificación de sus aplicaciones de línea. La prueba HTTP ahora cambia una orden con aplicaciones activas a `Atendida` y verifica que permanece convertida y conserva cantidad 5; pasó la suite HTTP completa en QA. Archivos modificados: `global/reporting/quotations.php`, `tests/reporting-quotations-http.php` y documentación de reglas. El informe R03 sigue pendiente; se documentaron sus rutas de cumplimiento y la limitación de reservas agregadas antes de implementar cálculos.
 
+### R21: primera versión parcial de saldos y referencias
+
+La prueba de flujo HTTP en base QA comprueba una orden de 10, guía parcial de 6 sin facturar, facturación posterior sin duplicación, segunda guía de 4 y reversión de ambas. Verifica también que una aplicación sin movimiento concordante no produce saldo supuesto. La prueba transaccional de factura de reserva comprueba la referencia a la guía a través de la factura. La prueba con sesión real comprueba que R21 requiere Ventas y Logística y que descargar requiere exportación; la revisión detectó y corrigió la denegación tardía de la página antes de renderizar. Chromium comprobó la página y el ancho en 1366 y 390 píxeles. Las pruebas no acreditan cobertura histórica ni rendimiento de R21 con datos productivos.
+
+Archivos: `global/reporting/delivery-balances.php`, catálogo y despachador de reportería, menú, endpoint, plantilla de página y pruebas `sales-fulfillment-http.php`, `reserve-invoice-lifecycle.php`, `session-auth-http.php` y `reporting.browser.cjs`. Se reutiliza la regla R03; no se cambió el registro transaccional. La cobertura restante figura en la matriz y reglas de negocio.
+
 ### Primera versión local R03
 
 El reporte pagina líneas de órdenes, muestra compromiso actual, salida física y saldo solo cuando las aplicaciones y movimientos concuerdan, y mantiene N/D para compromiso original y reserva individual. Disponibilidad agregada del almacén requiere `inventory.view`. Una aplicación o movimiento incoherentes, documentos sin líneas o sin aplicación y aplicaciones huérfanas se señalan como evidencia incompleta; no se atribuyen cantidades. Las guías facturadas no se suman dos veces. La fecha del comprobante no se presenta como recepción del cliente.
