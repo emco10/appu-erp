@@ -94,3 +94,9 @@ La sesión fija existencias, tolerancia, almacén y costo promedio bajo bloqueos
 Cada captura exige la versión vigente de la línea. Si hubo movimientos físicos registrados después del corte y antes de guardar, se pide un nuevo conteo de esa posición. Un movimiento posterior a una captura válida no modifica la evidencia guardada. El flujo permite revisar y cerrar con líneas pendientes explícitas, o cancelar. Se conserva la autoría y la fecha de captura, revisión y cierre. Ninguna transición aplica ajustes de inventario.
 
 La exactitud divide coincidencias entre líneas contadas. La completitud divide líneas contadas entre todas las líneas del alcance. Las diferencias físicas se agrupan por unidad y las valorizadas por moneda base del corte. El costo desconocido se excluye del total valorizado y se informa su cobertura. La muestra del reporte incluye únicamente sesiones cerradas.
+
+### Conciliación inicial para R01
+
+El cálculo actual de `app_validate_legacy_sales_input` suma bases e IGV antes de aplicar el descuento de cabecera sobre el importe bruto. Por ello, para un documento de base 100, IGV 18 y descuento de 10 %, el total es 106,20 y la base después del descuento es 90. En una prueba local se verificaron también descuento cero, un ajuste documentado de redondeo y el rechazo de totales inconsistentes.
+
+Esta comprobación aún no define un reparto fiscal válido para todos los comprobantes históricos ni para documentos con distintas afectaciones. R01 debe comparar el resultado con el XML y la política fiscal aplicada, preservar los importes fuente y señalar la cobertura antes de atribuir montos por línea.
