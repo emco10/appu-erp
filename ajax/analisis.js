@@ -209,6 +209,26 @@ $(function () {
         chart.append(section);
         return;
       }
+      if (group.kind === 'stacked') {
+        const colors = {'Sin salida':'bg-primary', 'Parcial':'bg-info', 'Completa':'bg-success',
+          'Anulada':'bg-secondary', 'Sin evidencia suficiente':'bg-warning'};
+        group.series.forEach(function (week) {
+          const total = week.segments.reduce((sum, segment) => sum + Number(segment.value), 0);
+          section.append($('<h3 class="h6 mt-3">').text(week.label + ' · ' + total + ' ' + group.unit));
+          const bar = $('<div class="progress mb-1" aria-hidden="true">').appendTo(section);
+          week.segments.forEach(function (segment) {
+            $('<div class="progress-bar">').addClass(colors[segment.label] || 'bg-secondary')
+              .css('width', (100 * Number(segment.value) / total) + '%').appendTo(bar);
+            $('<button type="button" class="btn btn-link btn-sm pl-0 mr-2">')
+              .text(segment.label + ': ' + segment.value + ' ' + group.unit).appendTo(section).on('click', function () {
+                Object.entries(segment.filter).forEach(([name, value]) => form.find('[name]').filter(function () { return this.name === name; }).val(String(value)));
+                form.trigger('submit');
+              });
+          });
+        });
+        chart.append(section);
+        return;
+      }
       const maximum = group.maximum ?? Math.max(1, ...group.series.map(point => Number(point.value)));
       group.series.forEach(function (point) {
         const item = $('<div class="d-flex align-items-center flex-wrap mb-1">');

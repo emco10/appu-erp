@@ -4,16 +4,18 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
 {
     $columns = [];
     foreach (['order'=>'Orden','issue_date'=>'Emisión','customer_name'=>'Cliente','status'=>'Estado comercial',
-        'delivery_status'=>'Estado logístico','delivery_date'=>'Compromiso actual','original_commitment'=>'Compromiso original',
+        'delivery_status'=>'Estado logístico','fulfillment_state'=>'Cumplimiento verificado',
+        'delivery_date'=>'Compromiso actual','delay_days'=>'Días de atraso actual','original_commitment'=>'Compromiso original',
         'warehouse'=>'Almacén','item_code'=>'SKU','item_name'=>'Artículo','item_quantity'=>'Solicitado',
         'reserved'=>'Reserva de la línea','delivered'=>'Salida física verificada','pending'=>'Pendiente verificable',
         'evidence'=>'Evidencia'] as $key=>$label) {
-        $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['item_quantity','reserved','delivered','pending'],true)];
+        $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['item_quantity','reserved','delivered','pending','delay_days'],true)];
     }
     $inventory = app_can('inventory.view');
     if ($inventory) $columns[]=['key'=>'available','label'=>'Disponible actual en almacén (compartido)','numeric'=>true];
     $warnings=[
         'La fecha actual de compromiso puede haber cambiado; el compromiso original no está acreditado.',
+        'El vencimiento usa el compromiso actual, órdenes confirmadas con saldo verificable y la fecha de hoy en Lima; no es OTIF histórico.',
         'La reserva individual no es identificable en el saldo agregado por artículo y almacén. La disponibilidad, si está autorizada, se comparte entre órdenes.',
         'La salida verificada usa aplicaciones activas y movimientos físicos concordantes. No prueba recepción por el cliente ni cumplimiento OTIF.',
         'Las reservas requieren una cadena completa por línea. Documentos sin aplicaciones o datos incoherentes dejan pendiente N/D. Los vínculos históricos totalmente ausentes no siempre son detectables.',
@@ -168,16 +170,38 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
                 LEFT JOIN app_summary a ON a.source_id=o.id AND a.source_line_id=l.id
                 LEFT JOIN reserve_summary rs ON rs.order_id=o.id AND rs.order_line_id=l.id
                 LEFT JOIN reserve_problems rp ON rp.order_id=o.id
-                LEFT JOIN missing ON missing.order_id=o.id) ";
+                LEFT JOIN missing ON missing.order_id=o.id),
+        order_summary AS (SELECT order_id,MAX(status) AS status,MAX(delivery_date) AS delivery_date,MAX(issue_date) AS issue_date,
+            SUM(evidence<>'Sin inconsistencias detectadas') AS exceptions,
+            SUM(observed_qty>0.000001) AS started,SUM(observed_qty+0.000001<item_quantity) AS remaining
+            FROM order_lines GROUP BY order_id),
+        order_classified AS (SELECT s.*,CASE WHEN status='Anulada' THEN 'Anulada'
+            WHEN exceptions>0 THEN 'Sin evidencia suficiente'
+            WHEN remaining=0 THEN 'Completa' WHEN started>0 THEN 'Parcial' ELSE 'Sin salida' END AS fulfillment_state
+            FROM order_summary s),
+        order_states AS (SELECT c.*,CASE WHEN status='Confirmada' AND fulfillment_state IN ('Sin salida','Parcial')
+            AND delivery_date>='1000-01-01' AND delivery_date<CURDATE() THEN 1 ELSE 0 END AS overdue FROM order_classified c)";
+    $stateScope=match ($filters['fulfillment']) {
+        'open'=>"status IN ('Pendiente','Confirmada') AND fulfillment_state IN ('Sin salida','Parcial')",
+        'unstarted'=>"fulfillment_state='Sin salida'", 'partial'=>"fulfillment_state='Parcial'", 'complete'=>"fulfillment_state='Completa'",
+        'overdue'=>'overdue=1', 'uncertain'=>"fulfillment_state='Sin evidencia suficiente'",
+        'cancelled'=>"fulfillment_state='Anulada'", default=>'1=1',
+    };
+    $cte.=" ,selected_orders AS (SELECT * FROM order_states WHERE {$stateScope}),
+        selected_lines AS (SELECT l.*,s.fulfillment_state,s.overdue FROM order_lines l JOIN selected_orders s ON s.order_id=l.order_id) ";
     $statement=$pdo->prepare($cte."SELECT COUNT(*) AS total,COUNT(DISTINCT order_id) AS orders,
-        SUM(evidence<>'Sin inconsistencias detectadas') AS exceptions FROM order_lines");
+        SUM(evidence<>'Sin inconsistencias detectadas') AS exceptions,
+        (SELECT COUNT(*) FROM selected_orders WHERE status IN ('Pendiente','Confirmada') AND fulfillment_state IN ('Sin salida','Parcial')) AS open_orders,
+        (SELECT COUNT(*) FROM selected_orders WHERE fulfillment_state='Parcial') AS partial_orders,
+        (SELECT COUNT(*) FROM selected_orders WHERE fulfillment_state='Completa') AS complete_orders,
+        (SELECT COUNT(*) FROM selected_orders WHERE overdue=1) AS overdue_orders FROM selected_lines");
     $statement->execute($params); $stats=$statement->fetch();
     $total=(int)$stats['total'];
     [$page,$size]=app_reporting_page($filters,$total,$export);
     $sort=$filters['sort']==='oldest'?'l.issue_date,l.order_id,l.line_id':'l.issue_date DESC,l.order_id DESC,l.line_id';
     $stock=$inventory?', s.quantity-s.reserved_quantity AS available':'';
     $stockJoin=$inventory?' LEFT JOIN tbl_warehouse_stock s ON s.warehouse_id=l.warehouse_id AND s.product_id=l.item_id':'';
-    $statement=$pdo->prepare($cte."SELECT l.*,w.name AS warehouse{$stock} FROM order_lines l
+    $statement=$pdo->prepare($cte."SELECT l.*,w.name AS warehouse{$stock} FROM selected_lines l
         LEFT JOIN tbl_warehouse w ON w.id=l.warehouse_id{$stockJoin}
         ORDER BY {$sort} LIMIT {$size} OFFSET ".(($page-1)*$size));
     $statement->execute($params); $rows=$statement->fetchAll();
@@ -185,12 +209,14 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
         $row['order']=$row['number'];
         $row['order_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>'sales_order','id'=>$row['order_id']]);
         $row['original_commitment']=$row['reserved']=null;
+        $row['delay_days']=(int)$row['overdue']===1
+            ? (new DateTimeImmutable($row['delivery_date']))->diff(new DateTimeImmutable('today',new DateTimeZone('America/Lima')))->days : null;
         $row['delivered']=$row['pending']=null;
         if ($row['evidence']==='Sin inconsistencias detectadas') {
             $row['delivered']=$row['observed_qty'];
             $row['pending']=max(0,(float)$row['item_quantity']-(float)$row['observed_qty']);
         }
-        unset($row['observed_qty']);
+        unset($row['observed_qty'],$row['overdue']);
     }
     unset($row);
     $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'PARTIAL_COVERAGE':'NO_DATA'];
@@ -199,11 +225,29 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
         ['label'=>'Órdenes con líneas','value'=>$total?(int)$stats['orders']:null,'unit'=>'documentos','sample_size'=>$total],
         ['label'=>'Líneas consultadas','value'=>$total?:null,'unit'=>'líneas','sample_size'=>$total],
         ['label'=>'Líneas sin saldo verificable','value'=>$total?(int)$stats['exceptions']:null,'unit'=>'líneas','sample_size'=>$total],
+        ['label'=>'Órdenes abiertas verificables','value'=>$total?(int)$stats['open_orders']:null,'unit'=>'órdenes','sample_size'=>(int)$stats['orders'],'filter'=>['fulfillment'=>'open']],
+        ['label'=>'Órdenes parcialmente atendidas','value'=>$total?(int)$stats['partial_orders']:null,'unit'=>'órdenes','sample_size'=>(int)$stats['orders'],'filter'=>['fulfillment'=>'partial']],
+        ['label'=>'Órdenes completas verificables','value'=>$total?(int)$stats['complete_orders']:null,'unit'=>'órdenes','sample_size'=>(int)$stats['orders'],'filter'=>['fulfillment'=>'complete']],
+        ['label'=>'Vencidas según compromiso actual','value'=>$total?(int)$stats['overdue_orders']:null,'unit'=>'órdenes','sample_size'=>(int)$stats['orders'],'filter'=>['fulfillment'=>'overdue']],
     ];
     if (!$export && $total) {
-        $statement=$pdo->prepare($cte.'SELECT evidence AS label,COUNT(*) AS value FROM order_lines GROUP BY evidence ORDER BY label');
+        $statement=$pdo->prepare($cte.'SELECT fulfillment_state AS label,COUNT(*) AS value FROM selected_orders GROUP BY fulfillment_state ORDER BY label');
         $statement->execute($params);
-        $result['charts'][]=['title'=>'Evidencia de las líneas','unit'=>'líneas','series'=>$statement->fetchAll()];
+        $result['charts'][]=['title'=>'Cumplimiento verificado por orden','unit'=>'órdenes','series'=>$statement->fetchAll()];
+        $statement=$pdo->prepare($cte."SELECT DATE_SUB(issue_date,INTERVAL WEEKDAY(issue_date) DAY) AS week_start,
+            fulfillment_state,COUNT(*) AS qty FROM selected_orders GROUP BY week_start,fulfillment_state ORDER BY week_start,fulfillment_state");
+        $statement->execute($params);$weeks=[];
+        $stateFilters=['Sin salida'=>'unstarted','Parcial'=>'partial','Completa'=>'complete',
+            'Sin evidencia suficiente'=>'uncertain','Anulada'=>'cancelled'];
+        foreach ($statement->fetchAll() as $point) {
+            $start=max($point['week_start'],$filters['date_from']);
+            $end=min((new DateTimeImmutable($point['week_start']))->modify('+6 days')->format('Y-m-d'),$filters['date_to']);
+            $weeks[$point['week_start']]['label']=$start.' a '.$end;
+            $weeks[$point['week_start']]['segments'][]=['label'=>$point['fulfillment_state'],'value'=>(int)$point['qty'],
+                'filter'=>['date_from'=>$start,'date_to'=>$end,'fulfillment'=>$stateFilters[$point['fulfillment_state']]]];
+        }
+        if ($weeks) $result['charts'][]=['title'=>'Cumplimiento por semana de emisión','kind'=>'stacked',
+            'unit'=>'órdenes','series'=>array_values($weeks)];
     }
     return $result;
 }

@@ -18,12 +18,24 @@ try {
     $input=['action'=>'create_direct','customer_id'=>$customer,'warehouse_id'=>$warehouse,'delivery_date'=>date('Y-m-d'),'currency'=>'PEN','reference'=>$key,'details'=>json_encode([['product_id'=>$product,'quantity'=>10,'unit_price'=>10]])];
     [$status,$created]=$http->request('/modules/ventas/ordenes.php',$input);flowAssert($status===200,'No se creó la orden: '.json_encode($created));$order=(int)$created['order_id'];
     [$status,$confirmed]=$http->request('/modules/ventas/ordenes.php',['action'=>'confirm','order_id'=>$order]);flowAssert($status===200,'No se confirmó la orden: '.json_encode($confirmed));
-    $report=function()use($http,$order):array {
-        [$status,$data]=$http->request('/modules/reportes/consulta.php?report=R03&order_id='.$order);
-        flowAssert($status===200 && ($data['meta']['total_rows']??0)===1,'No se consultó R03: '.json_encode($data));
+    $reportData=function(string $extra='')use($http,$order):array {
+        [$status,$data]=$http->request('/modules/reportes/consulta.php?report=R03&order_id='.$order.$extra);
+        flowAssert($status===200,'No se consultó R03: '.json_encode($data));
+        return $data;
+    };
+    $report=function()use($reportData):array {
+        $data=$reportData();
+        flowAssert(($data['meta']['total_rows']??0)===1,'R03 no devolvió una línea: '.json_encode($data));
         return $data['rows'][0];
     };
     $r03=$report();flowAssert((float)$r03['delivered']===0.0 && (float)$r03['pending']===10.0,'R03 no muestra la orden confirmada pendiente.');
+    $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=DATE_SUB(CURDATE(),INTERVAL 1 DAY) WHERE id=?')->execute([$order]);
+    $r03=$report();$metrics=array_column($reportData()['kpis'],null,'label');
+    flowAssert($r03['fulfillment_state']==='Sin salida' && $r03['delay_days']===1
+        && $metrics['Vencidas según compromiso actual']['value']===1
+        && $metrics['Órdenes abiertas verificables']['value']===1
+        && $reportData('&fulfillment=overdue')['meta']['total_rows']===1, 'R03 no identifica el vencimiento actual.');
+    $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=CURDATE() WHERE id=?')->execute([$order]);
     flowAssert($stock()===['quantity'=>10.0,'reserved_quantity'=>10.0,'inventory_value'=>50.0],'La orden no comprometió stock.');
     [$status,$source]=$http->request('/modules/logistica/guias.php?action=source&source_type=sales_order&source_id='.$order);flowAssert($status===200,'No se consultó el origen.');$sourceLine=(int)$source['details'][0]['source_detail_id'];
     [$status,$error]=$http->request('/modules/logistica/guias.php',['action'=>'create']);flowAssert($status===422 && count($error['errors']??[])>=8,'La entrega vacía no devuelve todos los errores.');
@@ -35,12 +47,23 @@ try {
     $changed=$retryDelivery;$changed['items']=json_encode([['source_detail_id'=>$sourceLine,'quantity'=>2]]);[$status]=$http->request('/modules/logistica/guias.php',$changed);flowAssert($status===409,'Se reutilizó una operación con datos diferentes.');
     flowAssert($stock()===['quantity'=>4.0,'reserved_quantity'=>4.0,'inventory_value'=>20.0],'La primera entrega no descontó físico/liberó reserva.');
     $r03=$report();flowAssert((float)$r03['delivered']===6.0 && (float)$r03['pending']===4.0,'R03 no concilia la primera salida.');
+    $summary=$reportData();$metrics=array_column($summary['kpis'],null,'label');
+    flowAssert($r03['fulfillment_state']==='Parcial' && $metrics['Órdenes parcialmente atendidas']['value']===1
+        && $reportData('&fulfillment=partial')['meta']['total_rows']===1
+        && $summary['charts'][1]['series'][0]['segments'][0]['value']===1
+        && $summary['charts'][1]['series'][0]['segments'][0]['filter']['fulfillment']==='partial'
+        && $summary['charts'][1]['series'][0]['segments'][0]['filter']['date_to']===date('Y-m-d'),
+        'R03 no identifica el cumplimiento parcial o su semana no respeta los filtros.');
     flowAssert($r03['reserved']===null && $r03['original_commitment']===null,'R03 atribuyó reserva o compromiso original sin evidencia.');
     $q=$pdo->prepare("SELECT id,document_line_id FROM tbl_warehouse_movement WHERE source_type='remission_guide' AND source_id=? AND type=3 LIMIT 1");
     $q->execute([$first['guide_id']]);$movement=$q->fetch();
     $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=NULL WHERE id=?')->execute([$movement['id']]);
+    $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=DATE_SUB(CURDATE(),INTERVAL 1 DAY) WHERE id=?')->execute([$order]);
     $r03=$report();flowAssert($r03['delivered']===null && $r03['pending']===null
-        && $r03['evidence']==='Aplicación o movimiento inconsistente','R03 inventó un saldo sin movimiento trazable.');
+        && $r03['evidence']==='Aplicación o movimiento inconsistente' && $r03['fulfillment_state']==='Sin evidencia suficiente'
+        && $reportData('&fulfillment=uncertain')['meta']['total_rows']===1
+        && $reportData('&fulfillment=overdue')['meta']['total_rows']===0,'R03 inventó un saldo o atraso sin movimiento trazable.');
+    $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=CURDATE() WHERE id=?')->execute([$order]);
     $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=? WHERE id=?')->execute([$movement['document_line_id'],$movement['id']]);
     $q=$pdo->prepare("SELECT id FROM tbl_document_line_application WHERE source_type='sales_order' AND source_id=? AND target_type='remission_guide' AND target_id=? AND stage='FULFILLMENT'");
     $q->execute([$order,$first['guide_id']]);$applicationId=(int)$q->fetchColumn();
@@ -62,6 +85,9 @@ try {
     [$status,$invoiceTwo]=$bill($second['guide_id']);flowAssert($status===201 && abs($invoiceTwo['total']-47.2)<.001,'No se facturó la entrega final.');$invoices[]=$invoiceTwo['invoice_id'];
     flowAssert($stock()===['quantity'=>0.0,'reserved_quantity'=>0.0,'inventory_value'=>0.0],'No concilia el flujo completo.');
     $r03=$report();flowAssert((float)$r03['delivered']===10.0 && (float)$r03['pending']===0.0,'R03 no concilia las dos salidas.');
+    $metrics=array_column($reportData()['kpis'],null,'label');
+    flowAssert($r03['fulfillment_state']==='Completa' && $metrics['Órdenes completas verificables']['value']===1
+        && $reportData('&fulfillment=complete')['meta']['total_rows']===1,'R03 no identifica la orden completa.');
     [$status,$snapshot]=$http->request('/modules/ventas/ordenes.php?view_id='.$order);flowAssert($snapshot['order']['domain_status']==='CLOSED' && $snapshot['order']['status']==='Atendida','La orden no cerró cumplimiento/facturación.');
     [$status,$flow]=$http->request('/modules/ventas/documentos.php?action=flow&type=sales_order&id='.$order);flowAssert($status===200 && count($flow['nodes']??[])===5 && count($flow['line_applications']??[])===2,'El mapa no conecta orden, entregas y facturas.');
     [$status,$flow]=$http->request('/modules/ventas/documentos.php?action=flow&type=invoice&id='.$invoiceOne['invoice_id']);flowAssert($status===200 && (int)$flow['line_applications'][0]['source_line_number']===1 && (float)$flow['line_applications'][0]['quantity']===6.0,'La factura perdió su relación de línea con la entrega.');
@@ -110,6 +136,8 @@ try {
     $q=$pdo->prepare("SELECT COUNT(*) FROM tbl_remission_guide WHERE source_type='sales_order' AND source_id=?");$q->execute([$order]);flowAssert((int)$q->fetchColumn()===2,'El fallo dejó una cabecera huérfana.');
     $pdo->prepare('DELETE FROM tbl_custom_field_definition WHERE id=?')->execute([$field]);$field=null;
     [$status,$cancelled]=$http->request('/modules/ventas/ordenes.php',['action'=>'cancel','order_id'=>$order,'cancel_reason'=>'Fin del proceso QA']);flowAssert($status===200,'No se liberó la orden al finalizar.');
+    $r03=$report();flowAssert($r03['fulfillment_state']==='Anulada' && $r03['pending']===null
+        && $reportData('&fulfillment=cancelled')['meta']['total_rows']===1,'R03 no separó la orden anulada.');
     flowAssert($stock()===['quantity'=>10.0,'reserved_quantity'=>0.0,'inventory_value'=>50.0],'Cancelar la orden no liberó el compromiso.');
     $q=$pdo->prepare('SELECT SUM(quantity) FROM tbl_warehouse_movement WHERE product_id=?');$q->execute([$product]);flowAssert((float)$q->fetchColumn()===10.0,'El ledger no concilia.');
     echo "PASS HTTP order reserve partial delivery open balance overdelivery rejection delivery billing stock independence cancellation and late-failure rollback\n";

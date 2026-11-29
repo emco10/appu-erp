@@ -52,6 +52,9 @@ function app_reporting_catalog(): array
                 'q'=>['type'=>'text','label'=>'Orden o cliente'],
                 'warehouse_id'=>['type'=>'warehouse','label'=>'Almacén','empty'=>'Todos'],
                 'order_id'=>['type'=>'id','label'=>'Orden (ID)'],
+                'fulfillment'=>['type'=>'select','label'=>'Cumplimiento','empty'=>'Todos', 'options'=>[
+                    'open'=>'Abiertas verificables','unstarted'=>'Sin salida verificable','partial'=>'Parciales verificables','complete'=>'Completas verificables',
+                    'overdue'=>'Vencidas: compromiso actual','uncertain'=>'Sin evidencia suficiente','cancelled'=>'Anuladas']],
             ],
             'sorts'=>['newest'=>'Emisión reciente','oldest'=>'Emisión antigua'],
             'table_title'=>'Líneas de órdenes de venta',

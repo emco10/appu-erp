@@ -77,7 +77,11 @@ try {
     $splitApplication=(int)$pdo->lastInsertId();
     $splitFilters=app_reporting_filters(['report'=>'R03','order_id'=>$orderId],app_reporting_catalog()['R03']);
     $splitReport=app_reporting_sales_orders($pdo,$splitFilters,false);
-    if (count($splitReport['rows'])!==2 || array_filter($splitReport['rows'],static fn($row)=>$row['pending']!==null))
+    $splitKpis=array_column($splitReport['kpis'],null,'label');
+    if (count($splitReport['rows'])!==2 || $splitKpis['Órdenes con líneas']['value']!==1
+        || $splitKpis['Líneas consultadas']['value']!==2
+        || $splitReport['charts'][1]['series'][0]['segments'][0]['value']!==1
+        || array_filter($splitReport['rows'],static fn($row)=>$row['pending']!==null))
         throw new RuntimeException('R03 atribuyó una línea de factura repartida sin regla verificable.');
     $pdo->prepare('DELETE FROM tbl_document_line_application WHERE id=?')->execute([$splitApplication]);
     $pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE id=?')->execute([$secondOrderLine]);
