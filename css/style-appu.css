@@ -750,3 +750,31 @@ table.dataTable tr:hover {
         font-size: .72rem;
     }
 }
+
+/* Keep the shell available while the page and its first requests initialize. */
+#appu-startup-panel {
+    display: none;
+}
+body[data-appu-startup="loading"] #appu-startup-panel,
+body[data-appu-startup="failed"] #appu-startup-panel {
+    display: block;
+    position: absolute;
+    inset: 4.5rem 0 auto;
+    min-height: 0 !important;
+    padding: 1.25rem;
+}
+body:is([data-appu-startup="loading"], [data-appu-startup="failed"]) .content-wrapper:not(#appu-startup-panel) {
+    visibility: hidden;
+}
+.appu-startup-message {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+    padding: 1rem;
+    background: #fff;
+    border: 1px solid var(--appu-workspace-border, #dfe4e5);
+    border-radius: .375rem;
+}
+.appu-startup-message p { margin: 0; }

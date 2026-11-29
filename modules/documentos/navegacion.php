@@ -83,7 +83,9 @@ try {
         'total' => (int) $row['total'],
         'first' => isset($row['first_id']) ? (string) $row['first_id'] : null,
         'prev' => $id && isset($row['previous_id']) ? (string) $row['previous_id'] : null,
-        'next' => $id && isset($row['next_id']) ? (string) $row['next_id'] : null,
+        'next' => $id
+            ? (isset($row['next_id']) ? (string) $row['next_id'] : null)
+            : (isset($row['first_id']) ? (string) $row['first_id'] : null),
         'last' => isset($row['last_id']) ? (string) $row['last_id'] : null,
     ]);
 } catch (Throwable $exception) {
