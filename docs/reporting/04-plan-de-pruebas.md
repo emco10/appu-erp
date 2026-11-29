@@ -69,3 +69,5 @@ Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra
 ## Avance de R11
 
 La migración de observaciones se aplicó dos veces en la base local QA. Una transacción de prueba verificó demanda de 8, disponibilidad de 5 y faltante de 3, recuperación por la misma clave y rechazo de demanda cero. Se revirtió el dato sintético. Faltan la captura desde la interfaz, la vinculación documental, el reporte, los permisos y las pruebas de concurrencia y de extremo a extremo.
+
+R11 incorpora una consulta analítica inicial. En QA se probaron dos evaluaciones filtradas, una con faltante de tres unidades, y el resultado fue una tasa de 50 %. La tabla y el CSV comparten universo. Quedan pendientes la interfaz de captura, referencias documentales, estados de cancelación, gráficos, controles de acceso más finos y pruebas HTTP y de concurrencia.

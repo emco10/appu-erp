@@ -75,6 +75,23 @@ function app_reporting_catalog(): array
             'sorts' => ['newest'=>'Corte reciente','largest'=>'Mayor diferencia absoluta'],
             'table_title' => 'Detalle de conteos cerrados',
         ],
+        'R11' => [
+            'title'=>'Demanda no atendida',
+            'group'=>'Inventario',
+            'permission'=>'inventory.view',
+            'purpose'=>'Consulta demanda evaluada y faltantes observados.',
+            'source'=>'Observaciones de demanda registradas',
+            'definition'=>'Faltante = máximo entre cero y cantidad solicitada menos disponibilidad observada.',
+            'version'=>'1.0',
+            'filters'=>[
+                'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-29 days'],
+                'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
+                'warehouse_id'=>['type'=>'warehouse','label'=>'Almacén','empty'=>'Todos'],
+                'q'=>['type'=>'text','label'=>'SKU, nombre o marca'],
+            ],
+            'sorts'=>['newest'=>'Recientes primero','oldest'=>'Antiguos primero'],
+            'table_title'=>'Demanda evaluada',
+        ],
         'R30' => [
             'title' => 'Trazabilidad documental',
             'group' => 'Gestión y auditoría',
