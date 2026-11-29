@@ -77,16 +77,16 @@ $(function () {
       context.moveTo(x(0), y(values[0]));
       values.slice(1).forEach((value, offset) => {
         const index = offset + 1;
-        if (chart.observations && dates[index] - dates[index - 1] > 86400000) {
+        if (series[index].break_before || (chart.observations && dates[index] - dates[index - 1] > 86400000)) {
           context.moveTo(x(index), y(value));
         } else {
-          if (!chart.observations) context.lineTo(x(index), y(values[index - 1]));
+          if (!chart.observations && !chart.continuous) context.lineTo(x(index), y(values[index - 1]));
           context.lineTo(x(index), y(value));
         }
       });
       context.stroke();
       context.fillStyle = '#164e76';
-      if (chart.observations || values.length === 1) {
+      if (chart.observations || chart.continuous || values.length === 1) {
         values.forEach((value, index) => context.fillRect(x(index) - 2, y(value) - 2, 4, 4));
       }
       context.fillText(series[0].label, 45, 140);
@@ -96,7 +96,9 @@ $(function () {
     }
     const details = $('<details>').append($('<summary>').text('Valores por fecha (' + chart.unit + ')')).appendTo(section);
     const list = $('<ul class="mb-1">').appendTo(details);
-    series.forEach(point => list.append($('<li>').text(point.label + ' · ' + point.value + ' ' + chart.unit + (point.evaluated_rows ? ' / ' + point.evaluated_rows + ' evaluados' : ''))));
+    series.forEach(point => list.append($('<li>').text(point.label + ' · ' + point.value + ' ' + chart.unit
+      + (point.evaluated_rows ? (point.numerator == null ? ' / ' + point.evaluated_rows + ' evaluados'
+        : ' (' + point.numerator + ' de ' + point.evaluated_rows + ' elegibles)') : ''))));
   }
 
   function render(data) {
@@ -119,7 +121,12 @@ $(function () {
     const cards = root.find('#appu-report-kpis').empty();
     data.kpis.forEach(function (kpi) {
       const card = $('<div class="col-sm-6 col-xl-3 mb-2"><div class="card h-100 mb-0"><div class="card-body py-2"></div></div></div>');
-      const label = kpi.position && !filters.position
+      const label = kpi.filter
+        ? $('<button type="button" class="btn btn-link btn-sm p-0 d-block text-left">').text(kpi.label).on('click', function () {
+          Object.entries(kpi.filter).forEach(([name, value]) => form.find('[name]').filter(function () { return this.name === name; }).val(String(value)));
+          form.trigger('submit');
+        })
+        : kpi.position && !filters.position
         ? $('<button type="button" class="btn btn-link btn-sm p-0 d-block text-left">').text(kpi.label).on('click', function () {
           root.find('#appu-report-position-filter').val(kpi.position);
           form.trigger('submit');
@@ -216,7 +223,9 @@ $(function () {
           item.append($('<span class="mr-2">').text(point.label));
         }
         item.append($('<meter class="mr-2">').attr({max: maximum, value: point.value, 'aria-label': point.label}).text(point.value));
-        item.append($('<span>').text(point.value + ' ' + group.unit));
+        item.append($('<span>').text(point.value + ' ' + group.unit
+          + (point.evaluated_rows ? (point.numerator == null ? ' / ' + point.evaluated_rows + ' evaluados'
+            : ' (' + point.numerator + ' de ' + point.evaluated_rows + ' elegibles)') : '')));
         section.append(item);
       });
       chart.append(section);

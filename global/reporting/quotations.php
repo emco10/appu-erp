@@ -49,6 +49,16 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
     }
     $targetSql = implode(' UNION ', $targets);
     $exceptionSql = implode(' UNION ', $exceptions);
+    $stateConditions = [
+        'eligible' => "classification IN ('Convertida','Sin conversión vigente en ventana')",
+        'converted' => "classification='Convertida'",
+        'not_converted' => "classification='Sin conversión vigente en ventana'",
+        'inconsistent' => "classification='Evidencia inconsistente'",
+        'immature' => "classification='Cohorte inmadura'",
+        'cancelled' => "classification='Anulada o cancelada'",
+        'unknown' => "classification='Estado desconocido'",
+    ];
+    $stateScope = $stateConditions[$filters['cohort_state']] ?? '1=1';
     // A day window includes the issue date and the following N calendar dates in Lima.
     $cte = "WITH cohort AS (SELECT q.id,q.number,q.date,q.name,q.ruc,q.seller_id,q.status,q.currency,q.total_net
                 FROM tbl_quotation q WHERE {$where}),
@@ -67,13 +77,14 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
                  WHEN i.evidence_issue IS NOT NULL THEN 'Evidencia inconsistente'
                  WHEN p.first_conversion IS NOT NULL THEN 'Convertida'
                  ELSE 'Sin conversión vigente en ventana' END AS classification
-            FROM cohort q JOIN per_quote p ON p.id=q.id LEFT JOIN issues i ON i.quote_id=q.id) ";
+            FROM cohort q JOIN per_quote p ON p.id=q.id LEFT JOIN issues i ON i.quote_id=q.id),
+        filtered AS (SELECT * FROM results WHERE {$stateScope}) ";
     $statement = $pdo->prepare($cte . "SELECT COUNT(*) AS total,
         SUM(classification IN ('Convertida','Sin conversión vigente en ventana')) AS eligible,
         SUM(classification='Convertida') AS converted,
         SUM(classification='Evidencia inconsistente') AS inconsistent,
         AVG(CASE WHEN classification='Convertida' THEN TIMESTAMPDIFF(SECOND,date,first_conversion)/86400 END) AS mean_days
-        FROM results");
+        FROM filtered");
     $statement->execute($params);
     $stats = $statement->fetch();
     $total = (int)$stats['total'];
@@ -81,7 +92,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
     $converted = (int)$stats['converted'];
     [$page,$size] = app_reporting_page($filters,$total,$export);
     $order = $filters['sort'] === 'oldest' ? 'date,id' : 'date DESC,id DESC';
-    $statement = $pdo->prepare($cte . "SELECT * FROM results ORDER BY {$order} LIMIT {$size} OFFSET " . (($page-1)*$size));
+    $statement = $pdo->prepare($cte . "SELECT * FROM filtered ORDER BY {$order} LIMIT {$size} OFFSET " . (($page-1)*$size));
     $statement->execute($params);
     $rows = $statement->fetchAll();
     foreach ($rows as &$row) {
@@ -100,9 +111,40 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
     }
     $charts = [];
     if (!$export && $total) {
-        $chart = $pdo->prepare($cte . "SELECT classification AS label,COUNT(*) AS value FROM results GROUP BY classification ORDER BY label");
+        $charts[] = ['title'=>'Embudo de cotizaciones observadas','unit'=>'documentos','series'=>[
+            ['label'=>'Emitidas en el período','value'=>$total],
+            ['label'=>'Elegibles para la tasa','value'=>$eligible,'filter'=>['cohort_state'=>'eligible']],
+            ['label'=>'Convertidas en ventana','value'=>$converted,'filter'=>['cohort_state'=>'converted']],
+        ]];
+        $chart = $pdo->prepare($cte . "SELECT DATE_FORMAT(date,'%Y-%m-01') AS label,
+            COUNT(*) AS evaluated_rows,SUM(classification='Convertida') AS numerator,
+            ROUND(100*SUM(classification='Convertida')/COUNT(*),2) AS value FROM filtered
+            WHERE classification IN ('Convertida','Sin conversión vigente en ventana')
+            GROUP BY DATE_FORMAT(date,'%Y-%m-01') ORDER BY label");
         $chart->execute($params);
-        $charts[] = ['title'=>'Estado de las cotizaciones de la cohorte','unit'=>'cotizaciones','series'=>$chart->fetchAll()];
+        $series = $chart->fetchAll();
+        $previousMonth = null;
+        foreach ($series as &$point) {
+            $point['break_before'] = $previousMonth !== null && (new DateTimeImmutable($previousMonth))->modify('+1 month')->format('Y-m-d') !== $point['label'];
+            $previousMonth = $point['label'];
+        }
+        unset($point);
+        if ($series) $charts[] = ['title'=>'Tasa observada por mes de emisión','kind'=>'line','continuous'=>true,
+            'unit'=>'%','series'=>$series];
+        $chart = $pdo->prepare($cte . "SELECT seller_id,COUNT(*) AS evaluated_rows,
+            SUM(classification='Convertida') AS numerator,
+            ROUND(100*SUM(classification='Convertida')/COUNT(*),2) AS value FROM filtered
+            WHERE classification IN ('Convertida','Sin conversión vigente en ventana')
+            GROUP BY seller_id ORDER BY evaluated_rows DESC,seller_id LIMIT 12");
+        $chart->execute($params);
+        $series = $chart->fetchAll();
+        foreach ($series as &$point) {
+            $point['label'] = (int)$point['seller_id'] > 0 ? 'Vendedor #' . $point['seller_id'] : 'Sin vendedor asignado';
+            if ((int)$point['seller_id'] > 0) $point['filter'] = ['seller_id'=>(int)$point['seller_id']];
+        }
+        unset($point);
+        if ($series) $charts[] = ['title'=>'Tasa por vendedor (hasta 12, ordenados por muestra)',
+            'unit'=>'%','maximum'=>100,'series'=>$series];
     }
     return [
         'meta'=>['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,
@@ -110,14 +152,16 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
         'columns'=>$columns,'rows'=>$rows,'charts'=>$charts,
         'kpis'=>[
             ['label'=>'Cotizaciones emitidas','value'=>$total ?: null,'unit'=>'documentos','sample_size'=>$total],
-            ['label'=>'Cohorte madura vigente','value'=>$total ? $eligible : null,'unit'=>'documentos','sample_size'=>$total],
-            ['label'=>'Conversiones vigentes en ventana','value'=>$eligible ? $converted : null,'unit'=>'documentos','sample_size'=>$eligible],
+            ['label'=>'Cohorte madura vigente','value'=>$total ? $eligible : null,'unit'=>'documentos','sample_size'=>$total,
+                'filter'=>['cohort_state'=>'eligible']],
+            ['label'=>'Conversiones vigentes en ventana','value'=>$eligible ? $converted : null,'unit'=>'documentos','sample_size'=>$eligible,
+                'filter'=>['cohort_state'=>'converted']],
             ['label'=>'Tasa observada','value'=>$eligible ? round(100*$converted/$eligible,2) : null,'unit'=>'%',
                 'numerator'=>$converted,'denominator'=>$eligible,'sample_size'=>$eligible],
             ['label'=>'Tiempo medio observado','value'=>$converted ? round((float)$stats['mean_days'],2) : null,
                 'unit'=>'días corridos','sample_size'=>$converted],
             ['label'=>'Cohortes maduras con evidencia inconsistente','value'=>$total ? (int)$stats['inconsistent'] : null,
-                'unit'=>'documentos','sample_size'=>$total],
+                'unit'=>'documentos','sample_size'=>$total,'filter'=>['cohort_state'=>'inconsistent']],
         ],
         'warnings'=>[
             "Ventana: día de emisión y {$days} días calendario adicionales; se considera madura desde el día siguiente, en hora de Lima.",

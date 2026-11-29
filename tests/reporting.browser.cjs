@@ -28,6 +28,7 @@ const { chromium, expect } = require('@playwright/test');
       await page.getByLabel('Ventana desde la emisión').selectOption('7');
       await page.getByRole('button', {name: 'Consultar', exact: true}).click();
       await expect(page.locator('#appu-report-results')).toBeVisible();
+      await expect(page.getByLabel('Clasificación')).toBeVisible();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
       await page.goto('/views/reportes/analisis?report=R09');

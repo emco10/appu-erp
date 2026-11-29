@@ -73,6 +73,27 @@ try {
         && str_contains($byNumber[$key.'-7']['evidence_issue'],'Origen contradictorio')
         && str_contains($byNumber[$key.'-8']['evidence_issue'],'anterior')
         && str_contains($byNumber[$key.'-11']['evidence_issue'],'Estado de destino desconocido'), 'No se explicaron las excepciones.');
+    quotation_report_assert(count($result['charts'])===3
+        && $result['charts'][0]['series'][0]['value']===12
+        && $result['charts'][0]['series'][1]['value']===6
+        && $result['charts'][0]['series'][2]['value']===3
+        && $result['charts'][1]['series'][0]['label']===substr($old,0,7).'-01'
+        && (int)$result['charts'][1]['series'][0]['evaluated_rows']===6
+        && (int)$result['charts'][1]['series'][0]['numerator']===3
+        && (float)$result['charts'][1]['series'][0]['value']===50.0
+        && (int)$result['charts'][2]['series'][0]['evaluated_rows']===6
+        && (int)$result['charts'][2]['series'][0]['numerator']===3, 'Los gráficos no concilian con la cohorte.');
+    [$status,$convertedOnly]=$http->request($url.'&cohort_state=converted');
+    quotation_report_assert($status===200 && $convertedOnly['meta']['total_rows']===3
+        && count($convertedOnly['rows'])===3 && $convertedOnly['kpis'][2]['value']===3,
+        'El filtro de conversión no reproduce el detalle.');
+    [$status,$exceptionsOnly]=$http->request($url.'&cohort_state=inconsistent');
+    quotation_report_assert($status===200 && $exceptionsOnly['meta']['total_rows']===4
+        && $exceptionsOnly['kpis'][5]['value']===4 && $exceptionsOnly['kpis'][3]['value']===null,
+        'El filtro de incidencias no reproduce el detalle o inventa una tasa.');
+    [$status,$sellerOnly]=$http->request($url.'&seller_id='.$user);
+    quotation_report_assert($status===200 && $sellerOnly['meta']['total_rows']===12,
+        'El filtro de vendedor no respeta el universo.');
     [$status,$shortWindow]=$http->request($url.'&maturity=7');
     quotation_report_assert($status===200 && $shortWindow['kpis'][1]['value']===6
         && $shortWindow['kpis'][2]['value']===0 && $shortWindow['kpis'][3]['value']==0, 'Ventana de siete días incorrecta.');

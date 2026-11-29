@@ -30,6 +30,10 @@ function app_reporting_catalog(): array
                     'options'=>['7'=>'7 días','60'=>'60 días','90'=>'90 días']],
                 'q' => ['type'=>'text','label'=>'Cotización o cliente'],
                 'seller_id' => ['type'=>'id','label'=>'Vendedor (ID)'],
+                'cohort_state' => ['type'=>'select','label'=>'Clasificación','empty'=>'Todas', 'options'=>[
+                    'eligible'=>'Elegibles para la tasa','converted'=>'Convertidas en ventana',
+                    'not_converted'=>'Sin conversión vigente en ventana','inconsistent'=>'Evidencia inconsistente',
+                    'immature'=>'Cohorte inmadura','cancelled'=>'Anulada o cancelada','unknown'=>'Estado desconocido']],
             ],
             'sorts' => ['newest'=>'Emisión reciente','oldest'=>'Emisión antigua'],
             'table_title' => 'Cotizaciones por cohorte',
