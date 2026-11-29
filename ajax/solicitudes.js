@@ -162,7 +162,7 @@ $(function () {
     var unavailable = saving || loadingRequest || !requestRows.length;
     $('.appu-doc-first').prop('disabled', unavailable || index === 0);
     $('.appu-doc-prev').prop('disabled', unavailable || index <= 0);
-    $('.appu-doc-next').prop('disabled', unavailable || index < 0 || index === requestRows.length - 1);
+    $('.appu-doc-next').prop('disabled', unavailable || index === requestRows.length - 1);
     $('.appu-doc-last').prop('disabled', unavailable || index === requestRows.length - 1);
     if (requestPosition) requestPosition.textContent = (index + 1) + ' de ' + requestRows.length;
   }

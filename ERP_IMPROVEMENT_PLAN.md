@@ -162,3 +162,10 @@ Transferencias ofrece consulta con los artículos, almacenes, lotes y valores gu
 El historial de Finanzas permite abrir cada cobro o pago. Las cuatro flechas consultan únicamente su tipo y muestran los documentos a los que se aplicó el importe. El detalle usa una lectura consistente y evita el paso de regularización de saldos de la pantalla de cartera. La prueba HTTP verifica cantidades, valorización, aplicaciones y ausencia de cambios al consultar.
 
 Solicitudes conserva la marca de edición hasta obtener la respuesta de consulta y muestra la posición real dentro del registro. Durante una consulta fallida se conserva el borrador.
+
+
+### Carga inicial y navegación desde una ficha nueva
+
+La plantilla autenticada de APPU mantiene disponible la navegación y presenta un estado de carga mientras se prepara la vista y terminan sus primeras consultas. Los scripts de cada ficha se incluyen dentro del documento HTML. Los fallos de inicio presentan Recargar. Gestión conserva el aviso y reintento propios de sus catálogos.
+
+Siguiente abre el primer documento cuando la posición es cero. Al llegar al último registro se deshabilita. La prueba HTTP verifica el destino desde una entrada de inventario nueva. Chromium verifica la recarga, el catálogo lento, el fallo de script y la recuperación en escritorio y móvil.

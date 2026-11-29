@@ -72,8 +72,20 @@ if (isset($_GET['url'])) {
     $page_script = $page_name;
     include $viewPath;
 
+    ?>
+    <div id="appu-startup-panel" class="content-wrapper">
+        <div class="appu-startup-message">
+            <p id="appu-startup-status" role="status">Cargando pantalla…</p>
+            <button id="appu-startup-retry" type="button" class="btn btn-sm btn-light" hidden>Recargar</button>
+            <noscript><p>Activa JavaScript para abrir esta pantalla.</p></noscript>
+        </div>
+    </div>
+    <?php
     // Web Footer
     include $web_root_dir."/views/template/footer.php";
+
+    echo '<script src="' . e($functions->direct_sistema()) . '/js/workspace-startup.js?v='
+        . rawurlencode(substr(hash_file('sha256', $web_root_dir . '/js/workspace-startup.js'), 0, 12)) . '"></script>';
 
     // AJAX Directory Path
     $script_name = isset($page_script) && preg_match('/^[a-z0-9-]+$/i', (string) $page_script) ? (string) $page_script : $page_name;
@@ -84,9 +96,10 @@ if (isset($_GET['url'])) {
     if (file_exists($ajax_dir_rel_path)) {
         $assetVersion = SCRIPT_VER . '-' . substr(hash_file('sha256', $ajax_dir_rel_path), 0, 12);
         $ajax_dir_path = $functions->direct_sistema() . '/ajax/' . $script_name . '.js?v=' . rawurlencode($assetVersion);
-        echo '<script src="' . htmlspecialchars($ajax_dir_path, ENT_QUOTES, 'UTF-8') . '"></script>';
+        echo '<script data-appu-page-script src="' . htmlspecialchars($ajax_dir_path, ENT_QUOTES, 'UTF-8') . '"></script>';
     }
 
+    echo '</body></html>';
 } else {
     // Show login page
     include $web_root_dir . "/views/login.php";
