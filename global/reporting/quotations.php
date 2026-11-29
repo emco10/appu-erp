@@ -16,11 +16,12 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
     }
     // A direct foreign key is evidence too; UNION removes duplicate evidence per document.
     $targets = [];
+    $exceptions = [];
     foreach ([
-        'sales_order'=>['tbl_sales_order', "t.status IN ('Pendiente','Confirmada')", 'CONVERSION'],
-        'invoice'=>['tbl_invoice', 't.status IN (1,3)', 'DIRECT_CONVERSION'],
-        'receipt'=>['tbl_receipt', 't.status IN (1,3)', 'DIRECT_CONVERSION'],
-    ] as $type => [$table,$active,$relation]) {
+        'sales_order'=>['tbl_sales_order', "t.status IN ('Pendiente','Confirmada')", "t.status IN ('Pendiente','Confirmada','Anulada')", 'CONVERSION'],
+        'invoice'=>['tbl_invoice', 't.status IN (1,3)', 't.status IN (1,2,3,4)', 'DIRECT_CONVERSION'],
+        'receipt'=>['tbl_receipt', 't.status IN (1,3)', 't.status IN (1,2,3,4)', 'DIRECT_CONVERSION'],
+    ] as $type => [$table,$active,$known,$relation]) {
         $targets[] = "SELECT q.id AS quote_id,'{$type}' AS target_type,t.id AS target_id,t.registration_date AS observed_at
             FROM cohort q JOIN {$table} t ON t.quotation_id=q.id WHERE {$active}";
         $targets[] = "SELECT q.id,'{$type}',t.id,f.registration_date
@@ -28,26 +29,49 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
             AND f.target_type='{$type}' AND f.relationship_type='{$relation}'
             JOIN {$table} t ON t.id=f.target_id AND (t.quotation_id IS NULL OR t.quotation_id=0 OR t.quotation_id=q.id)
             WHERE {$active}";
+        $exceptions[] = "SELECT q.id AS quote_id, CASE
+                WHEN t.status IS NULL OR NOT ({$known}) THEN 'Estado de destino desconocido'
+                ELSE 'Registro de destino anterior a la emisión o sin fecha' END AS issue
+            FROM cohort q JOIN {$table} t ON t.quotation_id=q.id
+            WHERE t.status IS NULL OR NOT ({$known}) OR t.registration_date IS NULL
+                OR t.registration_date < q.date";
+        $exceptions[] = "SELECT q.id AS quote_id, CASE
+                WHEN t.id IS NULL THEN 'Destino ausente'
+                WHEN t.quotation_id IS NOT NULL AND t.quotation_id<>0 AND t.quotation_id<>q.id THEN 'Origen contradictorio'
+                WHEN f.relationship_type<>'{$relation}' THEN 'Tipo de relación desconocido'
+                WHEN t.status IS NULL OR NOT ({$known}) THEN 'Estado de destino desconocido'
+                ELSE 'Registro de relación anterior a la emisión o sin fecha' END AS issue
+            FROM cohort q JOIN tbl_document_flow f ON f.source_type='quotation' AND f.source_id=q.id
+                AND f.target_type='{$type}' LEFT JOIN {$table} t ON t.id=f.target_id
+            WHERE t.id IS NULL OR (t.quotation_id IS NOT NULL AND t.quotation_id<>0 AND t.quotation_id<>q.id)
+                OR f.relationship_type<>'{$relation}' OR t.status IS NULL OR NOT ({$known})
+                OR f.registration_date IS NULL OR f.registration_date < q.date";
     }
     $targetSql = implode(' UNION ', $targets);
+    $exceptionSql = implode(' UNION ', $exceptions);
     // A day window includes the issue date and the following N calendar dates in Lima.
     $cte = "WITH cohort AS (SELECT q.id,q.number,q.date,q.name,q.ruc,q.seller_id,q.status,q.currency,q.total_net
                 FROM tbl_quotation q WHERE {$where}),
         candidates AS ({$targetSql}),
+        exceptions AS ({$exceptionSql}),
+        issues AS (SELECT quote_id, GROUP_CONCAT(DISTINCT issue ORDER BY issue SEPARATOR '; ') AS evidence_issue
+            FROM exceptions GROUP BY quote_id),
         per_quote AS (SELECT q.id, MIN(CASE WHEN c.observed_at >= q.date
             AND c.observed_at < DATE_ADD(DATE_ADD(q.date,INTERVAL {$days} DAY),INTERVAL 1 DAY)
             THEN c.observed_at END) AS first_conversion
             FROM cohort q LEFT JOIN candidates c ON c.quote_id=q.id GROUP BY q.id),
-        results AS (SELECT q.*,p.first_conversion,
+        results AS (SELECT q.*,p.first_conversion,i.evidence_issue,
             CASE WHEN q.status IN (2,4) THEN 'Anulada o cancelada'
                  WHEN q.status NOT IN (1,3) OR q.status IS NULL THEN 'Estado desconocido'
                  WHEN DATE_ADD(q.date,INTERVAL {$days} DAY) >= CURDATE() THEN 'Cohorte inmadura'
+                 WHEN i.evidence_issue IS NOT NULL THEN 'Evidencia inconsistente'
                  WHEN p.first_conversion IS NOT NULL THEN 'Convertida'
                  ELSE 'Sin conversión vigente en ventana' END AS classification
-            FROM cohort q JOIN per_quote p ON p.id=q.id) ";
+            FROM cohort q JOIN per_quote p ON p.id=q.id LEFT JOIN issues i ON i.quote_id=q.id) ";
     $statement = $pdo->prepare($cte . "SELECT COUNT(*) AS total,
         SUM(classification IN ('Convertida','Sin conversión vigente en ventana')) AS eligible,
         SUM(classification='Convertida') AS converted,
+        SUM(classification='Evidencia inconsistente') AS inconsistent,
         AVG(CASE WHEN classification='Convertida' THEN TIMESTAMPDIFF(SECOND,date,first_conversion)/86400 END) AS mean_days
         FROM results");
     $statement->execute($params);
@@ -70,7 +94,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
     $columns = [];
     foreach (['quotation'=>'Cotización','date'=>'Emisión','name'=>'Cliente','seller_id'=>'Vendedor (ID)',
         'status'=>'Estado actual','currency'=>'Moneda','total_net'=>'Importe cotizado (incluye IGV)',
-        'classification'=>'Clasificación','first_conversion'=>'Primer registro observado en ventana',
+        'classification'=>'Clasificación','evidence_issue'=>'Incidencia de evidencia','first_conversion'=>'Primer registro observado en ventana',
         'converted_amount'=>'Importe convertido'] as $key=>$label) {
         $columns[] = ['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['seller_id','total_net','converted_amount'],true)];
     }
@@ -92,10 +116,13 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
                 'numerator'=>$converted,'denominator'=>$eligible,'sample_size'=>$eligible],
             ['label'=>'Tiempo medio observado','value'=>$converted ? round((float)$stats['mean_days'],2) : null,
                 'unit'=>'días corridos','sample_size'=>$converted],
+            ['label'=>'Cohortes maduras con evidencia inconsistente','value'=>$total ? (int)$stats['inconsistent'] : null,
+                'unit'=>'documentos','sample_size'=>$total],
         ],
         'warnings'=>[
             "Ventana: día de emisión y {$days} días calendario adicionales; se considera madura desde el día siguiente, en hora de Lima.",
             'La tasa usa estado actual de cotización y destino: no reconstruye anulaciones históricas. Se cuenta una cotización una sola vez.',
+            'Las cotizaciones maduras con destino ausente, origen contradictorio, estado o relación desconocidos o fecha anterior a emisión se excluyen del denominador.',
             'Se usa la fecha de registro del vínculo o, para una clave directa, la de creación del destino; esta última no demuestra cuándo se asignó la clave. Vínculos ausentes o incorporados a posteriori afectan la cobertura.',
             'El importe convertido no se calcula: las conversiones directas y descuentos no siempre tienen aplicaciones por línea conciliables. La moneda e importe cotizados son originales.',
         ],

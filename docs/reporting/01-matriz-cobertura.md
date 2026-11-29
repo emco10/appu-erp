@@ -7,7 +7,7 @@ La ruta propuesta para cada código es `views/reportes/analisis?report=<código>
 | Código | Prioridad | Cobertura | Superficie actual | Fuente y grano por validar | Fórmula o regla | Acceso | Prueba de aceptación |
 |---|---|---|---|---|---|---|---|
 | R01 | P1 | Parcial | ventas-periodo, Inicio | invoice/receipt/credit_note y detalles | Neto sin IGV por moneda menos NC; importe y unidades con definiciones distintas | Ventas | Monedas, anulada, NC parcial, reserva, anticipo, detalle y KPI |
-| R02 | P1 | Parcial (versión 0.1 local) | Análisis de cotizaciones, mapa | quotation, document_flow y claves de destino | ID convertido único / cohorte madura; monto convertido N/D | Ventas | Una a varias órdenes, parcial, cancelada, sin origen; pendientes adicionales abajo |
+| R02 | P1 | Parcial (versión 0.2 local) | Análisis de cotizaciones, mapa | quotation, document_flow y claves de destino | ID convertido único / cohorte madura sin inconsistencias detectadas; monto convertido N/D | Ventas | Una a varias órdenes, parcial, cancelada, sin origen; pendientes adicionales en plan de pruebas |
 | R03 | P1 | Parcial | Resumen de órdenes de venta | sales_order/detail, aplicaciones y warehouse_stock | Solicitada − entregada válida; reserva separada | Ventas | Pendiente, parcial, sin reserva, compromiso modificado |
 | R04 | P1 | Bloqueado por datos | Historial de órdenes y mapa | document_status_history y relaciones; faltan solicitud y preparación | Mediana y p90 de pares válidos por etapa | Ventas | Captura, fechas invertidas, fines de semana, sin fin |
 | R05 | P2 | Parcial | ventas-periodo, Gestión de campos | canal_venta UDF definido en migración, comprobantes | Neto por canal, período y moneda; Sin asignar | Ventas | Canal ausente y caso con NC |

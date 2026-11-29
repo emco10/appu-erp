@@ -21,8 +21,8 @@ function app_reporting_catalog(): array
             'title' => 'Cotizaciones y conversión', 'group' => 'Ventas', 'permission' => 'sales.view',
             'purpose' => 'Consulta conversiones verificables de cotizaciones por cohorte.',
             'source' => 'Cotizaciones, órdenes, comprobantes y relaciones documentales',
-            'definition' => 'Cotizaciones vigentes con conversión vigente registrada dentro de la ventana / cotizaciones vigentes de la cohorte madura.',
-            'version' => '0.1',
+            'definition' => 'Cotizaciones vigentes con conversión vigente registrada dentro de la ventana / cotizaciones vigentes de la cohorte madura sin evidencia inconsistente detectada.',
+            'version' => '0.2',
             'filters' => [
                 'date_from' => ['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to' => ['type'=>'date','label'=>'Hasta','offset'=>'today'],
