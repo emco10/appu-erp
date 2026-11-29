@@ -30,8 +30,8 @@ try {
     if ($error instanceof InvalidArgumentException) {
         http_response_code(422);
         $message=$error->getMessage();
-    } elseif ($error instanceof DomainException && $error->getCode()===409) {
-        http_response_code(409);
+    } elseif ($error instanceof DomainException && in_array($error->getCode(),[403,409],true)) {
+        http_response_code($error->getCode());
         $message=$error->getMessage();
     } else {
         error_log('APPU demand observation: '.$error->getMessage());

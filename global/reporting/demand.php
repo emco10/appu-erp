@@ -38,11 +38,17 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
     [$page,$size]=app_reporting_page($filters,$total,$export);
     $order=$filters['sort']==='oldest' ? 'd.created_at,d.id' : 'd.created_at DESC,d.id DESC';
     $statement=$pdo->prepare("SELECT d.id,d.created_at,d.product_id,p.code AS product_code,p.name AS product_name,
-        w.name AS warehouse,p.unit_value AS unit,d.requested_qty,d.available_qty,d.shortage_qty,d.channel,d.disposition"
+        w.name AS warehouse,p.unit_value AS unit,d.requested_qty,d.available_qty,d.shortage_qty,d.channel,d.disposition,d.reference_type,d.reference_id"
         .$scope." ORDER BY {$order} LIMIT {$size} OFFSET ".(($page-1)*$size));
     $statement->execute($params);
     $rows=$statement->fetchAll();
     foreach ($rows as &$row) {
+        $row['reference'] = null;
+        if (app_can('sales.view') && in_array($row['reference_type'], ['quotation','sales_order'], true) && $row['reference_id']) {
+            $row['reference'] = ($row['reference_type'] === 'quotation' ? 'Oferta #' : 'Orden #') . $row['reference_id'];
+            $row['reference_path'] = '/views/trazabilidad/flujo?' . http_build_query(['type'=>$row['reference_type'],'id'=>$row['reference_id']]);
+        }
+        unset($row['reference_type'],$row['reference_id']);
         $row['channel']=$row['channel'] ?: 'Sin asignar';
         $row['disposition']=['WAIT'=>'Espera','PARTIAL'=>'Parcial','LOST'=>'Venta perdida','SUBSTITUTE'=>'Sustitución'][$row['disposition']] ?? $row['disposition'];
     }
