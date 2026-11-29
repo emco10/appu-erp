@@ -42,3 +42,5 @@ La ruta propuesta para cada código es `views/reportes/analisis?report=<código>
 | R34 | P2 | Parcial | Historial documental y aprobaciones | document_status_history, approval_history; falta auditoría de campos | Eventos auditables, antes/después solo cuando registrado | Auditoría | Edición, reversión, redacción y actor |
 | R35 | P1 | Bloqueado por datos | Fuentes de ventas/stock fragmentadas | R08, R01, R11, R16 y compromisos; falta demanda denegada | Analítica SKU–canal–almacén sin duplicar ni cruzar cortes | Ventas + Inventario + Compras | Stock multialmacén, demanda no observada, reserva duplicada |
 | R36 | P2 | Pendiente | FPDF legacy reutilizable | Servicios R32, ventas, compras, inventario y operación | Informe con mismos KPI, período y ámbitos | Dirección + exportación | Confidencialidad, moneda, corte y vista previa |
+
+**Avance en la rama.** R08 ya tiene ruta de consulta local con paginación, permisos, gráfico por almacén y exportación CSV. Su estado sigue parcial por los campos de mínimo y aprovisionamiento y los formatos pendientes.

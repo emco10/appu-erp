@@ -210,6 +210,14 @@ function app_view_permission(string $route): ?string
         return 'management.view';
     }
 
+    if ($route === 'views/reportes/analisis' && app_can('reports.view')) {
+        require_once __DIR__ . '/reporting/catalog.php';
+        $code = $_GET['report'] ?? '';
+        if (is_string($code) && isset(app_reporting_catalog()[$code])) {
+            return app_reporting_catalog()[$code]['permission'];
+        }
+    }
+
     $permissions = [
         'home' => 'dashboard.view',
         'clientes' => 'customers.view',

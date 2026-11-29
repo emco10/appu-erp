@@ -13,10 +13,27 @@ $request=static function(string $path,?array $data=null,bool $withCsrf=true)use(
 function authHttpAssert(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 try{
  $pdo->prepare("INSERT INTO tbl_employee(name,last_name_1,last_name_2,address,id_doc_type,id_doc_number,civil_status,birth_date,job,admission_date,phone,email,study_level,study_career,active_status)VALUES('QA',?,'Sesión','QA','DNI',?,'Soltero','1990-01-01','QA',CURDATE(),'','','','',1)")->execute([$key,$key]);$employee=(int)$pdo->lastInsertId();$pdo->prepare('INSERT INTO tbl_role(code,name,description)VALUES(?,?,?)')->execute([$key,'Perfil sesión QA','Temporal']);$role=(int)$pdo->lastInsertId();$pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id)SELECT ?,id FROM tbl_permission WHERE code=?')->execute([$role,'customers.view']);$pdo->prepare('INSERT INTO tbl_user(username,password,employee_id,role_id,active_status)VALUES(?,?,?,?,1)')->execute([$key,password_hash('Prueba#2026',PASSWORD_DEFAULT),$employee,$role]);$user=(int)$pdo->lastInsertId();
+ $report = '/modules/reportes/consulta.php?report=R08';
+ [$status, $body] = $request($report);
+ authHttpAssert($status === 401 && is_array($body), 'Anonymous report did not return JSON 401.');
  [$status]=$request('/modules/gestion/configuracion.php');authHttpAssert($status===401,'El servidor no está usando autenticación real de sesión.');
  [$status,$login]=$request('/modules/login.php',['txtUsername'=>$key,'txtPassword'=>'Prueba#2026'],false);authHttpAssert($status===200&&($login['error']??true)===false,'Falló inicio de sesión QA.');
  [$status,,$html]=$request('/views/clientes/registro-cliente');authHttpAssert($status===200&&preg_match('/name="csrf-token" content="([^"]+)"/',$html,$match),'No accede a la consulta permitida.');$csrf=$match[1];
  [$status]=$request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL'],false);authHttpAssert($status===419,'Una lectura POST sin CSRF no fue rechazada.');[$status]=$request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL']);authHttpAssert($status===200,'No consulta con permiso y CSRF válido.');
+ [$status] = $request($report);
+ authHttpAssert($status === 403, 'Report exposed without base permission.');
+ $grant = $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id) SELECT ?,id FROM tbl_permission WHERE code=?');
+ $grant->execute([$role, 'reports.view']);
+ [$status] = $request($report);
+ authHttpAssert($status === 403, 'Report exposed without inventory permission.');
+ [$status] = $request('/views/reportes/analisis?report=R08');
+ authHttpAssert($status === 403, 'Report page exposed without inventory permission.');
+ $grant->execute([$role, 'inventory.view']);
+ [$status, $body] = $request($report);
+ authHttpAssert($status === 200 && !in_array('inventory_value', array_column($body['columns'], 'key'), true)
+    && $body['meta']['currency'] === null, 'Report leaked cost without permission.');
+ [$status] = $request($report.'&format=csv');
+ authHttpAssert($status === 403, 'Report exported without export permission.');
  [$status]=$request('/modules/cotizaciones/consultar-documento.php?id=0');
  authHttpAssert($status===403,'La oferta está accesible sin permiso de ventas.');
  $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id)SELECT ?,id FROM tbl_permission WHERE code=?')->execute([$role,'sales.view']);

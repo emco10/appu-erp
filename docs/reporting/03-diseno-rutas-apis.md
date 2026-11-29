@@ -39,3 +39,11 @@ Estados `READY`, `NO_DATA`, `NOT_COMPUTABLE` y `PARTIAL_COVERAGE`. HTTP 401 sin 
 | 5 | R05–R07, R12–R14, R17–R19, R23–R24, R26–R28, R34, R36. |
 | 6 | R15, R25, R29. Validar trazabilidad y parámetros especializados. |
 | 7 | Auditoría de seguridad, rendimiento y calidad, manual, evidencias, respaldo y plan de rollback. |
+
+## Primera integración en QA
+
+La ruta propuesta de catálogo y el endpoint de consulta ya sirven R08. La configuración en `global/reporting/catalog.php` controla filtros, orden y títulos. La vista `views/reportes/analisis.php` y `ajax/analisis.js` comparten patrón de consulta, estado vacío, paginación, gráfico por almacén y descarga con los filtros activos. El repositorio de existencias usa `tbl_warehouse_stock` y agrupa las posiciones del mismo universo.
+
+La entrada de catálogo exige `reports.view`. La ficha y el endpoint de R08 exigen además `inventory.view`. El costo exige `reports.cost.view` y el CSV exige `reports.export`. Con el esquema actual los dos últimos se satisfacen por la capacidad administrativa existente. Las concesiones detalladas se incorporarán en una migración de permisos tras verificar perfiles y staging. No hubo migraciones ni escrituras fuera de QA.
+
+R08 sigue parcial. Falta ligar el aprovisionamiento pendiente a un destino comprobable, definir mínimos reales y completar exportaciones XLSX y PDF. El reporte acota su alcance a saldos registrados en el corte de consulta y muestra los límites. La consulta antigua y su contrato siguen vigentes.

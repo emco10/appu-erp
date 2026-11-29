@@ -59,6 +59,7 @@ function app_sidebar_catalog(): array
             'm_salida_inventario' => ['Salida de inventario', 'arrow-circle-up', 'productos/salida-inventario'],
             'm_transferencias' => ['Transferencia de stock', 'exchange-alt', 'productos/transferencias'],
             'm_stock_almacen' => ['Stock por almacén y lote', 'warehouse', 'productos/stock-por-almacen'],
+            'm_r08_stock_report' => ['Disponibilidad por almacén', 'chart-bar', 'reportes/analisis?report=R08'],
             'm_historial_movimiento' => ['Auditoría de movimientos', 'history', 'productos/historial-movimiento'],
         ]],
         'm_finanzas' => ['Finanzas', 'money-check-alt', [
@@ -71,6 +72,7 @@ function app_sidebar_catalog(): array
             'm_gre' => ['Guías electrónicas (GRE)', 'file-invoice', 'logistica/gre'],
         ]],
         'm_reportes' => ['Reportes', 'chart-line', [
+            'm_report_catalog' => ['Catálogo de reportes', 'chart-line', 'reportes/analisis'],
             'm_rpt_clientes' => ['Clientes', 'file-alt', 'reportes/clientes'],
             'm_rpt_productos' => ['Inventario y productos', 'file-alt', 'reportes/productos'],
             'm_ventas_periodo' => ['Análisis de ventas', 'chart-bar', 'reportes/ventas-periodo'],
@@ -100,11 +102,19 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
             continue;
         }
 
-        $route = 'views/' . $target;
+        $route = 'views/' . explode('?', $target, 2)[0];
+        $reportCode = $_GET['report'] ?? '';
+        if ($id === 'm_r08_stock_report' && (!app_can('reports.view') || !app_can('inventory.view'))) {
+            continue;
+        }
         // The menu links to the report, independently of any type on the current URL.
         $permission = $target === 'trazabilidad/flujo' ? 'reports.view' : app_view_permission($route);
         if ($permission !== null && app_can($permission)) {
-            $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route];
+            $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
+                'm_r08_stock_report' => $reportCode === 'R08',
+                'm_report_catalog' => $reportCode === '',
+                default => true,
+            }];
         }
     }
 

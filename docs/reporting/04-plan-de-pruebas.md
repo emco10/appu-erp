@@ -22,3 +22,10 @@ Todos los fixtures descritos son de prueba y se ejecutan contra `db_appu_qa`.
 - **Fase 7.** E2E por rol en escritorio/móvil, teclas, filtros persistidos y reset, estados vacío/error/carga, drilldown y exportación fila a fila, QA de volumen y EXPLAIN con distribuciones realistas, lint y controles de seguridad de CI. Trazas de fórmula con dato fuente, criterio, resultado esperado, real, referencia de commit y límites.
 
 Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra y evidencia en la matriz. No atribuir efectos operativos a la existencia del prototipo.
+
+## Evidencia de la primera integración
+
+- `tests/reporting-http.php` verifica dos almacenes, deduplicación por SKU, reservas, costo total, estado vacío, filtros no escalares, tamaño de página, orden rechazado, estabilidad de página, gráfico y CSV filtrado con neutralización de fórmulas.
+- `tests/session-auth-http.php` con autenticación real acredita JSON 401, acceso 403 sin permiso base o sin inventario, vista denegada y falta de costo/exportación en el perfil de consulta.
+- `tests/reporting.browser.cjs` abre el catálogo y R08 a 1366 y 390 px. Verifica búsqueda vacía, limpieza, estado visible y ausencia de desbordamiento horizontal o errores JS. La comprobación del detalle con filas positivas pertenece a la prueba HTTP.
+- `tests/run-all-qa.ps1` terminó con código 0. El runner ahora incluye las tres regresiones separadas de reportes, TC y reportería. Se conservaron las rutas existentes.
