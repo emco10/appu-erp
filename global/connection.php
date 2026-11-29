@@ -43,7 +43,7 @@ try {
     error_log('APPU database connection error: ' . $exception->getMessage());
     http_response_code(500);
     echo 'No fue posible conectar con la base de datos.';
-    exit(PHP_SAPI === 'cli' ? 1 : 0);
+    exit;
 }
 
 if(PHP_SAPI!=='cli'&&!defined('APPU_PUBLIC_ENDPOINT')){
