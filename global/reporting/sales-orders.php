@@ -16,7 +16,7 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
         'La fecha actual de compromiso puede haber cambiado; el compromiso original no está acreditado.',
         'La reserva individual no es identificable en el saldo agregado por artículo y almacén. La disponibilidad, si está autorizada, se comparte entre órdenes.',
         'La salida verificada usa aplicaciones activas y movimientos físicos concordantes. No prueba recepción por el cliente ni cumplimiento OTIF.',
-        'Facturas de reserva, documentos sin aplicaciones o datos incoherentes dejan pendiente N/D. Los vínculos históricos totalmente ausentes no siempre son detectables.',
+        'Las reservas requieren una cadena completa por línea. Documentos sin aplicaciones o datos incoherentes dejan pendiente N/D. Los vínculos históricos totalmente ausentes no siempre son detectables.',
     ];
     $result=['meta'=>['page'=>1,'page_size'=>$filters['page_size'],'total_rows'=>0,'currency'=>null,'state'=>'NOT_COMPUTABLE'],
         'columns'=>$columns,'rows'=>[],'charts'=>[],'kpis'=>[],'warnings'=>$warnings];
@@ -79,9 +79,70 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
                 LEFT JOIN target_applied x ON x.target_type=t.kind AND x.target_id=t.doc_id AND x.target_line_id=t.line_id
             WHERE a.source_type='sales_order' AND a.stage='FULFILLMENT' AND a.status='ACTIVE'
             GROUP BY a.source_id,a.source_line_id),
+        reserve_lines AS (SELECT i.sales_order_id AS order_id,i.id AS invoice_id,d.id AS invoice_line_id,
+            d.item_id,d.item_quantity AS invoice_qty,MIN(a.source_line_id) AS order_line_id,
+            COUNT(a.id) AS applications,COALESCE(SUM(a.quantity),0) AS billed_qty,
+            SUM(CASE WHEN a.id IS NOT NULL AND (a.source_id<>i.sales_order_id OR a.source_type<>'sales_order'
+                OR ol.id IS NULL OR ol.item_id<>d.item_id OR a.quantity<=0) THEN 1 ELSE 0 END) AS bad
+            FROM tbl_invoice i JOIN orders_scope o ON o.id=i.sales_order_id
+                JOIN tbl_invoice_detail d ON d.invoice_id=i.id
+                LEFT JOIN tbl_document_line_application a ON a.target_type='invoice' AND a.target_id=i.id
+                    AND a.target_line_id=d.id AND a.stage='BILLING' AND a.status='ACTIVE'
+                LEFT JOIN tbl_sales_order_detail ol ON ol.id=a.source_line_id AND ol.sales_order_id=i.sales_order_id
+            WHERE i.document_subtype='RESERVE' AND i.status IN (1,3)
+            GROUP BY i.sales_order_id,i.id,d.id,d.item_id,d.item_quantity),
+        reserve_guide_apps AS (SELECT a.target_id,a.target_line_id,COUNT(*) AS applications,
+            SUM(a.quantity) AS applied_qty,MIN(a.source_id) AS source_id,MIN(a.source_line_id) AS source_line_id,
+            SUM(CASE WHEN a.source_type<>'invoice' OR a.quantity<=0 THEN 1 ELSE 0 END) AS bad
+            FROM tbl_document_line_application a JOIN tbl_remission_guide g ON g.id=a.target_id
+                JOIN tbl_invoice i ON g.source_type='invoice' AND i.id=g.source_id AND i.document_subtype='RESERVE'
+                JOIN orders_scope o ON o.id=i.sales_order_id
+            WHERE a.target_type='remission_guide' AND a.stage='FULFILLMENT' AND a.status='ACTIVE'
+            GROUP BY a.target_id,a.target_line_id),
+        reserve_guide_lines AS (SELECT i.sales_order_id AS order_id,i.id AS invoice_id,d.source_detail_id AS invoice_line_id,
+            r.order_line_id,d.quantity AS guide_qty,
+            CASE WHEN g.status NOT IN ('Registrada','En transito','Entregada') OR g.inventory_posted<>1
+                OR g.warehouse_id<>o.warehouse_id OR d.quantity<=0 OR r.invoice_line_id IS NULL
+                OR r.item_id<>d.product_id OR ga.applications<>1 OR ga.bad<>0 OR ga.source_id<>i.id
+                OR ga.source_line_id<>d.source_detail_id OR ABS(ga.applied_qty-d.quantity)>0.000001
+                OR ga.applications IS NULL OR COALESCE((SELECT SUM(-m.quantity) FROM tbl_warehouse_movement m
+                    WHERE m.source_type='remission_guide' AND m.source_id=g.id AND m.document_line_id=d.id
+                      AND m.product_id=d.product_id AND m.warehouse_id=o.warehouse_id AND m.type IN (3,5)),0)<>d.quantity
+                THEN 1 ELSE 0 END AS bad
+            FROM tbl_invoice i JOIN orders_scope o ON o.id=i.sales_order_id
+                JOIN tbl_remission_guide g ON g.source_type='invoice' AND g.source_id=i.id AND g.status<>'Anulada'
+                JOIN tbl_remission_guide_detail d ON d.remission_guide_id=g.id
+                LEFT JOIN reserve_lines r ON r.invoice_id=i.id AND r.invoice_line_id=d.source_detail_id
+                LEFT JOIN reserve_guide_apps ga ON ga.target_id=g.id AND ga.target_line_id=d.id
+            WHERE i.document_subtype='RESERVE' AND i.status IN (1,3)),
+        reserve_summary AS (SELECT order_id,order_line_id,SUM(guide_qty) AS qty,SUM(bad) AS bad
+            FROM reserve_guide_lines GROUP BY order_id,order_line_id),
+        reserve_problems AS (SELECT o.id AS order_id FROM orders_scope o WHERE
+            EXISTS (SELECT 1 FROM tbl_invoice i WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE'
+                AND (i.status IS NULL OR i.status NOT IN (1,2,3,4)))
+            OR EXISTS (SELECT 1 FROM tbl_invoice i JOIN tbl_document_line_application orphan
+                ON orphan.source_type='invoice' AND orphan.source_id=i.id AND orphan.stage='FULFILLMENT' AND orphan.status='ACTIVE'
+                LEFT JOIN tbl_remission_guide g ON orphan.target_type='remission_guide' AND g.id=orphan.target_id AND g.source_type='invoice' AND g.source_id=i.id
+                LEFT JOIN tbl_remission_guide_detail d ON d.id=orphan.target_line_id AND d.remission_guide_id=g.id
+                WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status IN (1,3)
+                    AND (g.id IS NULL OR d.id IS NULL OR g.status='Anulada'))
+            OR (SELECT COUNT(*) FROM tbl_invoice i WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status IN (1,3))>1
+            OR EXISTS (SELECT 1 FROM tbl_invoice i WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status IN (1,3)
+                AND NOT EXISTS (SELECT 1 FROM tbl_invoice_detail d WHERE d.invoice_id=i.id))
+            OR EXISTS (SELECT 1 FROM reserve_lines r WHERE r.order_id=o.id AND (r.applications<>1 OR r.bad<>0
+                OR r.invoice_qty<=0 OR ABS(r.billed_qty-r.invoice_qty)>0.000001))
+            OR EXISTS (SELECT 1 FROM tbl_sales_order_detail l WHERE l.sales_order_id=o.id
+                AND EXISTS (SELECT 1 FROM tbl_invoice i WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status IN (1,3))
+                AND ABS(COALESCE((SELECT SUM(r.billed_qty) FROM reserve_lines r WHERE r.order_id=o.id AND r.order_line_id=l.id),0)-l.item_quantity)>0.000001)
+            OR EXISTS (SELECT 1 FROM reserve_guide_lines rg WHERE rg.order_id=o.id AND rg.bad<>0)
+            OR EXISTS (SELECT 1 FROM reserve_lines r WHERE r.order_id=o.id AND COALESCE((SELECT SUM(rg.guide_qty)
+                FROM reserve_guide_lines rg WHERE rg.invoice_id=r.invoice_id AND rg.invoice_line_id=r.invoice_line_id),0)>r.invoice_qty+0.000001)
+            OR EXISTS (SELECT 1 FROM tbl_invoice i JOIN tbl_remission_guide g ON g.source_type='invoice' AND g.source_id=i.id
+                WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status IN (1,3) AND g.status<>'Anulada'
+                AND NOT EXISTS (SELECT 1 FROM tbl_remission_guide_detail d WHERE d.remission_guide_id=g.id))),
         order_lines AS (SELECT o.id AS order_id,o.number,o.issue_date,o.customer_name,o.status,o.delivery_status,o.delivery_date,o.warehouse_id,
             l.id AS line_id,l.item_id,l.item_code,l.item_name,l.item_quantity,
-            COALESCE(a.qty,0) AS observed_qty,
+            COALESCE(a.qty,0)+COALESCE(rs.qty,0) AS observed_qty,
             CASE WHEN o.status NOT IN ('Pendiente','Confirmada','Atendida','Anulada') OR o.status IS NULL THEN 'Estado de orden desconocido'
                 WHEN o.status='Anulada' THEN 'Orden anulada'
                 WHEN l.item_id IS NULL OR l.item_id<=0 OR l.item_quantity<=0 THEN 'Línea inválida'
@@ -89,9 +150,9 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
                     LEFT JOIN tbl_sales_order_detail origin ON origin.id=orphan.source_line_id AND origin.sales_order_id=o.id
                     WHERE orphan.source_type='sales_order' AND orphan.source_id=o.id AND orphan.stage='FULFILLMENT'
                         AND orphan.status='ACTIVE' AND origin.id IS NULL) THEN 'Aplicación sin línea de origen'
-                WHEN COALESCE(a.bad,0)>0 OR COALESCE(a.qty,0)>l.item_quantity+0.000001 THEN 'Aplicación o movimiento inconsistente'
-                WHEN o.status='Pendiente' AND COALESCE(a.n,0)>0 THEN 'Orden pendiente con salida activa'
-                WHEN EXISTS (SELECT 1 FROM tbl_invoice i WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status NOT IN (2,4)) THEN 'Factura de reserva requiere trazabilidad adicional'
+                WHEN COALESCE(a.bad,0)>0 OR COALESCE(a.qty,0)+COALESCE(rs.qty,0)>l.item_quantity+0.000001 THEN 'Aplicación o movimiento inconsistente'
+                WHEN o.status='Pendiente' AND (COALESCE(a.n,0)>0 OR COALESCE(rs.qty,0)>0) THEN 'Orden pendiente con salida activa'
+                WHEN rp.order_id IS NOT NULL THEN 'Factura de reserva requiere trazabilidad adicional'
                 WHEN EXISTS (SELECT 1 FROM tbl_remission_guide g WHERE g.source_type='sales_order' AND g.source_id=o.id
                     AND g.status<>'Anulada' AND NOT EXISTS (SELECT 1 FROM tbl_remission_guide_detail d WHERE d.remission_guide_id=g.id))
                     OR EXISTS (SELECT 1 FROM tbl_invoice i WHERE i.sales_order_id=o.id AND i.status IN (1,3)
@@ -100,10 +161,13 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
                     OR EXISTS (SELECT 1 FROM tbl_receipt r WHERE r.sales_order_id=o.id AND r.status IN (1,3)
                     AND NOT EXISTS (SELECT 1 FROM tbl_receipt_detail d WHERE d.receipt_id=r.id)) THEN 'Documento sin líneas'
                 WHEN COALESCE(missing.n,0)>0 THEN 'Documento sin aplicación por línea'
-                WHEN o.status='Atendida' AND COALESCE(a.n,0)=0 THEN 'Orden atendida sin salida trazable'
+                WHEN o.status='Atendida' AND COALESCE(a.n,0)=0 AND NOT EXISTS
+                    (SELECT 1 FROM reserve_lines r WHERE r.order_id=o.id AND r.order_line_id=l.id) THEN 'Orden atendida sin salida trazable'
                 ELSE 'Sin inconsistencias detectadas' END AS evidence
             FROM orders_scope o JOIN tbl_sales_order_detail l ON l.sales_order_id=o.id
                 LEFT JOIN app_summary a ON a.source_id=o.id AND a.source_line_id=l.id
+                LEFT JOIN reserve_summary rs ON rs.order_id=o.id AND rs.order_line_id=l.id
+                LEFT JOIN reserve_problems rp ON rp.order_id=o.id
                 LEFT JOIN missing ON missing.order_id=o.id) ";
     $statement=$pdo->prepare($cte."SELECT COUNT(*) AS total,COUNT(DISTINCT order_id) AS orders,
         SUM(evidence<>'Sin inconsistencias detectadas') AS exceptions FROM order_lines");
