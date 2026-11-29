@@ -17,6 +17,23 @@ function app_reporting_movement_types(): array
 function app_reporting_catalog(): array
 {
     return [
+        'R02' => [
+            'title' => 'Cotizaciones y conversión', 'group' => 'Ventas', 'permission' => 'sales.view',
+            'purpose' => 'Consulta conversiones verificables de cotizaciones por cohorte.',
+            'source' => 'Cotizaciones, órdenes, comprobantes y relaciones documentales',
+            'definition' => 'Cotizaciones vigentes con conversión vigente registrada dentro de la ventana / cotizaciones vigentes de la cohorte madura.',
+            'version' => '0.1',
+            'filters' => [
+                'date_from' => ['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
+                'date_to' => ['type'=>'date','label'=>'Hasta','offset'=>'today'],
+                'maturity' => ['type'=>'select','label'=>'Ventana desde la emisión','empty'=>'30 días',
+                    'options'=>['7'=>'7 días','60'=>'60 días','90'=>'90 días']],
+                'q' => ['type'=>'text','label'=>'Cotización o cliente'],
+                'seller_id' => ['type'=>'id','label'=>'Vendedor (ID)'],
+            ],
+            'sorts' => ['newest'=>'Emisión reciente','oldest'=>'Emisión antigua'],
+            'table_title' => 'Cotizaciones por cohorte',
+        ],
         'R08' => [
             'title' => 'Disponibilidad por almacén',
             'group' => 'Inventario',

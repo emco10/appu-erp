@@ -59,9 +59,15 @@ try{
  authHttpAssert($status === 403, 'Kardex allowed actor lookup without audit permission.');
  [$status]=$request('/modules/cotizaciones/consultar-documento.php?id=0');
  authHttpAssert($status===403,'La oferta está accesible sin permiso de ventas.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R02');
+ authHttpAssert($status===403,'R02 está accesible sin permiso de ventas.');
  $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id)SELECT ?,id FROM tbl_permission WHERE code=?')->execute([$role,'sales.view']);
  [$status]=$request('/modules/cotizaciones/consultar-documento.php?id=0');
  authHttpAssert($status===422,'El permiso de consulta no llegó a la validación de la oferta.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R02');
+ authHttpAssert($status===200,'R02 no admite el permiso de ventas y reportes.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R02&format=csv');
+ authHttpAssert($status===403,'R02 permite exportar sin permiso.');
  $edge = $pdo->prepare("INSERT INTO tbl_document_flow(source_type,source_id,target_type,target_id,relationship_type,created_by,registration_date)
     VALUES('sales_order',2147482801,?,2147482802,?,?,'2041-03-02')");
  foreach (['invoice','remission_guide'] as $target) {

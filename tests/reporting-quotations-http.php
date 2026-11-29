@@ -1,0 +1,64 @@
+<?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require __DIR__ . '/../global/connection.php';
+require_once __DIR__ . '/qa-http-client.php';
+if (!str_ends_with(DB, '_qa')) throw new RuntimeException('Use una base _qa.');
+$http = new AppQaHttpClient(getenv('APPU_QA_URL') ?: 'http://127.0.0.1:8765', DB);
+$key = 'QA-R02-' . bin2hex(random_bytes(4));
+$quotes = $orders = [];
+$invoice = null;
+function quotation_report_assert(bool $ok, string $message): void { if (!$ok) throw new RuntimeException($message); }
+try {
+    $user=(int)$pdo->query('SELECT id FROM tbl_user ORDER BY id LIMIT 1')->fetchColumn();
+    $customer=(int)$pdo->query('SELECT client_id FROM tbl_customer ORDER BY client_id LIMIT 1')->fetchColumn();
+    $warehouse=(int)$pdo->query('SELECT id FROM tbl_warehouse ORDER BY id LIMIT 1')->fetchColumn();
+    $today = new DateTimeImmutable('today',new DateTimeZone('America/Lima'));
+    $old=$today->modify('-100 days')->format('Y-m-d');
+    $young=$today->modify('-2 days')->format('Y-m-d');
+    $insert=$pdo->prepare("INSERT INTO tbl_quotation(number,status,customer_id,warehouse_id,ruc,name,address,reference,payment_days,date,delivery_date,currency,discount_rate,discount_value,total_sub,total_tax,total_net,seller_id,user_id)
+        VALUES(?,?,?,?,? ,?,'','',0,?,?,'PEN',0,0,100,18,118,?,?)");
+    foreach ([[$old,1],[$old,1],[$old,2],[$young,1],[$old,1],[$old,1]] as $i=>[$date,$status]) {
+        $insert->execute([$key.'-'.$i,$status,$customer,$warehouse,'',$key,$date,$date,$user,$user]);
+        $quotes[]=(int)$pdo->lastInsertId();
+    }
+    $insert=$pdo->prepare("INSERT INTO tbl_sales_order(number,status,quotation_id,customer_id,warehouse_id,customer_name,issue_date,delivery_date,currency,total_sub,total_tax,total_net,user_id,registration_date)
+        VALUES(?,?,?,?,?, ?,?,?,'PEN',100,18,118,?,?)");
+    foreach ([[$quotes[0],'Confirmada','-90 days'],[$quotes[0],'Pendiente','-80 days'],
+        [$quotes[1],'Anulada','-90 days'],[$quotes[4],'Confirmada','-50 days']] as $i=>[$qid,$status,$when]) {
+        $event=$today->modify($when)->format('Y-m-d H:i:s');
+        $insert->execute([$key.'-O'.$i,$status,$qid,$customer,$warehouse,$key,$old,$old,$user,$event]);
+        $orders[]=(int)$pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO tbl_document_flow(source_type,source_id,target_type,target_id,relationship_type,created_by,registration_date)
+            VALUES('quotation',?,'sales_order',?,'CONVERSION',?,?)")->execute([$qid,$orders[$i],$user,$event]);
+    }
+    $event=$today->modify('-90 days')->format('Y-m-d H:i:s');
+    $pdo->prepare("INSERT INTO tbl_invoice(series,number,status,document_subtype,quotation_id,customer_id,warehouse_id,ruc,name,address,reference,payment_days,date,delivery_date,currency,discount_rate,discount_value,total_sub,total_tax,total_net,seller_id,user_id,registration_date)
+        VALUES('Q02',?,1,'STANDARD',?,?,?,'',?,'','',0,?,?,'PEN',0,0,100,18,118,?,?,?)")
+        ->execute([$key,$quotes[5],$customer,$warehouse,$key,$old,$old,$user,$user,$event]);
+    $invoice=(int)$pdo->lastInsertId();
+    $url='/modules/reportes/consulta.php?'.http_build_query(['report'=>'R02','date_from'=>$old,'date_to'=>$today->format('Y-m-d'),'q'=>$key]);
+    [$status,$result]=$http->request($url);
+    quotation_report_assert($status===200 && $result['meta']['total_rows']===6, 'Cohorte incorrecta: '.json_encode($result));
+    quotation_report_assert($result['kpis'][1]['value']===4 && $result['kpis'][2]['value']===2
+        && abs($result['kpis'][3]['value']-50.0)<0.01, 'Conteo o tasa incorrectos.');
+    $byNumber=array_column($result['rows'],null,'number');
+    quotation_report_assert($byNumber[$key.'-0']['classification']==='Convertida'
+        && $byNumber[$key.'-1']['classification']==='Sin conversión vigente en ventana'
+        && $byNumber[$key.'-2']['classification']==='Anulada o cancelada'
+        && $byNumber[$key.'-3']['classification']==='Cohorte inmadura'
+        && $byNumber[$key.'-4']['classification']==='Sin conversión vigente en ventana'
+        && $byNumber[$key.'-5']['classification']==='Convertida', 'Clasificación incorrecta.');
+    quotation_report_assert($byNumber[$key.'-0']['converted_amount']===null, 'Se inventó un monto convertido.');
+    [$status,$page]=$http->request($url.'&page_size=1&page=2');
+    quotation_report_assert($status===200 && count($page['rows'])===1 && $page['kpis']===$result['kpis'], 'Paginación alteró los KPI.');
+    [$status,,$csv]=$http->request($url.'&format=csv');
+    quotation_report_assert($status===200 && str_contains($csv,$key.'-0'), 'Exportación no coincide.');
+    [$status]=$http->request($url.'&maturity=200');
+    quotation_report_assert($status===422, 'Se aceptó una ventana no registrada.');
+    echo "PASS R02 conversion, maturity, cancellation, duplicate destinations and pagination\n";
+} finally {
+    foreach ($quotes as $id) $pdo->prepare("DELETE FROM tbl_document_flow WHERE source_type='quotation' AND source_id=?")->execute([$id]);
+    if ($invoice) $pdo->prepare('DELETE FROM tbl_invoice WHERE id=?')->execute([$invoice]);
+    foreach ($orders as $id) $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$id]);
+    foreach ($quotes as $id) $pdo->prepare('DELETE FROM tbl_quotation WHERE id=?')->execute([$id]);
+}

@@ -1,0 +1,103 @@
+<?php
+
+/** One row per quote. Dates measure registration, never a guessed historical state. */
+function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
+{
+    $days = $filters['maturity'] === '' ? 30 : (int) $filters['maturity'];
+    $where = 'q.date >= ? AND q.date < DATE_ADD(?, INTERVAL 1 DAY)';
+    $params = [$filters['date_from'], $filters['date_to']];
+    if ($filters['q'] !== '') {
+        $where .= " AND LOCATE(?, CONCAT_WS(' ',q.number,q.name,q.ruc)) > 0";
+        $params[] = $filters['q'];
+    }
+    if ($filters['seller_id']) {
+        $where .= ' AND q.seller_id = ?';
+        $params[] = $filters['seller_id'];
+    }
+    // A direct foreign key is evidence too; UNION removes duplicate evidence per document.
+    $targets = [];
+    foreach ([
+        'sales_order'=>['tbl_sales_order', "t.status IN ('Pendiente','Confirmada')", 'CONVERSION'],
+        'invoice'=>['tbl_invoice', 't.status IN (1,3)', 'DIRECT_CONVERSION'],
+        'receipt'=>['tbl_receipt', 't.status IN (1,3)', 'DIRECT_CONVERSION'],
+    ] as $type => [$table,$active,$relation]) {
+        $targets[] = "SELECT q.id AS quote_id,'{$type}' AS target_type,t.id AS target_id,t.registration_date AS observed_at
+            FROM cohort q JOIN {$table} t ON t.quotation_id=q.id WHERE {$active}";
+        $targets[] = "SELECT q.id,'{$type}',t.id,f.registration_date
+            FROM cohort q JOIN tbl_document_flow f ON f.source_type='quotation' AND f.source_id=q.id
+            AND f.target_type='{$type}' AND f.relationship_type='{$relation}'
+            JOIN {$table} t ON t.id=f.target_id AND (t.quotation_id IS NULL OR t.quotation_id=0 OR t.quotation_id=q.id)
+            WHERE {$active}";
+    }
+    $targetSql = implode(' UNION ', $targets);
+    // A day window includes the issue date and the following N calendar dates in Lima.
+    $cte = "WITH cohort AS (SELECT q.id,q.number,q.date,q.name,q.ruc,q.seller_id,q.status,q.currency,q.total_net
+                FROM tbl_quotation q WHERE {$where}),
+        candidates AS ({$targetSql}),
+        per_quote AS (SELECT q.id, MIN(CASE WHEN c.observed_at >= q.date
+            AND c.observed_at < DATE_ADD(DATE_ADD(q.date,INTERVAL {$days} DAY),INTERVAL 1 DAY)
+            THEN c.observed_at END) AS first_conversion
+            FROM cohort q LEFT JOIN candidates c ON c.quote_id=q.id GROUP BY q.id),
+        results AS (SELECT q.*,p.first_conversion,
+            CASE WHEN q.status IN (2,4) THEN 'Anulada o cancelada'
+                 WHEN q.status NOT IN (1,3) OR q.status IS NULL THEN 'Estado desconocido'
+                 WHEN DATE_ADD(q.date,INTERVAL {$days} DAY) >= CURDATE() THEN 'Cohorte inmadura'
+                 WHEN p.first_conversion IS NOT NULL THEN 'Convertida'
+                 ELSE 'Sin conversión vigente en ventana' END AS classification
+            FROM cohort q JOIN per_quote p ON p.id=q.id) ";
+    $statement = $pdo->prepare($cte . "SELECT COUNT(*) AS total,
+        SUM(classification IN ('Convertida','Sin conversión vigente en ventana')) AS eligible,
+        SUM(classification='Convertida') AS converted,
+        AVG(CASE WHEN classification='Convertida' THEN TIMESTAMPDIFF(SECOND,date,first_conversion)/86400 END) AS mean_days
+        FROM results");
+    $statement->execute($params);
+    $stats = $statement->fetch();
+    $total = (int)$stats['total'];
+    $eligible = (int)$stats['eligible'];
+    $converted = (int)$stats['converted'];
+    [$page,$size] = app_reporting_page($filters,$total,$export);
+    $order = $filters['sort'] === 'oldest' ? 'date,id' : 'date DESC,id DESC';
+    $statement = $pdo->prepare($cte . "SELECT * FROM results ORDER BY {$order} LIMIT {$size} OFFSET " . (($page-1)*$size));
+    $statement->execute($params);
+    $rows = $statement->fetchAll();
+    foreach ($rows as &$row) {
+        $row['quotation'] = $row['number'];
+        $row['quotation_path'] = '/views/trazabilidad/flujo?' . http_build_query(['type'=>'quotation','id'=>$row['id']]);
+        $row['status'] = app_sales_status_label((int)$row['status']);
+        $row['converted_amount'] = null;
+    }
+    unset($row);
+    $columns = [];
+    foreach (['quotation'=>'Cotización','date'=>'Emisión','name'=>'Cliente','seller_id'=>'Vendedor (ID)',
+        'status'=>'Estado actual','currency'=>'Moneda','total_net'=>'Importe cotizado (incluye IGV)',
+        'classification'=>'Clasificación','first_conversion'=>'Primer registro observado en ventana',
+        'converted_amount'=>'Importe convertido'] as $key=>$label) {
+        $columns[] = ['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['seller_id','total_net','converted_amount'],true)];
+    }
+    $charts = [];
+    if (!$export && $total) {
+        $chart = $pdo->prepare($cte . "SELECT classification AS label,COUNT(*) AS value FROM results GROUP BY classification ORDER BY label");
+        $chart->execute($params);
+        $charts[] = ['title'=>'Estado de las cotizaciones de la cohorte','unit'=>'cotizaciones','series'=>$chart->fetchAll()];
+    }
+    return [
+        'meta'=>['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,
+            'state'=>$total ? 'PARTIAL_COVERAGE' : 'NO_DATA'],
+        'columns'=>$columns,'rows'=>$rows,'charts'=>$charts,
+        'kpis'=>[
+            ['label'=>'Cotizaciones emitidas','value'=>$total ?: null,'unit'=>'documentos','sample_size'=>$total],
+            ['label'=>'Cohorte madura vigente','value'=>$total ? $eligible : null,'unit'=>'documentos','sample_size'=>$total],
+            ['label'=>'Conversiones vigentes en ventana','value'=>$eligible ? $converted : null,'unit'=>'documentos','sample_size'=>$eligible],
+            ['label'=>'Tasa observada','value'=>$eligible ? round(100*$converted/$eligible,2) : null,'unit'=>'%',
+                'numerator'=>$converted,'denominator'=>$eligible,'sample_size'=>$eligible],
+            ['label'=>'Tiempo medio observado','value'=>$converted ? round((float)$stats['mean_days'],2) : null,
+                'unit'=>'días corridos','sample_size'=>$converted],
+        ],
+        'warnings'=>[
+            "Ventana: día de emisión y {$days} días calendario adicionales; se considera madura desde el día siguiente, en hora de Lima.",
+            'La tasa usa estado actual de cotización y destino: no reconstruye anulaciones históricas. Se cuenta una cotización una sola vez.',
+            'Se usa la fecha de registro del vínculo o, para una clave directa, la de creación del destino; esta última no demuestra cuándo se asignó la clave. Vínculos ausentes o incorporados a posteriori afectan la cobertura.',
+            'El importe convertido no se calcula: las conversiones directas y descuentos no siempre tienen aplicaciones por línea conciliables. La moneda e importe cotizados son originales.',
+        ],
+    ];
+}
