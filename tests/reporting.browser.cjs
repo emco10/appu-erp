@@ -51,6 +51,14 @@ const { chromium, expect } = require('@playwright/test');
       await expect(page.getByRole('columnheader', {name: 'Aplicación', exact: true})).toBeVisible();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
+      await page.goto('/views/reportes/analisis?report=R31');
+      await expect(page.getByRole('heading', {name: 'Calidad e integridad', exact: true})).toBeVisible();
+      await expect(page.locator('#appu-report-rule-summary')).toBeVisible();
+      await page.locator('select[name="rule"]').selectOption('overapplied');
+      await page.getByRole('button', {name: 'Consultar', exact: true}).click();
+      await expect(page.locator('#appu-report-status')).toContainText('Sin datos suficientes');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+      assert.deepEqual(errors, []);
       await page.close();
     }
   } finally {

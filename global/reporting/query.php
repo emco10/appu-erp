@@ -4,6 +4,7 @@ require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/stock.php';
 require_once __DIR__ . '/kardex.php';
 require_once __DIR__ . '/flow.php';
+require_once __DIR__ . '/quality.php';
 require_once __DIR__ . '/../reporting.php';
 
 const APPU_REPORT_EXPORT_LIMIT = 5000;
@@ -87,6 +88,7 @@ function app_reporting_run(PDO $pdo, string $code, array $report, array $filters
             'R08' => app_reporting_stock($pdo, $filters, $export, app_can('reports.cost.view')),
             'R09' => app_reporting_kardex($pdo, $filters, $export, app_can('reports.cost.view')),
             'R30' => app_reporting_document_flow($pdo, $filters, $export),
+            'R31' => app_reporting_quality($pdo, $filters, $export),
         };
         $pdo->commit();
     } catch (Throwable $exception) {
@@ -130,6 +132,10 @@ function app_reporting_export_csv(array $result): void
         'Cobertura' => $meta['state'], 'Limitaciones' => implode(' ', $result['warnings']),
     ] as $label => $value) {
         fputcsv($out, [$label, app_reporting_csv_cell($value)], ';', '"', '');
+    }
+    if (isset($meta['selected_rule'])) {
+        fputcsv($out, ['Regla efectiva', app_reporting_csv_cell($meta['selected_rule'] . ' ' . $meta['selected_rule_label'])], ';', '"', '');
+        fputcsv($out, ['Evaluados', $meta['tested_rows']], ';', '"', '');
     }
     fputcsv($out, array_column($result['columns'], 'label'), ';', '"', '');
     foreach ($result['rows'] as $row) {

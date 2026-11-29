@@ -6,6 +6,7 @@ function app_sidebar_catalog(): array
     return [
         'm_inicio' => ['Inicio', 'tachometer-alt', 'home'],
         'm_gestion' => ['Gestión', 'sliders-h', [
+            'm_r31_quality_report' => ['Calidad e integridad', 'tasks', 'reportes/analisis?report=R31'],
             'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
             'm_gestion_general' => ['Configuración general', 'cog', 'gestion/index'],
             'm_almacenes' => ['Almacenes', 'warehouse', 'productos/almacenes'],
@@ -106,16 +107,22 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
 
         $route = 'views/' . explode('?', $target, 2)[0];
         $reportCode = $_GET['report'] ?? '';
-        if (in_array($id, ['m_r08_stock_report', 'm_kardex_report'], true) && (!app_can('reports.view') || !app_can('inventory.view'))) {
-            continue;
-        }
+
         // The menu links to the report, independently of any type on the current URL.
-        $permission = $target === 'trazabilidad/flujo' ? 'reports.view' : app_view_permission($route);
+        if ($route === 'views/reportes/analisis') {
+            require_once __DIR__ . '/reporting/catalog.php';
+            parse_str(parse_url($target, PHP_URL_QUERY) ?? '', $reportQuery);
+            $entry = app_reporting_catalog()[$reportQuery['report'] ?? ''] ?? null;
+            $permission = !$entry || app_reporting_can_view($entry) ? 'reports.view' : null;
+        } else {
+            $permission = $target === 'trazabilidad/flujo' ? 'reports.view' : app_view_permission($route);
+        }
         if ($permission !== null && app_can($permission)) {
             $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
                 'm_r08_stock_report' => $reportCode === 'R08',
                 'm_kardex_report' => $reportCode === 'R09',
                 'm_r30_trace_report' => $reportCode === 'R30',
+                'm_r31_quality_report' => $reportCode === 'R31',
                 'm_report_catalog' => $reportCode === '',
                 default => true,
             }];

@@ -48,3 +48,5 @@ La ruta propuesta para cada código es `views/reportes/analisis?report=<código>
 **Avance de R09.** Disponible en QA con apertura, acumulados físicos y valorizados, filtros que preservan el saldo, paginación completa del rango, cobertura y CSV. Pendientes XLSX/PDF y validación con volumen de staging.
 
 **Avance de R30.** Disponible en QA por cabecera y línea con grafo de detalle, estado y reversión, cantidades, contador de movimientos relacionados, control de ambos extremos, excepciones y CSV. Pendientes XLSX/PDF y pruebas de rendimiento de staging.
+
+**Avance de R31.** Disponible en QA con 11 controles de lectura, denominadores independientes, resumen por regla, excepciones paginadas, enlaces a registros autorizados, gráfico de recuentos y CSV para la regla seleccionada. Continúan pendientes la revisión/asignación, el historial de detecciones y tendencia, XLSX/PDF y las pruebas en staging.

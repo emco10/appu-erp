@@ -43,3 +43,11 @@ Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra
 - `tests/session-auth-http.php` comprueba con un perfil de ventas que un vínculo con extremo logístico se excluye en el reporte y en la lista anterior, que el actor se reserva a auditoría y que la exportación deniega al perfil de consulta.
 - Chromium a 1366 y 390 px verificó el cambio de nivel y su respuesta HTTP, las columnas que corresponden a líneas y la ausencia de desborde. El grafo contextual y los flujos transaccionales conservan sus pruebas anteriores.
 - La regresión completa terminó con código 0, incluidas 47 rutas HTTP, 15 historiales, R08/R09 y el flujo con sesión real. No se ejecutaron migraciones.
+
+## Evidencia R31
+
+- `tests/reporting-quality-http.php` comprueba nueve controles con datos sintéticos de QA. Incluye stock maestro discrepante, saldo negativo, reserva excesiva, movimientos sin referencia válida, SKU normalizado duplicado, maestro incompleto, moneda incompatible, anulación con residual y fecha imposible. Valida también casos conformes, universo vacío, CSV con denominador, exclusión de datos del proveedor, paginación y ausencia de escritura en las fuentes.
+- `tests/reporting-flow-http.php` cubre los otros dos controles con una aplicación incompatible y un exceso acumulado al destino. Los escenarios previos de relaciones válidas y reversión siguen pasando.
+- `tests/session-auth-http.php` valida que el perfil de inventario sin permiso de auditoría no puede abrir el endpoint de R31 y no ve su entrada de menú.
+- Chromium comprueba la pantalla, el resumen, la selección de regla y el estado sin datos a 1366 y 390 px. No hubo migraciones ni cambios en producción.
+- Regresión completa con código 0, 145 pruebas JS, 47 rutas HTTP y 15 acciones de historial. Una prueba CLI adicional confirmó que un auditor de inventario sin acceso a ventas no recibe los metadatos de la regla de moneda y no puede solicitarla directamente.

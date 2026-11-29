@@ -59,3 +59,9 @@ R09 permanece parcial por el alcance de XLSX/PDF y de la verificación a volumen
 La consulta de R30 utiliza las relaciones y aplicaciones originales. Reutiliza el catálogo de documentos, el grafo y las reglas de etapas del motor. Los datos se consultan por período y se paginan en la base. La exportación conserva el nivel y los filtros. El reporte no contabiliza saldos ni modifica vínculos.
 
 El endpoint de lista legacy conserva su formato. Su universo ahora incluye solo los vínculos cuyos extremos están autorizados para la sesión. El identificador de actor requiere permiso de auditoría. Las vistas de documento y el grafo conservan sus rutas.
+
+## Calidad R31 en QA
+
+Entrada en Gestión y catálogo de reportes. El acceso requiere `reports.view` y `reports.audit.view`. Cada regla se restringe además al dominio que le corresponde. Las métricas documentales reutilizan la verificación de R30 y su control de ambos extremos. El servicio trabaja sobre una vista consistente de lectura y exporta únicamente el detalle de la regla seleccionada con su denominador.
+
+Para revisión y tendencia se requiere un registro de observaciones separado del libro transaccional, con identidad estable de regla, entidad e ID. Las futuras anotaciones y capturas históricas usarán un permiso de gestión separado y un registro de autor y fecha. La consulta será de solo lectura y se conservará el historial cuando se resuelva una excepción.

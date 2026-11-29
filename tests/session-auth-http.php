@@ -29,6 +29,11 @@ try{
  [$status] = $request('/views/reportes/analisis?report=R08');
  authHttpAssert($status === 403, 'Report page exposed without inventory permission.');
  $grant->execute([$role, 'inventory.view']);
+ [$status] = $request('/modules/reportes/consulta.php?report=R31');
+ authHttpAssert($status === 403, 'R31 exposed quality data without audit permission.');
+ [$status, , $inventoryReport] = $request('/views/reportes/analisis?report=R08');
+ authHttpAssert($status === 200 && !str_contains($inventoryReport, 'id="m_r31_quality_report"'),
+    'R31 menu item is visible without audit permission.');
  [$status, $body] = $request($report);
  authHttpAssert($status === 200 && !in_array('inventory_value', array_column($body['columns'], 'key'), true)
     && $body['meta']['currency'] === null, 'Report leaked cost without permission.');

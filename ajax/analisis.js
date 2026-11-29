@@ -81,6 +81,20 @@ $(function () {
       cards.append(card);
     });
 
+    const ruleSummary = root.find('#appu-report-rule-summary').empty().prop('hidden', !data.rule_summary?.length);
+    if (data.rule_summary?.length) {
+      const tableWrapper = $('<div class="table-responsive">').appendTo(ruleSummary);
+      const summaryTable = $('<table class="table table-sm mb-0">').appendTo(tableWrapper);
+      const heading = $('<tr>').appendTo($('<thead>').appendTo(summaryTable));
+      ['Regla', 'Evaluados', 'Excepciones', 'Conformidad'].forEach(label => heading.append($('<th scope="col">').text(label)));
+      const summaryBody = $('<tbody>').appendTo(summaryTable);
+      data.rule_summary.forEach(rule => {
+        const row = $('<tr>').appendTo(summaryBody);
+        [rule.label, rule.universe, rule.universe ? rule.exceptions : 'N/D',
+          rule.conformity === null ? 'N/D' : rule.conformity + ' %'].forEach(value => row.append($('<td>').text(value)));
+      });
+      if (meta.tested_rows && !meta.total_rows) status.text('La regla no detectó excepciones en los registros evaluados.');
+    }
     const header = $('<tr>');
     data.columns.forEach(column => header.append($('<th scope="col">').text(column.label)));
     root.find('thead').empty().append(header);

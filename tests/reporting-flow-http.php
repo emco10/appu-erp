@@ -100,6 +100,15 @@ try {
     flow_check($status === 200 && $over['kpis'][2]['value'] === 2
         && count(array_filter($over['rows'], static fn ($row) => $row['integrity'] === 'Cantidad acumulada superior al destino')) === 2,
         'No se detecto sobreaplicacion acumulada al destino.');
+    $quality = '/modules/reportes/consulta.php?report=R31&rule=';
+    [$status,$excess] = $http->request($quality.'overapplied');
+    $ownBilling = array_column($billing,'id');
+    $matches = array_intersect($ownBilling,array_column($excess['rows'],'entity_id'));
+    flow_check($status === 200 && count($matches) === 2, 'R31 did not verify excessive application totals.');
+    $pdo->prepare('UPDATE tbl_document_line_application SET target_line_id=2147483000 WHERE id=?')->execute([$reversal['id']]);
+    [$status,$broken] = $http->request($quality.'line_integrity');
+    flow_check($status === 200 && in_array($reversal['id'],array_column($broken['rows'],'entity_id'),true),
+        'R31 did not detect an invalid application line.');
     echo "PASS HTTP traceability grain, graph links, one-to-many, many-to-one, reversals, inventory and orphan\n";
 } finally {
     if ($pdo->inTransaction()) {

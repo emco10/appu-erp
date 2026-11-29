@@ -61,3 +61,22 @@ El total de todo el historial registrado se contrasta con la existencia vigente 
 Cada vista usa un grano independiente. Las cabeceras muestran aristas registradas con ambos tipos autorizados. La verificación de cabecera comprueba existencia de ambos extremos. La aplicación de línea comprueba pertenencia de ambas líneas, etapa admitida por el motor, artículo, estado, cantidad registrada y acumulados vigentes por etapa. El mismo destino puede recibir aplicaciones de varios orígenes si su cantidad se respeta.
 
 El saldo vigente descuenta únicamente aplicaciones activas de todos los documentos elegibles de esa etapa. La fecha filtra la creación del vínculo y no convierte el saldo vigente en un saldo histórico. Si el perfil no puede ver todos los tipos necesarios, el saldo no se expone y la validación dependiente se indica como alcance parcial. El porcentaje usa registros verificables como denominador y conserva el tamaño de muestra previo a esa exclusión. Una reversión permanece visible y libera el saldo. Una relación con cabecera huérfana se cuenta como excepción y solo enlaza el extremo existente. Los movimientos se cuentan cuando hay una referencia a la línea destino y permiso de inventario.
+
+### R31 · Calidad e integridad
+
+La consulta evalúa el estado actual de cada regla y muestra una fila por excepción dentro de la regla seleccionada. Su universo considera únicamente entidades verificables bajo los permisos de la sesión. Cada conformidad divide registros sin excepción entre registros evaluados de esa regla. Sin denominador no se calcula porcentaje. Los porcentajes de reglas distintas se muestran por separado y no se promedian.
+
+| Regla | Universo y prueba |
+|---|---|
+| Stock maestro y almacenes | Artículos registrados, cuya cantidad del maestro se compara con la suma de posiciones por almacén. |
+| Saldos fuera de rango | Posiciones artículo–almacén, con físico negativo, reserva negativa o reserva superior al físico. |
+| Referencia de movimiento | Movimientos cuyo tipo actual requiere documento, con tipo vacío o de una fuente conocida y autorizada. Las entradas y ajustes legacy pueden carecer de documento. |
+| Duplicados | SKU no vacío normalizado con mayúsculas y sin espacios en extremos. Una coincidencia se muestra por artículo involucrado. |
+| Clientes y proveedores | Documento y nombre de cliente, código y razón social de proveedor. La identidad técnica de consumidor final queda fuera del universo de identificación del cliente. |
+| Compatibilidad de aplicaciones | Aplicaciones que pueden verificarse con el motor y los extremos autorizados. Incluye etapa, pertenencia de líneas, artículo y estado. |
+| Cantidades en exceso | Aplicaciones con cantidades comparables y alcance suficiente. Compara cantidad aplicada o acumulado activo contra origen y destino. |
+| Monedas de notas de crédito | Notas cuyo comprobante de origen se puede resolver. Usa normalización MN/PEN y ME/USD antes de comparar. |
+| Reversiones de inventario | Documentos de inventario anulados con residual físico o de valor por artículo y almacén en el registro de movimientos. |
+| Fecha de inventario | Documento de inventario con fecha contable de calendario inválida. |
+
+La hora mostrada corresponde a la detección durante el cálculo actual. Las excepciones se reportan sin corregir ni guardar cambios sobre las fuentes. El estado de revisión, asignación y tendencia requieren historial persistente. En esta entrega se explicita esa brecha.

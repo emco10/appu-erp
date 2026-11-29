@@ -65,6 +65,7 @@ $base = $functions->direct_sistema();
                                                     <?php endforeach; ?>
                                                 <?php else: ?>
                                                     <?php foreach ($filter['options'] as $value => $label): ?>
+                                                        <?php if (isset($filter['option_permissions'][$value]) && !app_can($filter['option_permissions'][$value])) continue; ?>
                                                         <option value="<?= e($value) ?>"><?= e($label) ?></option>
                                                     <?php endforeach; ?>
                                                 <?php endif; ?>
@@ -92,6 +93,7 @@ $base = $functions->direct_sistema();
                     <div id="appu-report-results" hidden>
                         <div id="appu-report-kpis" class="row"></div>
                         <section id="appu-report-chart" class="card" hidden></section>
+                        <section id="appu-report-rule-summary" class="card" hidden></section>
                         <section class="card" aria-labelledby="appu-report-table-title">
                             <header class="card-header d-flex align-items-center justify-content-between">
                                 <h2 class="h6 mb-0" id="appu-report-table-title"><?= e($report['table_title']) ?></h2>

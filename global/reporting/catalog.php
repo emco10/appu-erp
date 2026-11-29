@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../../modules/inventory/stock.php';
+require_once __DIR__ . '/quality-rules.php';
 
 function app_reporting_movement_types(): array
 {
@@ -74,6 +75,22 @@ function app_reporting_catalog(): array
             ],
             'sorts' => ['newest' => 'Recientes primero', 'oldest' => 'Antiguos primero'],
             'table_title' => 'Relaciones y aplicaciones',
+        ],
+        'R31' => [
+            'title' => 'Calidad e integridad',
+            'group' => 'Gestión y auditoría',
+            'permission' => 'reports.audit.view',
+            'purpose' => 'Revisa excepciones actuales y su evidencia por regla.',
+            'source' => 'Maestros, inventario, comprobantes y aplicaciones documentales',
+            'definition' => 'Conformidad por regla = (evaluados − excepciones) / evaluados.',
+            'version' => '1.0',
+            'filters' => [
+                'rule' => ['type' => 'select', 'label' => 'Regla en detalle', 'empty' => 'Primera regla disponible',
+                    'options' => array_map(static fn (array $rule): string => $rule['label'], app_reporting_quality_rules()),
+                    'option_permissions' => array_map(static fn (array $rule): string => $rule['permission'], app_reporting_quality_rules())],
+            ],
+            'sorts' => ['lowest' => 'ID ascendente', 'highest' => 'ID descendente'],
+            'table_title' => 'Excepciones detectadas',
         ],
     ];
 }
