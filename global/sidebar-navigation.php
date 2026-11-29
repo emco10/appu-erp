@@ -60,6 +60,7 @@ function app_sidebar_catalog(): array
             'm_transferencias' => ['Transferencia de stock', 'exchange-alt', 'productos/transferencias'],
             'm_stock_almacen' => ['Stock por almacén y lote', 'warehouse', 'productos/stock-por-almacen'],
             'm_r08_stock_report' => ['Disponibilidad por almacén', 'chart-bar', 'reportes/analisis?report=R08'],
+            'm_kardex_report' => ['Kardex por almacén', 'history', 'reportes/analisis?report=R09'],
             'm_historial_movimiento' => ['Auditoría de movimientos', 'history', 'productos/historial-movimiento'],
         ]],
         'm_finanzas' => ['Finanzas', 'money-check-alt', [
@@ -104,7 +105,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
 
         $route = 'views/' . explode('?', $target, 2)[0];
         $reportCode = $_GET['report'] ?? '';
-        if ($id === 'm_r08_stock_report' && (!app_can('reports.view') || !app_can('inventory.view'))) {
+        if (in_array($id, ['m_r08_stock_report', 'm_kardex_report'], true) && (!app_can('reports.view') || !app_can('inventory.view'))) {
             continue;
         }
         // The menu links to the report, independently of any type on the current URL.
@@ -112,6 +113,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
         if ($permission !== null && app_can($permission)) {
             $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
                 'm_r08_stock_report' => $reportCode === 'R08',
+                'm_kardex_report' => $reportCode === 'R09',
                 'm_report_catalog' => $reportCode === '',
                 default => true,
             }];

@@ -2,8 +2,21 @@
 
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/stock.php';
+require_once __DIR__ . '/kardex.php';
+require_once __DIR__ . '/../reporting.php';
 
 const APPU_REPORT_EXPORT_LIMIT = 5000;
+
+class AppReportingPermissionException extends RuntimeException {}
+
+function app_reporting_page(array $filters, int $totalRows, bool $export): array
+{
+    if ($export && $totalRows > APPU_REPORT_EXPORT_LIMIT) {
+        throw new InvalidArgumentException('La descarga admite hasta 5000 filas. Reduce el universo con los filtros.');
+    }
+    $size = $export ? APPU_REPORT_EXPORT_LIMIT : $filters['page_size'];
+    return [$export ? 1 : min($filters['page'], max(1, (int) ceil($totalRows / $size))), $size];
+}
 
 function app_reporting_integer(array $input, string $key, int $default, int $maximum): int
 {
@@ -40,6 +53,8 @@ function app_reporting_filters(array $input, array $report): array
                 throw new InvalidArgumentException('La búsqueda debe tener hasta 100 caracteres de texto.');
             }
             $filters[$key] = trim($value);
+        } elseif ($filter['type'] === 'date') {
+            $filters[$key] = ($input[$key] ?? '') === '' ? app_reporting_default_date($filter['offset']) : $input[$key];
         } elseif ($filter['type'] === 'select') {
             $value = $input[$key] ?? '';
             if (!is_string($value) || ($value !== '' && !isset($filter['options'][$value]))) {
@@ -48,6 +63,13 @@ function app_reporting_filters(array $input, array $report): array
             $filters[$key] = $value;
         } else {
             $filters[$key] = app_reporting_integer($input, $key, 0, 2147483647);
+        }
+    }
+    if (isset($filters['date_from'], $filters['date_to'])) {
+        app_report_date_range($filters['date_from'], $filters['date_to']);
+        if ((new DateTimeImmutable($filters['date_from']))->diff(new DateTimeImmutable($filters['date_to']))->days > 365
+            || $filters['date_from'] < '1000-01-01' || $filters['date_to'] >= '9999-12-31') {
+            throw new InvalidArgumentException('Consulta un intervalo de hasta 366 días.');
         }
     }
     return $filters;
@@ -62,6 +84,7 @@ function app_reporting_run(PDO $pdo, string $code, array $report, array $filters
         $cutoff = new DateTimeImmutable((string) $pdo->query('SELECT NOW(6)')->fetchColumn(), new DateTimeZone('America/Lima'));
         $data = match ($code) {
             'R08' => app_reporting_stock($pdo, $filters, $export, app_can('reports.cost.view')),
+            'R09' => app_reporting_kardex($pdo, $filters, $export, app_can('reports.cost.view')),
         };
         $pdo->commit();
     } catch (Throwable $exception) {

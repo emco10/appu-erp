@@ -34,6 +34,12 @@ try{
     && $body['meta']['currency'] === null, 'Report leaked cost without permission.');
  [$status] = $request($report.'&format=csv');
  authHttpAssert($status === 403, 'Report exported without export permission.');
+ $kardex = '/modules/reportes/consulta.php?report=R09';
+ [$status, $body] = $request($kardex);
+ authHttpAssert($status === 200 && !array_intersect(['unit_cost', 'value_delta', 'user_id'], array_column($body['columns'], 'key')),
+    'Kardex leaked actor or historical cost without permission.');
+ [$status] = $request($kardex.'&user_id=1');
+ authHttpAssert($status === 403, 'Kardex allowed actor lookup without audit permission.');
  [$status]=$request('/modules/cotizaciones/consultar-documento.php?id=0');
  authHttpAssert($status===403,'La oferta está accesible sin permiso de ventas.');
  $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id)SELECT ?,id FROM tbl_permission WHERE code=?')->execute([$role,'sales.view']);

@@ -47,3 +47,9 @@ La ruta propuesta de catálogo y el endpoint de consulta ya sirven R08. La confi
 La entrada de catálogo exige `reports.view`. La ficha y el endpoint de R08 exigen además `inventory.view`. El costo exige `reports.cost.view` y el CSV exige `reports.export`. Con el esquema actual los dos últimos se satisfacen por la capacidad administrativa existente. Las concesiones detalladas se incorporarán en una migración de permisos tras verificar perfiles y staging. No hubo migraciones ni escrituras fuera de QA.
 
 R08 sigue parcial. Falta ligar el aprovisionamiento pendiente a un destino comprobable, definir mínimos reales y completar exportaciones XLSX y PDF. El reporte acota su alcance a saldos registrados en el corte de consulta y muestra los límites. La consulta antigua y su contrato siguen vigentes.
+
+## Kardex R09 en QA
+
+R09 reutiliza la vista de análisis y el endpoint de consulta/exportación. Añade filtros de fechas, SKU, almacén, tipo, referencia y usuario autorizado. Ordena y pagina en SQL. Muestra movimientos, costo histórico cuando hay evidencia, apertura y saldo acumulado. Incluye gráficos de composición y de saldo por fecha cuando hay una única posición conciliada. El enlace a la fuente se habilita mediante el catálogo documental y permisos efectivos. Las posiciones con diferencias de apertura conservan el movimiento y muestran saldo N/D.
+
+R09 permanece parcial por el alcance de XLSX/PDF y de la verificación a volumen de staging. No se alteraron movimientos, documentos ni esquema de producción. Se mantiene el módulo legacy de auditoría de movimientos.

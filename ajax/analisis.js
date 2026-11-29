@@ -14,6 +14,46 @@ $(function () {
   let filters;
   let page = 1;
 
+  function renderTrend(section, chart) {
+    const series = chart.series;
+    const values = series.map(point => Number(point.value));
+    const low = Math.min(0, ...values);
+    const high = Math.max(0, ...values);
+    const span = high - low || 1;
+    const canvas = $('<canvas class="w-100" width="720" height="150" aria-hidden="true">').appendTo(section)[0];
+    const context = canvas.getContext('2d');
+    const dates = series.map(point => Date.parse(point.label));
+    const duration = dates.at(-1) - dates[0] || 1;
+    const x = index => 45 + (dates[index] - dates[0]) / duration * 640;
+    const y = value => 120 - (value - low) / span * 100;
+    if (context) {
+      context.strokeStyle = '#d4dde2';
+      context.beginPath();
+      context.moveTo(45, y(0));
+      context.lineTo(685, y(0));
+      context.stroke();
+      context.strokeStyle = '#164e76';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(x(0), y(values[0]));
+      values.slice(1).forEach((value, offset) => {
+        const index = offset + 1;
+        context.lineTo(x(index), y(values[index - 1]));
+        context.lineTo(x(index), y(value));
+      });
+      context.stroke();
+      context.fillStyle = '#164e76';
+      if (values.length === 1) context.fillRect(x(0) - 2, y(values[0]) - 2, 4, 4);
+      context.fillText(series[0].label, 45, 140);
+      if (series.length > 1) context.fillText(series.at(-1).label, 627, 140);
+      context.fillText(String(low), 5, y(low));
+      if (high !== low) context.fillText(String(high), 5, y(high));
+    }
+    const details = $('<details>').append($('<summary>').text('Saldos por fecha (' + chart.unit + ')')).appendTo(section);
+    const list = $('<ul class="mb-1">').appendTo(details);
+    series.forEach(point => list.append($('<li>').text(point.label + ' · ' + point.value + ' ' + chart.unit)));
+  }
+
   function render(data) {
     const meta = data.meta;
     page = meta.page;
@@ -21,7 +61,12 @@ $(function () {
     root.find('#appu-report-source').text(meta.source + ' · Corte ' + new Intl.DateTimeFormat('es-PE', {
       timeZone: meta.timezone, dateStyle: 'short', timeStyle: 'short'
     }).format(new Date(meta.data_as_of)) + ' (Lima)');
-    status.toggleClass('text-danger', false).text(meta.state === 'NO_DATA' ? 'Sin registros para los filtros aplicados.' : '');
+    const stateMessages = {
+      NO_DATA: 'Sin registros para los filtros aplicados.',
+      PARTIAL_COVERAGE: 'Cobertura parcial. Revisa la definición y las limitaciones del reporte.',
+      NOT_COMPUTABLE: 'Sin datos suficientes para calcular el resultado.'
+    };
+    status.removeClass('text-danger').text(stateMessages[meta.state] || '');
 
     const cards = root.find('#appu-report-kpis').empty();
     data.kpis.forEach(function (kpi) {
@@ -47,6 +92,8 @@ $(function () {
         if (column.key === 'product_code') {
           $('<a>').attr('href', root.data('base') + '/views/productos/registro-producto?record_id=' + encodeURIComponent(row.product_id))
             .text(row[column.key]).appendTo(cell);
+        } else if (column.key === 'reference' && row.reference_path) {
+          $('<a>').attr('href', root.data('base') + row.reference_path).text(row[column.key]).appendTo(cell);
         } else {
           cell.text(row[column.key] ?? 'N/D');
         }
@@ -58,11 +105,18 @@ $(function () {
     const chart = root.find('#appu-report-chart').empty().prop('hidden', !data.charts.length);
     data.charts.forEach(function (group) {
       const section = $('<div class="card-body py-2">').append($('<h2 class="h6">').text(group.title));
+      if (group.kind === 'line') {
+        renderTrend(section, group);
+        chart.append(section);
+        return;
+      }
       const maximum = Math.max(1, ...group.series.map(point => Number(point.value)));
       group.series.forEach(function (point) {
         const item = $('<div class="d-flex align-items-center flex-wrap mb-1">');
         $('<button type="button" class="btn btn-link btn-sm pl-0">').text(point.label).appendTo(item).on('click', function () {
-          root.find('#appu-report-warehouse_id-filter').val(String(point.warehouse_id));
+          Object.entries(point.filter || {}).forEach(function ([name, value]) {
+            form.find('[name]').filter(function () { return this.name === name; }).val(String(value));
+          });
           form.trigger('submit');
         });
         item.append($('<meter class="mr-2">').attr({max: maximum, value: point.value, 'aria-label': point.label}).text(point.value));

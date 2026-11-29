@@ -49,3 +49,9 @@
 | KPI-G02 | Registros conformes / universo evaluado por regla | N independiente por regla. No promediar tasas heterogéneas. |
 
 Los umbrales, objetivos y definiciones 1.0 se validan con la fuente del proceso antes de publicarse. Las pruebas funcionales del prototipo son evidencia del software, nunca evidencia causal de mejora operativa.
+
+### R09 · Kardex y verificación de apertura
+
+La fecha del reporte es `tbl_warehouse_movement.registration_date` en Lima. Selecciona hasta 366 días por consulta en cualquier parte del historial registrado. El orden cronológico es fecha de registro e ID. El saldo acumula todos los movimientos de la posición hasta cada fila, con una apertura que suma las filas anteriores al rango. Los filtros de tipo, usuario y referencia se aplican después del acumulado. La paginación y el orden descendente tampoco cambian el saldo.
+
+El total de todo el historial registrado se contrasta con la existencia vigente en la misma transacción de lectura. Si cantidad o valor difieren se oculta el saldo correspondiente, se conserva el movimiento y se informa cobertura parcial. La igualdad es una conciliación con el dato registrado. La cobertura de inventario anterior a la migración no se puede certificar por esa igualdad. Los movimientos físicos cuyo valor registrado es cero dejan el costo unitario como N/D. La valoración es el efecto registrado en moneda base y requiere permiso. El actor se muestra por ID con permiso de auditoría. La referencia y el enlace se limitan a los tipos documentales permitidos para el perfil.

@@ -29,3 +29,10 @@ Registrar por reporte código de prueba, grano, estado, corte, permisos, muestra
 - `tests/session-auth-http.php` con autenticación real acredita JSON 401, acceso 403 sin permiso base o sin inventario, vista denegada y falta de costo/exportación en el perfil de consulta.
 - `tests/reporting.browser.cjs` abre el catálogo y R08 a 1366 y 390 px. Verifica búsqueda vacía, limpieza, estado visible y ausencia de desbordamiento horizontal o errores JS. La comprobación del detalle con filas positivas pertenece a la prueba HTTP.
 - `tests/run-all-qa.ps1` terminó con código 0. El runner ahora incluye las tres regresiones separadas de reportes, TC y reportería. Se conservaron las rutas existentes.
+
+## Evidencia R09
+
+- `tests/reporting-kardex-http.php` pasó en MariaDB QA. Se verificaron apertura 20, entrada 5, salida 7, cierre 18, ajuste de valor sin alterar cantidad, reversión posterior, devolución sin costo, dos movimientos en el mismo segundo y apertura incompleta. La última página de 100 filas sobre 10 000 movimientos respondió en 0,54 s en la regresión local. También se verificaron páginas contiguas, límite CSV, filtro combinado y último saldo diario.
+- El caso de sesión real verifica que los campos de costo y usuario están ausentes para el perfil de inventario y que el filtro por usuario requiere permiso de auditoría.
+- El recorrido Chromium a 1366 y 390 px revisó acceso desde el catálogo, fechas por defecto, rango invertido, restablecimiento y ausencia de desborde horizontal. Las series pobladas se verificaron en el contrato HTTP.
+- La regresión completa `tests/run-all-qa.ps1` pasó. Los tiempos de QA local no son una estimación de capacidad de Hostinger.

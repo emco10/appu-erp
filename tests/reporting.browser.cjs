@@ -23,6 +23,20 @@ const { chromium, expect } = require('@playwright/test');
       await expect(page.locator('#appu-report-results')).toBeVisible();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
+      await page.goto('/views/reportes/analisis?report=R09');
+      await expect(page.getByRole('heading', {name: /Kardex por almac/})).toBeVisible();
+      const from = page.getByLabel('Desde', {exact: true});
+      const to = page.getByLabel('Hasta', {exact: true});
+      await expect(from).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+      await from.fill('2026-02-02');
+      await to.fill('2026-02-01');
+      await page.getByRole('button', {name: 'Consultar', exact: true}).click();
+      await expect(page.locator('#appu-report-status')).toContainText(/fecha inicial/);
+      await page.getByRole('button', {name: 'Limpiar', exact: true}).click();
+      await expect(from).not.toHaveValue('2026-02-02');
+      await expect(page.locator('#appu-report-results')).toBeVisible();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+      assert.deepEqual(errors, []);
       await page.close();
     }
   } finally {

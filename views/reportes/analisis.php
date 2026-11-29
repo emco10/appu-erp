@@ -44,12 +44,18 @@ $base = $functions->direct_sistema();
                         <div class="card-body">
                             <form id="appu-report-filters" class="form-row align-items-end">
                                 <?php foreach ($report['filters'] as $name => $filter): ?>
-                                    <?php if (!isset($filter['label'])) continue; ?>
+                                    <?php if (!isset($filter['label']) || (isset($filter['permission']) && !app_can($filter['permission']))) continue; ?>
                                     <div class="col-md form-group mb-2">
                                         <label for="<?= e('appu-report-' . $name . '-filter') ?>"><?= e($filter['label']) ?></label>
                                         <?php if ($filter['type'] === 'text'): ?>
                                             <input id="<?= e('appu-report-' . $name . '-filter') ?>" name="<?= e($name) ?>"
                                                    type="search" maxlength="100" class="form-control">
+                                        <?php elseif ($filter['type'] === 'date'): ?>
+                                            <input id="<?= e('appu-report-' . $name . '-filter') ?>" name="<?= e($name) ?>"
+                                                   type="date" value="<?= e(app_reporting_default_date($filter['offset'])) ?>" class="form-control">
+                                        <?php elseif ($filter['type'] === 'id'): ?>
+                                            <input id="<?= e('appu-report-' . $name . '-filter') ?>" name="<?= e($name) ?>"
+                                                   type="number" min="1" max="2147483647" class="form-control">
                                         <?php else: ?>
                                             <select id="<?= e('appu-report-' . $name . '-filter') ?>" name="<?= e($name) ?>" class="form-control">
                                                 <option value=""><?= e($filter['empty']) ?></option>

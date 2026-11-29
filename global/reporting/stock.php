@@ -40,9 +40,7 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
     $summary->execute($params);
     $totals = $summary->fetch();
     $totalRows = (int) $totals['total_rows'];
-    if ($export && $totalRows > APPU_REPORT_EXPORT_LIMIT) {
-        throw new InvalidArgumentException('La descarga admite hasta 5000 filas. Reduce el universo con los filtros.');
-    }
+
 
     $currency = null;
     $warnings = [
@@ -87,8 +85,7 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
     $order = $filters['sort'] === 'available'
         ? 'available_quantity, product.code, stock.product_id, stock.warehouse_id'
         : 'product.code, stock.product_id, stock.warehouse_id';
-    $size = $export ? APPU_REPORT_EXPORT_LIMIT : $filters['page_size'];
-    $page = $export ? 1 : min($filters['page'], max(1, (int) ceil($totalRows / $size)));
+    [$page, $size] = app_reporting_page($filters, $totalRows, $export);
     $query = $pdo->prepare(
         'SELECT stock.warehouse_id, stock.product_id, product.code AS product_code, product.name AS product_name,
         product.brand, warehouse.name AS warehouse_name, product.unit_value AS unit, stock.quantity,
@@ -108,7 +105,12 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
         $chart = $pdo->prepare('SELECT stock.warehouse_id, warehouse.name AS label, COUNT(*) AS value' . $scope
             . ' GROUP BY stock.warehouse_id, warehouse.name ORDER BY value DESC, stock.warehouse_id LIMIT 12');
         $chart->execute($params);
-        $charts[] = ['title' => 'Posiciones por almacén (hasta 12)', 'unit' => 'SKU–almacén', 'series' => $chart->fetchAll()];
+        $series = $chart->fetchAll();
+        foreach ($series as &$point) {
+            $point['filter'] = ['warehouse_id' => $point['warehouse_id']];
+        }
+        unset($point);
+        $charts[] = ['title' => 'Posiciones por almacén (hasta 12)', 'unit' => 'SKU–almacén', 'series' => $series];
     }
     return [
         'meta' => [

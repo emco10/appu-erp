@@ -1,5 +1,18 @@
 <?php
 
+require_once __DIR__ . '/../../modules/inventory/stock.php';
+
+function app_reporting_movement_types(): array
+{
+    return [
+        STOCK_MOVEMENT_ENTRY => 'Entrada', STOCK_MOVEMENT_ADJUSTMENT => 'Ajuste',
+        STOCK_MOVEMENT_SALE => 'Salida comercial', STOCK_MOVEMENT_CUSTOMER_RETURN => 'Devolución de cliente',
+        STOCK_MOVEMENT_DOCUMENT_REVERSAL => 'Reversión', STOCK_MOVEMENT_TRANSFER_OUT => 'Traslado de salida',
+        STOCK_MOVEMENT_TRANSFER_IN => 'Traslado de entrada', STOCK_MOVEMENT_COST_ADJUSTMENT => 'Ajuste de costo',
+        STOCK_MOVEMENT_ISSUE => 'Salida de inventario',
+    ];
+}
+
 function app_reporting_catalog(): array
 {
     return [
@@ -21,10 +34,37 @@ function app_reporting_catalog(): array
             'sorts' => ['article' => 'Artículo', 'available' => 'Menor disponibilidad'],
             'table_title' => 'Existencias',
         ],
+        'R09' => [
+            'title' => 'Kardex por almacén',
+            'group' => 'Inventario',
+            'permission' => 'inventory.view',
+            'purpose' => 'Consulta movimientos, saldo inicial y saldo acumulado por artículo y almacén.',
+            'source' => 'Movimientos y existencias por almacén',
+            'definition' => 'Saldo inicial más movimientos en orden de registro. La cobertura se verifica contra el saldo vigente.',
+            'version' => '1.0',
+            'filters' => [
+                'date_from' => ['type' => 'date', 'label' => 'Desde', 'offset' => '-29 days'],
+                'date_to' => ['type' => 'date', 'label' => 'Hasta', 'offset' => 'today'],
+                'warehouse_id' => ['type' => 'warehouse', 'label' => 'Almacén', 'empty' => 'Todos'],
+                'q' => ['type' => 'text', 'label' => 'SKU, nombre o marca'],
+                'movement_type' => ['type' => 'select', 'label' => 'Tipo de movimiento', 'empty' => 'Todos',
+                    'options' => app_reporting_movement_types()],
+                'document' => ['type' => 'text', 'label' => 'Referencia documental'],
+                'user_id' => ['type' => 'id', 'label' => 'Usuario (ID)', 'permission' => 'reports.audit.view'],
+                'product_id' => ['type' => 'id'],
+            ],
+            'sorts' => ['oldest' => 'Antiguos primero', 'newest' => 'Recientes primero'],
+            'table_title' => 'Movimientos de inventario',
+        ],
     ];
 }
 
 function app_reporting_can_view(array $report): bool
 {
     return app_can('reports.view') && app_can($report['permission']);
+}
+
+function app_reporting_default_date(string $offset): string
+{
+    return (new DateTimeImmutable('today', new DateTimeZone('America/Lima')))->modify($offset)->format('Y-m-d');
 }
