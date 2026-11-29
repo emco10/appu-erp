@@ -56,6 +56,21 @@ try {
         if ($rootId>0) app_document_header($pdo,'sales_order',$rootId,true);
     }
 
+    $creditReference = null;
+    if ($documentType === 'CREDIT_NOTE') {
+        $referenceStatement = $pdo->prepare('SELECT referenced_doc_id, referenced_doc_type_id FROM tbl_credit_note WHERE id=?');
+        $referenceStatement->execute([$documentId]);
+        $creditReference = $referenceStatement->fetch();
+        if ($creditReference) {
+            // Use the same lock order as credit note creation.
+            $sourceLock = (int) $creditReference['referenced_doc_type_id'] === 2
+                ? $pdo->prepare('SELECT id FROM tbl_receipt WHERE id=? FOR UPDATE')
+                : $pdo->prepare('SELECT id FROM tbl_invoice WHERE id=? FOR UPDATE');
+            $sourceLock->execute([(int) $creditReference['referenced_doc_id']]);
+            $sourceLock->fetchColumn();
+        }
+    }
+
     $reasonColumn = $documentType === 'CREDIT_NOTE'
         ? ', reason, NULL AS document_subtype'
         : ($documentType === 'INVOICE' ? ', sales_order_id, document_subtype' : ", sales_order_id, 'STANDARD' AS document_subtype");
@@ -140,11 +155,14 @@ try {
     $willBeActiveInInventory = $inventoryRelevant && !in_array($newStatus, [2, 4], true);
 
     if ($wasActiveInInventory !== $willBeActiveInInventory) {
-        $detailStatement = $pdo->prepare(
-            "SELECT item_id AS product_id, item_quantity AS quantity
-             FROM {$config['detail_table']}
-             WHERE {$config['detail_key']} = ?"
-        );
+        $detailStatement = $isCreditNoteReturn
+            ? $pdo->prepare('SELECT item_id AS product_id, SUM(item_quantity) AS quantity
+                FROM tbl_credit_note_detail WHERE credit_note_id = ? GROUP BY item_id')
+            : $pdo->prepare(
+                "SELECT item_id AS product_id, item_quantity AS quantity
+                 FROM {$config['detail_table']}
+                 WHERE {$config['detail_key']} = ?"
+            );
         $detailStatement->execute([$documentId]);
         $items = $detailStatement->fetchAll();
 
@@ -157,14 +175,14 @@ try {
         foreach ($items as $item) {
             $quantity = (float) $item['quantity'];
 
-            if ($documentType === 'CREDIT_NOTE') {
-                $quantityDelta = $willBeActiveInInventory ? $quantity : -$quantity;
-                $movementType = $willBeActiveInInventory
-                    ? STOCK_MOVEMENT_CUSTOMER_RETURN
-                    : STOCK_MOVEMENT_DOCUMENT_REVERSAL;
-                $observation = $willBeActiveInInventory
-                    ? 'Reactivacion de devolucion'
-                    : 'Anulacion de devolucion';
+            $inventoryValueDelta = null;
+            if ($isCreditNoteReturn) {
+                $quantityDelta = -$quantity;
+                $movementType = STOCK_MOVEMENT_DOCUMENT_REVERSAL;
+                $observation = 'Anulacion de devolucion';
+                $inventoryValueDelta = warehouse_customer_return_reversal_value(
+                    $pdo, (int) $documentId, (int) $item['product_id'], $warehouseId, $quantity
+                );
             } else {
                 $quantityDelta = $willBeActiveInInventory ? -$quantity : $quantity;
                 $movementType = $willBeActiveInInventory
@@ -186,7 +204,8 @@ try {
                 (int) $documentId,
                 $documentReference,
                 null,
-                $warehouseId
+                $warehouseId,
+                $inventoryValueDelta
             );
         }
     }
@@ -194,10 +213,8 @@ try {
     $updateStatus = $pdo->prepare("UPDATE {$config['table']} SET status = ?, last_update = NOW() WHERE id = ?");
     $updateStatus->execute([$newStatus, $documentId]);
 
-    if ($documentType === 'CREDIT_NOTE') {
-        $referenceStatement=$pdo->prepare('SELECT referenced_doc_id,referenced_doc_type_id FROM tbl_credit_note WHERE id=?');
-        $referenceStatement->execute([$documentId]);$reference=$referenceStatement->fetch();
-        if($reference) finance_recalculate_credit_notes($pdo,(int)$reference['referenced_doc_id'],(int)$reference['referenced_doc_type_id']);
+    if ($creditReference) {
+        finance_recalculate_credit_notes($pdo, (int) $creditReference['referenced_doc_id'], (int) $creditReference['referenced_doc_type_id']);
     }
 
     if (in_array($documentType, ['INVOICE', 'RECEIPT'], true)) {

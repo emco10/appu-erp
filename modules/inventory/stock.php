@@ -15,6 +15,81 @@ function warehouse_credit_note_returns_stock(string $reason): bool
     return in_array($reason, ['DEVOLUCION_TOTAL', 'DEVOLUCION_ITEM'], true);
 }
 
+function warehouse_customer_return_value(
+    PDO $pdo,
+    array $sourceDocument,
+    string $sourceType,
+    int $productId,
+    int $warehouseId,
+    float $quantity,
+    float $previouslyReturned,
+    float $previouslyRestoredValue
+): float {
+    $documentId = (int) $sourceDocument['id'];
+    if ($sourceType === 'invoice' && ($sourceDocument['inventory_origin'] ?? '') === 'DELIVERY') {
+        $query = $pdo->prepare(
+            "SELECT SUM(application.quantity) AS quantity,
+                    SUM(-movement.inventory_value_delta * application.quantity / -movement.quantity) AS inventory_value
+             FROM tbl_document_line_application application
+             JOIN tbl_warehouse_movement movement ON movement.source_type = 'remission_guide'
+                AND movement.source_id = application.source_id AND movement.document_line_id = application.source_line_id
+             WHERE application.target_type = 'invoice' AND application.target_id = ?
+                AND application.source_type = 'remission_guide' AND application.stage = 'BILLING'
+                AND application.status = 'ACTIVE' AND movement.product_id = ?
+                AND movement.warehouse_id = ? AND movement.type = ? AND movement.quantity < 0"
+        );
+        $query->execute([$documentId, $productId, $warehouseId, STOCK_MOVEMENT_SALE]);
+    } elseif ($sourceType === 'invoice' && ($sourceDocument['document_subtype'] ?? '') === 'RESERVE') {
+        $query = $pdo->prepare(
+            "SELECT -SUM(movement.quantity) AS quantity, -SUM(movement.inventory_value_delta) AS inventory_value
+             FROM tbl_remission_guide guide
+             JOIN tbl_warehouse_movement movement ON movement.source_type = 'remission_guide' AND movement.source_id = guide.id
+             WHERE guide.source_type = 'invoice' AND guide.source_id = ? AND guide.inventory_posted = 1
+                AND guide.status <> 'Anulada' AND movement.product_id = ? AND movement.warehouse_id = ?
+                AND movement.type = ? AND movement.quantity < 0"
+        );
+        $query->execute([$documentId, $productId, $warehouseId, STOCK_MOVEMENT_SALE]);
+    } else {
+        $query = $pdo->prepare(
+            'SELECT -SUM(quantity) AS quantity, -SUM(inventory_value_delta) AS inventory_value
+             FROM tbl_warehouse_movement
+             WHERE source_type = ? AND source_id = ? AND product_id = ? AND warehouse_id = ?
+                AND type = ? AND quantity < 0'
+        );
+        $query->execute([$sourceType, $documentId, $productId, $warehouseId, STOCK_MOVEMENT_SALE]);
+    }
+
+    $issue = $query->fetch();
+    $issuedQuantity = (float) $issue['quantity'];
+    if ($issuedQuantity <= 0 || $previouslyReturned + $quantity > $issuedQuantity + 0.000001) {
+        throw new DomainException('No hay salidas de inventario suficientes para valorizar la devolución del artículo.');
+    }
+
+    $remainingQuantity = $issuedQuantity - $previouslyReturned;
+    $remainingValue = round((float) $issue['inventory_value'] - $previouslyRestoredValue, 4);
+    if ($remainingValue < 0 || $remainingQuantity <= 0) {
+        throw new DomainException('Las devoluciones anteriores no concilian con el costo de la salida de inventario.');
+    }
+
+    return round($remainingValue * min($quantity, $remainingQuantity) / $remainingQuantity, 4);
+}
+
+function warehouse_customer_return_reversal_value(PDO $pdo, int $noteId, int $productId, int $warehouseId, float $quantity): float
+{
+    $query = $pdo->prepare(
+        "SELECT SUM(quantity) AS quantity, SUM(inventory_value_delta) AS inventory_value
+         FROM tbl_warehouse_movement
+         WHERE source_type = 'credit_note' AND source_id = ? AND product_id = ? AND warehouse_id = ?
+            AND type IN (?, ?)"
+    );
+    $query->execute([$noteId, $productId, $warehouseId, STOCK_MOVEMENT_CUSTOMER_RETURN, STOCK_MOVEMENT_COST_ADJUSTMENT]);
+    $return = $query->fetch();
+    if (abs((float) $return['quantity'] - $quantity) > 0.000001) {
+        throw new DomainException('La cantidad devuelta no coincide con el movimiento original de la nota de crédito.');
+    }
+    return -(float) $return['inventory_value'];
+}
+
 /**
  * Consume lotes usando FEFO (primero vence, primero sale) y deja trazabilidad
  * para que una anulacion pueda devolver exactamente las cantidades al lote.
@@ -163,13 +238,20 @@ function warehouse_apply_stock_delta(
     if ($inventoryValueDelta === null) {
         if ($quantityDelta < 0) {
             $inventoryValueDelta = round($quantityDelta * (float)$valuation['average_unit_cost'], 4);
-        } elseif ($movementType===STOCK_MOVEMENT_CUSTOMER_RETURN) {
-            $inventoryValueDelta=round($quantityDelta*(float)$valuation['average_unit_cost'],4);
+        } elseif ($movementType === STOCK_MOVEMENT_CUSTOMER_RETURN) {
+            throw new InvalidArgumentException('Indica el valor de la salida original para registrar la devolución.');
         } elseif (in_array($movementType,[STOCK_MOVEMENT_DOCUMENT_REVERSAL,STOCK_MOVEMENT_TRANSFER_IN],true) && $sourceType !== null && $sourceId !== null) {
             $sourceValue=$pdo->prepare('SELECT COALESCE(-SUM(inventory_value_delta),0) FROM tbl_warehouse_movement WHERE source_type=? AND source_id=? AND product_id=? AND inventory_value_delta<0');$sourceValue->execute([$sourceType,$sourceId,$productId]);$inventoryValueDelta=(float)$sourceValue->fetchColumn();
         } else $inventoryValueDelta=0.0;
     }
     $inventoryValueDelta=round($inventoryValueDelta,4);
+    if ($movementType === STOCK_MOVEMENT_DOCUMENT_REVERSAL && $sourceType === 'credit_note') {
+        $remainingQuantity = round((float) $valuation['quantity'] + $quantityDelta, 6);
+        $remainingValue = round((float) $valuation['inventory_value'] + $inventoryValueDelta, 4);
+        if ($remainingValue < 0 || ($remainingQuantity === 0.0 && $remainingValue !== 0.0)) {
+            throw new DomainException('El saldo de inventario no permite revertir el valor original de la devolución.');
+        }
+    }
     $warehouseUpdate = $pdo->prepare('UPDATE tbl_warehouse_stock SET quantity = quantity + ?, inventory_value = inventory_value + ? WHERE warehouse_id = ? AND product_id = ? AND quantity + ? >= reserved_quantity AND inventory_value + ? >= -0.01');
     $warehouseUpdate->execute([$quantityDelta,$inventoryValueDelta,$warehouseId,$productId,$quantityDelta,$inventoryValueDelta]);
     if ($warehouseUpdate->rowCount() !== 1) {

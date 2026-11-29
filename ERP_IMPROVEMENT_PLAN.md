@@ -169,3 +169,9 @@ Solicitudes conserva la marca de edición hasta obtener la respuesta de consulta
 La plantilla autenticada de APPU mantiene disponible la navegación y presenta un estado de carga mientras se prepara la vista y terminan sus primeras consultas. Los scripts de cada ficha se incluyen dentro del documento HTML. Los fallos de inicio presentan Recargar. Gestión conserva el aviso y reintento propios de sus catálogos.
 
 Siguiente abre el primer documento cuando la posición es cero. Al llegar al último registro se deshabilita. La prueba HTTP verifica el destino desde una entrada de inventario nueva. Chromium verifica la recarga, el catálogo lento, el fallo de script y la recuperación en escritorio y móvil.
+
+### Valorización de devoluciones de clientes (En progreso)
+
+Prioridad alta. El Kardex y el saldo por almacén concilian para HA001, pero el ingreso de devolución tomó un promedio cero tras agotarse el saldo. La corrección debe usar el valor de salida registrado en factura, boleta o entrega aplicable. Si una reserva tiene varias entregas activas del artículo, se usa el costo promedio ponderado de esas salidas del almacén. Si una factura se generó desde una entrega parcial, solo cuenta la cantidad facturada desde esa salida.
+
+La devolución debe registrar cantidad y valor juntos. La anulación de la nota debe descontar el valor efectivamente registrado y conservar el saldo anterior si el inventario disponible impide una reversión íntegra. Confirmar por separado los casos históricos con costo cero y documentar su origen antes de aplicar cualquier ajuste. Validar al menos boleta, factura directa, reserva y factura desde entrega, con devolución parcial, cambio del promedio y anulación.
