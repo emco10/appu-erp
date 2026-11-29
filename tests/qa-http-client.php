@@ -22,6 +22,6 @@ final class AppQaHttpClient
             if (preg_match('/^X-APPU-QA-Database:\s*(\S+)/i',$header,$match)) $this->database=$match[1];
         }
         preg_match('/\s(\d{3})\s/',$http_response_header[0],$match);
-        return [(int)($match[1]??0),json_decode($body,true),$body];
+        return [(int)($match[1]??0),json_decode($body,true),$body,$http_response_header];
     }
 }

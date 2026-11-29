@@ -94,7 +94,8 @@ $(function () {
       context.fillText(String(low), 5, y(low));
       if (high !== low) context.fillText(String(high), 5, y(high));
     }
-    const details = $('<details>').append($('<summary>').text('Valores por fecha (' + chart.unit + ')')).appendTo(section);
+    const details = $('<details>').appendTo(section);
+    details[0].appendChild($('<summary>').text('Valores por fecha (' + chart.unit + ')')[0]);
     const list = $('<ul class="mb-1">').appendTo(details);
     series.forEach(point => list.append($('<li>').text(point.label + ' · ' + point.value + ' ' + chart.unit
       + (point.evaluated_rows ? (point.numerator == null ? ' / ' + point.evaluated_rows + ' evaluados'
@@ -151,9 +152,9 @@ $(function () {
       if (meta.tested_rows && !meta.total_rows) status.text('La regla no detectó excepciones en los registros evaluados.');
     }
     const header = $('<tr>');
-    data.columns.forEach(column => header.append($('<th scope="col">').text(column.label)));
-    if (data.can_cancel) header.append($('<th scope="col">').text('Acci?n'));
-    if (canReview) header.append($('<th scope="col">').text('Seguimiento'));
+    data.columns.forEach(column => header[0].appendChild($('<th scope="col">').text(column.label)[0]));
+    if (data.can_cancel) header[0].appendChild($('<th scope="col">').text('Acción')[0]);
+    if (canReview) header[0].appendChild($('<th scope="col">').text('Seguimiento')[0]);
     const grid = root.find('#appu-report-table');
     grid.find('thead').empty().append(header);
     const body = grid.find('tbody').empty();
@@ -169,12 +170,12 @@ $(function () {
         } else {
           cell.text(row[column.key] ?? 'N/D');
         }
-        line.append(cell);
+        line[0].appendChild(cell[0]);
       });
       if (data.can_cancel) {
         const action = $('<td>').appendTo(line);
         $('<button type="button" class="btn btn-sm btn-outline-danger">').text('Anular').appendTo(action).on('click', function () {
-          const reason = window.prompt('Motivo de anulaci?n, m?nimo 5 caracteres');
+          const reason = window.prompt('Motivo de anulación, mínimo 5 caracteres');
           if (reason === null) return;
           if (reason.trim().length < 5) { status.addClass('text-danger').text('Indica un motivo de al menos 5 caracteres.'); return; }
           const button = $(this).prop('disabled', true);
@@ -203,7 +204,8 @@ $(function () {
 
     const chart = root.find('#appu-report-chart').empty().prop('hidden', !data.charts.length);
     data.charts.forEach(function (group) {
-      const section = $('<div class="card-body py-2">').append($('<h2 class="h6">').text(group.title));
+      const section = $('<div class="card-body py-2">');
+      section[0].appendChild($('<h2 class="h6">').text(group.title)[0]);
       if (group.kind === 'line') {
         renderTrend(section, group);
         chart.append(section);
@@ -240,12 +242,12 @@ $(function () {
             form.trigger('submit');
           });
         } else {
-          item.append($('<span class="mr-2">').text(point.label));
+          item[0].appendChild($('<span class="mr-2">').text(point.label)[0]);
         }
-        item.append($('<meter class="mr-2">').attr({max: maximum, value: point.value, 'aria-label': point.label}).text(point.value));
-        item.append($('<span>').text(point.value + ' ' + group.unit
+        item[0].appendChild($('<meter class="mr-2">').attr({max: maximum, value: point.value, 'aria-label': point.label}).text(point.value)[0]);
+        item[0].appendChild($('<span>').text(point.value + ' ' + group.unit
           + (point.evaluated_rows ? (point.numerator == null ? ' / ' + point.evaluated_rows + ' evaluados'
-            : ' (' + point.numerator + ' de ' + point.evaluated_rows + ' elegibles)') : '')));
+            : ' (' + point.numerator + ' de ' + point.evaluated_rows + ' elegibles)') : ''))[0]);
         section.append(item);
       });
       chart.append(section);

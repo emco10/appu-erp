@@ -20,7 +20,7 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
     }
     $cancelTable=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
         AND table_name='tbl_demand_observation_cancellation'")->fetchColumn();
-    if (!$cancelTable) $warnings[]='La anulaci?n requiere la migraci?n correspondiente.';
+    if (!$cancelTable) $warnings[]='La anulación requiere la migración correspondiente.';
     $scope=" FROM tbl_demand_observation d JOIN tbl_product p ON p.id=d.product_id
         JOIN tbl_warehouse w ON w.id=d.warehouse_id
         WHERE d.created_at>=? AND d.created_at<DATE_ADD(?,INTERVAL 1 DAY)";
@@ -77,7 +77,7 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
     if (!$export && $total) {
         $chartQueries = [
             ['Faltantes por fecha', "SELECT DATE(d.created_at) AS label,COUNT(*) AS value", ' GROUP BY DATE(d.created_at) ORDER BY label'],
-            ['Art?culos con m?s evaluaciones con faltante', "SELECT CONCAT(p.code,' ? ',p.name) AS label,COUNT(*) AS value", ' GROUP BY p.id,p.code,p.name ORDER BY value DESC,p.id LIMIT 10'],
+            ['Artículos con más evaluaciones con faltante', "SELECT CONCAT(p.code,' - ',p.name) AS label,COUNT(*) AS value", ' GROUP BY p.id,p.code,p.name ORDER BY value DESC,p.id LIMIT 10'],
             ['Faltantes por canal', "SELECT COALESCE(NULLIF(TRIM(d.channel),''),'Sin asignar') AS label,COUNT(*) AS value", " GROUP BY COALESCE(NULLIF(TRIM(d.channel),''),'Sin asignar') ORDER BY value DESC,label LIMIT 10"],
         ];
         foreach ($chartQueries as [$title,$select,$group]) {

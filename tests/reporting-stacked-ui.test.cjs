@@ -22,11 +22,13 @@ test('Reporte apilado muestra datos como texto y filtra exactamente la semana y 
     await new Promise(resolve=>setTimeout(resolve,20));
     assert.equal(requests.length,1);
     requests[0].d.resolve({meta:{page:1,page_size:50,total_rows:2,source:'QA',data_as_of:'2026-11-29T12:00:00-05:00',timezone:'America/Lima',state:'PARTIAL_COVERAGE'},
-      kpis:[],columns:[],rows:[],warnings:[],charts:[{kind:'stacked',title:'Cumplimiento por semana',unit:'órdenes',series:[
+      kpis:[],columns:[{key:'name',label:'<img src=x onerror=alert(1)>'}],rows:[{name:'<svg onload=alert(1)>'}],warnings:[],charts:[{kind:'stacked',title:'Cumplimiento por semana',unit:'órdenes',series:[
         {label:'2026-11-23 a 2026-11-29',segments:[{label:'Parcial',value:2,filter:{date_from:'2026-11-23',date_to:'2026-11-29',fulfillment:'partial'}}]},
         {label:'<img src=x onerror=alert(1)>',segments:[{label:'Anulada',value:1,filter:{date_from:'2026-11-01',date_to:'2026-11-07',fulfillment:''}}]}
       ]}]});
     assert.equal($('#appu-report-chart img').length,0);
+    assert.equal($('#appu-report-table img,#appu-report-table svg,#appu-report-table [onerror],#appu-report-table [onload]').length,0);
+    assert.match($('#appu-report-table').text(),/<svg onload=alert\(1\)>/);
     assert.match($('#appu-report-chart').text(),/Parcial: 2 órdenes/);
     $('#appu-report-chart button').filter((_,el)=>$(el).text().startsWith('Parcial:')).trigger('click');
     assert.equal(requests.length,2);

@@ -20,19 +20,19 @@ try {
         $id=filter_var($_POST['id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $reason=$_POST['reason'] ?? '';
         if (!$id || !is_string($reason) || !mb_check_encoding($reason,'UTF-8') || mb_strlen(trim($reason))<5 || mb_strlen($reason)>300) {
-            throw new InvalidArgumentException('Indica una evaluaci?n y un motivo de 5 a 300 caracteres.');
+            throw new InvalidArgumentException('Indica una evaluación y un motivo de 5 a 300 caracteres.');
         }
         $lock=$pdo->prepare('SELECT id FROM tbl_demand_observation WHERE id=? FOR UPDATE');
         $lock->execute([$id]);
-        if (!$lock->fetchColumn()) throw new InvalidArgumentException('La evaluaci?n no existe.');
+        if (!$lock->fetchColumn()) throw new InvalidArgumentException('La evaluación no existe.');
         $insert=$pdo->prepare('INSERT INTO tbl_demand_observation_cancellation(observation_id,reason,cancelled_by) VALUES(?,?,?)
             ON DUPLICATE KEY UPDATE observation_id=observation_id');
         $insert->execute([$id,trim($reason),(int)$_SESSION['loggedInUser']['USERID']]);
         $pdo->commit();
-        echo json_encode(['id'=>$id,'message'=>'Evaluaci?n anulada.'],JSON_UNESCAPED_UNICODE);
+        echo json_encode(['id'=>$id,'message'=>'Evaluación anulada.'],JSON_UNESCAPED_UNICODE);
         return;
     }
-    if (!in_array($_POST['action'] ?? '', ['', 'create'], true)) throw new InvalidArgumentException('Acci?n inv?lida.');
+    if (!in_array($_POST['action'] ?? '', ['', 'create'], true)) throw new InvalidArgumentException('Acción inválida.');
     $record = app_record_demand_observation($pdo, $_POST, (int)$_SESSION['loggedInUser']['USERID']);
     $pdo->commit();
     echo json_encode([
