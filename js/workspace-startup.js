@@ -30,6 +30,8 @@
     $(document).on('ajaxError.appuStartup', function (_event, xhr, settings) {
       const url = new URL(settings.url, window.location.href);
       if (url.origin !== window.location.origin || !url.pathname.includes('/modules/')) return;
+      // Gestión presenta el error y el reintento junto al catálogo afectado.
+      if (document.getElementById('management-load-status') && url.pathname.includes('/modules/gestion/')) return;
       if (xhr.status >= 500 || (xhr.status === 0 && xhr.statusText !== 'abort')) {
         finish('failed', 'No se pudieron cargar los datos de esta pantalla. Recarga para reintentar.');
       }

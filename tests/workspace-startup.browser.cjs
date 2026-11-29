@@ -36,6 +36,22 @@ const { chromium, expect } = require('@playwright/test');
       ]);
       await expect(page.locator('#inventory-document-form')).toBeVisible();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+      await page.route('**/modules/inventory/documents.php?action=master*', route => route.fulfill({
+        status: 503, json: { error: 'Catálogo no disponible' }
+      }), { times: 1 });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#appu-startup-status')).toContainText('No se pudieron cargar los datos');
+      await expect(page.locator('#appu-startup-retry')).toBeVisible();
+      await expect(page.locator('#inventory-document-form')).toBeHidden();
+
+      await page.route('**/modules/gestion/configuracion.php', route => route.fulfill({
+        status: 503, json: { error: 'Configuración no disponible' }
+      }), { times: 1 });
+      await page.goto('/views/gestion/index', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#management-load-status')).toContainText('No se pudo actualizar datos generales');
+      await expect(page.locator('#management-refresh')).toBeEnabled();
+      await expect(page.locator('#appu-startup-panel')).toBeHidden();
       await page.close();
     }
     console.log('PASS Chromium carga real, catálogo lento, fallo de script y recuperación a 1366/390 px');
