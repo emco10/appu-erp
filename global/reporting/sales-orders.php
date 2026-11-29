@@ -189,12 +189,13 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
     };
     $cte.=" ,selected_orders AS (SELECT * FROM order_states WHERE {$stateScope}),
         selected_lines AS (SELECT l.*,s.fulfillment_state,s.overdue FROM order_lines l JOIN selected_orders s ON s.order_id=l.order_id) ";
-    $statement=$pdo->prepare($cte."SELECT COUNT(*) AS total,COUNT(DISTINCT order_id) AS orders,
-        SUM(evidence<>'Sin inconsistencias detectadas') AS exceptions,
-        (SELECT COUNT(*) FROM selected_orders WHERE status IN ('Pendiente','Confirmada') AND fulfillment_state IN ('Sin salida','Parcial')) AS open_orders,
-        (SELECT COUNT(*) FROM selected_orders WHERE fulfillment_state='Parcial') AS partial_orders,
-        (SELECT COUNT(*) FROM selected_orders WHERE fulfillment_state='Completa') AS complete_orders,
-        (SELECT COUNT(*) FROM selected_orders WHERE overdue=1) AS overdue_orders FROM selected_lines");
+    $statement=$pdo->prepare($cte."/* R03_SUMMARY */ SELECT line_stats.total,line_stats.exceptions,
+        order_stats.orders,order_stats.open_orders,order_stats.partial_orders,order_stats.complete_orders,order_stats.overdue_orders
+        FROM (SELECT COUNT(*) AS total,SUM(evidence<>'Sin inconsistencias detectadas') AS exceptions FROM selected_lines) line_stats
+        CROSS JOIN (SELECT COUNT(*) AS orders,
+            SUM(status IN ('Pendiente','Confirmada') AND fulfillment_state IN ('Sin salida','Parcial')) AS open_orders,
+            SUM(fulfillment_state='Parcial') AS partial_orders,SUM(fulfillment_state='Completa') AS complete_orders,
+            SUM(overdue=1) AS overdue_orders FROM selected_orders) order_stats");
     $statement->execute($params); $stats=$statement->fetch();
     $total=(int)$stats['total'];
     [$page,$size]=app_reporting_page($filters,$total,$export);
@@ -231,21 +232,23 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
         ['label'=>'Vencidas según compromiso actual','value'=>$total?(int)$stats['overdue_orders']:null,'unit'=>'órdenes','sample_size'=>(int)$stats['orders'],'filter'=>['fulfillment'=>'overdue']],
     ];
     if (!$export && $total) {
-        $statement=$pdo->prepare($cte.'SELECT fulfillment_state AS label,COUNT(*) AS value FROM selected_orders GROUP BY fulfillment_state ORDER BY label');
-        $statement->execute($params);
-        $result['charts'][]=['title'=>'Cumplimiento verificado por orden','unit'=>'órdenes','series'=>$statement->fetchAll()];
         $statement=$pdo->prepare($cte."SELECT DATE_SUB(issue_date,INTERVAL WEEKDAY(issue_date) DAY) AS week_start,
             fulfillment_state,COUNT(*) AS qty FROM selected_orders GROUP BY week_start,fulfillment_state ORDER BY week_start,fulfillment_state");
-        $statement->execute($params);$weeks=[];
+        $statement->execute($params);$weeks=[];$states=[];
         $stateFilters=['Sin salida'=>'unstarted','Parcial'=>'partial','Completa'=>'complete',
             'Sin evidencia suficiente'=>'uncertain','Anulada'=>'cancelled'];
         foreach ($statement->fetchAll() as $point) {
+            $states[$point['fulfillment_state']]=($states[$point['fulfillment_state']]??0)+(int)$point['qty'];
             $start=max($point['week_start'],$filters['date_from']);
             $end=min((new DateTimeImmutable($point['week_start']))->modify('+6 days')->format('Y-m-d'),$filters['date_to']);
             $weeks[$point['week_start']]['label']=$start.' a '.$end;
             $weeks[$point['week_start']]['segments'][]=['label'=>$point['fulfillment_state'],'value'=>(int)$point['qty'],
                 'filter'=>['date_from'=>$start,'date_to'=>$end,'fulfillment'=>$stateFilters[$point['fulfillment_state']]]];
         }
+        ksort($states,SORT_STRING);
+        $stateSeries=[];
+        foreach ($states as $label=>$value) $stateSeries[]=['label'=>$label,'value'=>$value];
+        if ($stateSeries) $result['charts'][]=['title'=>'Cumplimiento verificado por orden','unit'=>'órdenes','series'=>$stateSeries];
         if ($weeks) $result['charts'][]=['title'=>'Cumplimiento por semana de emisión','kind'=>'stacked',
             'unit'=>'órdenes','series'=>array_values($weeks)];
     }
