@@ -40,6 +40,22 @@ function app_reporting_catalog(): array
             'sorts' => ['newest'=>'Emisión reciente','oldest'=>'Emisión antigua'],
             'table_title' => 'Cotizaciones por cohorte',
         ],
+        'R03' => [
+            'title'=>'Seguimiento de órdenes de venta', 'group'=>'Ventas', 'permission'=>'sales.view',
+            'purpose'=>'Consulta cantidades por línea y evidencia de salida física para órdenes de venta.',
+            'source'=>'Órdenes, aplicaciones documentales y movimientos de almacén',
+            'definition'=>'Pendiente verificable = cantidad solicitada menos salidas físicas trazables y vigentes.',
+            'version'=>'0.1',
+            'filters'=>[
+                'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
+                'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
+                'q'=>['type'=>'text','label'=>'Orden o cliente'],
+                'warehouse_id'=>['type'=>'warehouse','label'=>'Almacén','empty'=>'Todos'],
+                'order_id'=>['type'=>'id','label'=>'Orden (ID)'],
+            ],
+            'sorts'=>['newest'=>'Emisión reciente','oldest'=>'Emisión antigua'],
+            'table_title'=>'Líneas de órdenes de venta',
+        ],
         'R08' => [
             'title' => 'Disponibilidad por almacén',
             'group' => 'Inventario',

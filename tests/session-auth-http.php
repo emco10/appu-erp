@@ -28,6 +28,15 @@ try{
  authHttpAssert($status === 403, 'Report exposed without inventory permission.');
  [$status] = $request('/views/reportes/analisis?report=R08');
  authHttpAssert($status === 403, 'Report page exposed without inventory permission.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R03');
+ authHttpAssert($status === 403, 'R03 exposed sales data without sales permission.');
+ $grant->execute([$role, 'sales.view']);
+ [$status,$salesReport] = $request('/modules/reportes/consulta.php?report=R03');
+ authHttpAssert($status === 200 && !in_array('available',array_column($salesReport['columns'],'key'),true),
+    'R03 failed or exposed warehouse availability without inventory permission.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R03&format=csv');
+ authHttpAssert($status === 403, 'R03 exported without export permission.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'sales.view']);
  $grant->execute([$role, 'inventory.view']);
  [$status] = $request('/modules/inventory/counts.php',['action'=>'create','warehouse_id'=>1]);
  authHttpAssert($status === 403, 'Read-only inventory profile can create a physical count.');

@@ -18,6 +18,12 @@ try {
     $input=['action'=>'create_direct','customer_id'=>$customer,'warehouse_id'=>$warehouse,'delivery_date'=>date('Y-m-d'),'currency'=>'PEN','reference'=>$key,'details'=>json_encode([['product_id'=>$product,'quantity'=>10,'unit_price'=>10]])];
     [$status,$created]=$http->request('/modules/ventas/ordenes.php',$input);flowAssert($status===200,'No se creó la orden: '.json_encode($created));$order=(int)$created['order_id'];
     [$status,$confirmed]=$http->request('/modules/ventas/ordenes.php',['action'=>'confirm','order_id'=>$order]);flowAssert($status===200,'No se confirmó la orden: '.json_encode($confirmed));
+    $report=function()use($http,$order):array {
+        [$status,$data]=$http->request('/modules/reportes/consulta.php?report=R03&order_id='.$order);
+        flowAssert($status===200 && ($data['meta']['total_rows']??0)===1,'No se consultó R03: '.json_encode($data));
+        return $data['rows'][0];
+    };
+    $r03=$report();flowAssert((float)$r03['delivered']===0.0 && (float)$r03['pending']===10.0,'R03 no muestra la orden confirmada pendiente.');
     flowAssert($stock()===['quantity'=>10.0,'reserved_quantity'=>10.0,'inventory_value'=>50.0],'La orden no comprometió stock.');
     [$status,$source]=$http->request('/modules/logistica/guias.php?action=source&source_type=sales_order&source_id='.$order);flowAssert($status===200,'No se consultó el origen.');$sourceLine=(int)$source['details'][0]['source_detail_id'];
     [$status,$error]=$http->request('/modules/logistica/guias.php',['action'=>'create']);flowAssert($status===422 && count($error['errors']??[])>=8,'La entrega vacía no devuelve todos los errores.');
@@ -28,6 +34,20 @@ try {
     [$status,$replayed]=$http->request('/modules/logistica/guias.php',$retryDelivery);flowAssert($status===201 && $replayed['guide_id']===$first['guide_id'],'El reintento duplicó la entrega.');
     $changed=$retryDelivery;$changed['items']=json_encode([['source_detail_id'=>$sourceLine,'quantity'=>2]]);[$status]=$http->request('/modules/logistica/guias.php',$changed);flowAssert($status===409,'Se reutilizó una operación con datos diferentes.');
     flowAssert($stock()===['quantity'=>4.0,'reserved_quantity'=>4.0,'inventory_value'=>20.0],'La primera entrega no descontó físico/liberó reserva.');
+    $r03=$report();flowAssert((float)$r03['delivered']===6.0 && (float)$r03['pending']===4.0,'R03 no concilia la primera salida.');
+    flowAssert($r03['reserved']===null && $r03['original_commitment']===null,'R03 atribuyó reserva o compromiso original sin evidencia.');
+    $q=$pdo->prepare("SELECT id,document_line_id FROM tbl_warehouse_movement WHERE source_type='remission_guide' AND source_id=? AND type=3 LIMIT 1");
+    $q->execute([$first['guide_id']]);$movement=$q->fetch();
+    $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=NULL WHERE id=?')->execute([$movement['id']]);
+    $r03=$report();flowAssert($r03['delivered']===null && $r03['pending']===null
+        && $r03['evidence']==='Aplicación o movimiento inconsistente','R03 inventó un saldo sin movimiento trazable.');
+    $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=? WHERE id=?')->execute([$movement['document_line_id'],$movement['id']]);
+    $q=$pdo->prepare("SELECT id FROM tbl_document_line_application WHERE source_type='sales_order' AND source_id=? AND target_type='remission_guide' AND target_id=? AND stage='FULFILLMENT'");
+    $q->execute([$order,$first['guide_id']]);$applicationId=(int)$q->fetchColumn();
+    $pdo->prepare("UPDATE tbl_document_line_application SET status='REVERSED' WHERE id=?")->execute([$applicationId]);
+    $r03=$report();flowAssert($r03['pending']===null && $r03['evidence']==='Documento sin aplicación por línea',
+        'R03 no detectó el documento sin aplicación vigente.');
+    $pdo->prepare("UPDATE tbl_document_line_application SET status='ACTIVE' WHERE id=?")->execute([$applicationId]);
     $legacy=['facturacion_series'=>'QAI1','facturacion_cliente'=>$customer,'facturacion_cliruc'=>'20999999980','facturacion_valcliente'=>'QA','facturacion_clidirecc'=>'QA','facturacion_clirefer'=>$key,'facturacion_tipmon'=>'PEN','facturacion_fecentrega'=>date('Y-m-d'),'facturacion_porcdesc'=>0,'facturacion_cantdesc'=>0,'facturacion_formpago'=>0,'facturacion_fecha'=>date('Y-m-d'),'facturacion_opergrab'=>100,'facturacion_total'=>118,'facturacion_igv'=>18,'facturacion_prods'=>json_encode([[$product,$key,'QA','Temporal',10,10,100]]),'facturacion_estado'=>1,'facturacion_listadocotiz'=>'','facturacion_orden_venta'=>$order,'facturacion_almacen_id'=>$warehouse,'facturacion_usuarioid'=>$user,'facturacion_nro'=>'NO-CREAR'];
     [$status,$guard]=$http->request('/modules/facturacion/insert-factura.php',$legacy);flowAssert($status===422 && str_contains($guard['message']??'','entregas físicas'),'La factura directa ignoró las entregas físicas.');
     [$status,$rejected]=$deliver(5);flowAssert($status===422 && str_contains($rejected['errors'][0]['message']??'','4 unidades pendientes'),'No se rechazó 5 con saldo 4.');
@@ -36,10 +56,12 @@ try {
     [$status,$invoiceOne]=$bill($first['guide_id']);flowAssert($status===201 && abs($invoiceOne['total']-70.8)<.001,'No se facturó la primera entrega: '.json_encode($invoiceOne));$invoices[]=$invoiceOne['invoice_id'];
     [$status,$replayed]=$http->request('/modules/ventas/documentos.php',$lastBilling);flowAssert($status===201 && $replayed['invoice_id']===$invoiceOne['invoice_id'],'El reintento duplicó la factura.');
     flowAssert($stock()===['quantity'=>4.0,'reserved_quantity'=>4.0,'inventory_value'=>20.0],'Facturar volvió a descontar stock.');
+    $r03=$report();flowAssert((float)$r03['delivered']===6.0 && (float)$r03['pending']===4.0,'R03 duplicó la salida al facturar la guía.');
     [$status,$blocked]=$http->request('/modules/logistica/guias.php',['action'=>'cancel','guide_id'=>$first['guide_id'],'cancellation_reason'=>'Prueba de dependencia']);flowAssert($status===422 && str_contains($blocked['message']??'','factura activa'),'Se anuló una entrega facturada.');
     [$status,$second]=$deliver(4);flowAssert($status===201,'No se completó la segunda entrega: '.json_encode($second));$guides[]=$second['guide_id'];
     [$status,$invoiceTwo]=$bill($second['guide_id']);flowAssert($status===201 && abs($invoiceTwo['total']-47.2)<.001,'No se facturó la entrega final.');$invoices[]=$invoiceTwo['invoice_id'];
     flowAssert($stock()===['quantity'=>0.0,'reserved_quantity'=>0.0,'inventory_value'=>0.0],'No concilia el flujo completo.');
+    $r03=$report();flowAssert((float)$r03['delivered']===10.0 && (float)$r03['pending']===0.0,'R03 no concilia las dos salidas.');
     [$status,$snapshot]=$http->request('/modules/ventas/ordenes.php?view_id='.$order);flowAssert($snapshot['order']['domain_status']==='CLOSED' && $snapshot['order']['status']==='Atendida','La orden no cerró cumplimiento/facturación.');
     [$status,$flow]=$http->request('/modules/ventas/documentos.php?action=flow&type=sales_order&id='.$order);flowAssert($status===200 && count($flow['nodes']??[])===5 && count($flow['line_applications']??[])===2,'El mapa no conecta orden, entregas y facturas.');
     [$status,$flow]=$http->request('/modules/ventas/documentos.php?action=flow&type=invoice&id='.$invoiceOne['invoice_id']);flowAssert($status===200 && (int)$flow['line_applications'][0]['source_line_number']===1 && (float)$flow['line_applications'][0]['quantity']===6.0,'La factura perdió su relación de línea con la entrega.');
@@ -52,10 +74,19 @@ try {
         [$status,$cancelled]=$http->request('/modules/logistica/guias.php',['action'=>'cancel','guide_id'=>$guide,'cancellation_reason'=>'Reversión HTTP de entrega']);flowAssert($status===200,'No se anuló la entrega: '.json_encode($cancelled));
     }
     flowAssert($stock()===['quantity'=>10.0,'reserved_quantity'=>10.0,'inventory_value'=>50.0],'La reversión no restauró físico/reserva/valor.');
+    $r03=$report();flowAssert((float)$r03['delivered']===0.0 && (float)$r03['pending']===10.0,'R03 no excluyó salidas revertidas.');
+    $pdo->prepare("INSERT INTO tbl_invoice(series,number,status,document_subtype,quotation_id,sales_order_id,customer_id,warehouse_id,ruc,name,address,reference,payment_days,date,delivery_date,currency,discount_rate,discount_value,total_sub,total_tax,total_net,seller_id,user_id)
+        VALUES('QAR3',?,1,'RESERVE',0,?,?,?,?,?,'QA','',0,?,?,'PEN',0,0,100,18,118,?,?)")
+        ->execute([$key,$order,$customer,$warehouse,'','QA',date('Y-m-d'),date('Y-m-d'),$user,$user]);
+    $reserveFixture=(int)$pdo->lastInsertId();$invoices[]=$reserveFixture;
+    $r03=$report();flowAssert($r03['pending']===null && $r03['evidence']==='Factura de reserva requiere trazabilidad adicional',
+        'R03 supuso el saldo de una factura de reserva sin cadena completa.');
+    $pdo->prepare('DELETE FROM tbl_invoice WHERE id=?')->execute([$reserveFixture]);array_pop($invoices);
     $legacy['facturacion_nro']=$key.'-DIRECT';
     [$status,,$raw]=$http->request('/modules/facturacion/insert-factura.php',$legacy);flowAssert($status===200 && trim($raw)==='OK_INSERT','La factura directa no puede consumir su propio compromiso: '.$raw);
     $q=$pdo->prepare('SELECT id FROM tbl_invoice WHERE sales_order_id=? AND series=? ORDER BY id DESC LIMIT 1');$q->execute([$order,$legacy['facturacion_series']]);$direct=(int)$q->fetchColumn();$invoices[]=$direct;
     flowAssert($stock()===['quantity'=>0.0,'reserved_quantity'=>0.0,'inventory_value'=>0.0],'La factura directa no liberó solo su reserva antes de consumir stock.');
+    $r03=$report();flowAssert((float)$r03['delivered']===10.0 && (float)$r03['pending']===0.0,'R03 no concilia factura directa.');
     [$status,$directOrder]=$http->request('/modules/ventas/ordenes.php?view_id='.$order);flowAssert($directOrder['order']['domain_status']==='CLOSED' && (float)$directOrder['details'][0]['open_quantity']===0.0,'La factura directa dejó cantidad pendiente de cumplir.');
     [$status,$directFlow]=$http->request('/modules/ventas/documentos.php?action=flow&type=invoice&id='.$direct);$directEdges=array_values(array_filter($directFlow['edges']??[],fn($edge)=>$edge['source']==='sales_order:'.$order && $edge['target']==='invoice:'.$direct));flowAssert($status===200 && (float)($directEdges[0]['quantity']??0)===10.0,'El mapa suma dos veces las etapas de una misma cantidad.');
     [$status,,$raw]=$http->request('/modules/facturacion/cambiar-estado-doc.php',['TIPO_DOC'=>'INVOICE','ID_DOC'=>$direct,'ESTADO_DOC'=>2,'COMENTARIO'=>'Reversión de factura directa QA']);flowAssert($status===200 && trim($raw)==='1','No se anuló la factura directa.');

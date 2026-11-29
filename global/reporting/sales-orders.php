@@ -1,0 +1,145 @@
+<?php
+
+function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): array
+{
+    $columns = [];
+    foreach (['order'=>'Orden','issue_date'=>'Emisión','customer_name'=>'Cliente','status'=>'Estado comercial',
+        'delivery_status'=>'Estado logístico','delivery_date'=>'Compromiso actual','original_commitment'=>'Compromiso original',
+        'warehouse'=>'Almacén','item_code'=>'SKU','item_name'=>'Artículo','item_quantity'=>'Solicitado',
+        'reserved'=>'Reserva de la línea','delivered'=>'Salida física verificada','pending'=>'Pendiente verificable',
+        'evidence'=>'Evidencia'] as $key=>$label) {
+        $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['item_quantity','reserved','delivered','pending'],true)];
+    }
+    $inventory = app_can('inventory.view');
+    if ($inventory) $columns[]=['key'=>'available','label'=>'Disponible actual en almacén (compartido)','numeric'=>true];
+    $warnings=[
+        'La fecha actual de compromiso puede haber cambiado; el compromiso original no está acreditado.',
+        'La reserva individual no es identificable en el saldo agregado por artículo y almacén. La disponibilidad, si está autorizada, se comparte entre órdenes.',
+        'La salida verificada usa aplicaciones activas y movimientos físicos concordantes. No prueba recepción por el cliente ni cumplimiento OTIF.',
+        'Facturas de reserva, documentos sin aplicaciones o datos incoherentes dejan pendiente N/D. Los vínculos históricos totalmente ausentes no siempre son detectables.',
+    ];
+    $result=['meta'=>['page'=>1,'page_size'=>$filters['page_size'],'total_rows'=>0,'currency'=>null,'state'=>'NOT_COMPUTABLE'],
+        'columns'=>$columns,'rows'=>[],'charts'=>[],'kpis'=>[],'warnings'=>$warnings];
+    if (!app_document_engine_available($pdo)) {
+        $result['warnings'][]='El detalle requiere la migración del motor documental y sus movimientos por línea.';
+        return $result;
+    }
+    $where='o.issue_date>=? AND o.issue_date<DATE_ADD(?,INTERVAL 1 DAY)';
+    $params=[$filters['date_from'],$filters['date_to']];
+    if ($filters['q']!=='') { $where.=" AND LOCATE(?,CONCAT_WS(' ',o.number,o.customer_name,o.ruc,o.reference))>0"; $params[]=$filters['q']; }
+    if ($filters['warehouse_id']) { $where.=' AND o.warehouse_id=?'; $params[]=$filters['warehouse_id']; }
+    if ($filters['order_id']) { $where.=' AND o.id=?'; $params[]=$filters['order_id']; }
+    $cte="WITH orders_scope AS (SELECT o.* FROM tbl_sales_order o WHERE {$where}),
+        targets AS (
+            SELECT 'remission_guide' AS kind,g.id AS doc_id,d.id AS line_id,g.source_id AS order_id,
+                CONVERT(g.status USING utf8mb4) COLLATE utf8mb4_unicode_ci AS target_status,g.inventory_posted,d.product_id,d.quantity AS target_qty
+            FROM tbl_remission_guide g JOIN orders_scope o ON g.source_type='sales_order' AND g.source_id=o.id
+                JOIN tbl_remission_guide_detail d ON d.remission_guide_id=g.id
+            UNION ALL
+            SELECT 'invoice',i.id,d.id,i.sales_order_id,CONVERT(CAST(i.status AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci,1,d.item_id,d.item_quantity
+            FROM tbl_invoice i JOIN orders_scope o ON i.sales_order_id=o.id
+                JOIN tbl_invoice_detail d ON d.invoice_id=i.id
+            WHERE i.document_subtype='STANDARD' AND i.inventory_origin='DOCUMENT'
+            UNION ALL
+            SELECT 'receipt',r.id,d.id,r.sales_order_id,CONVERT(CAST(r.status AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci,1,d.item_id,d.item_quantity
+            FROM tbl_receipt r JOIN orders_scope o ON r.sales_order_id=o.id
+                JOIN tbl_receipt_detail d ON d.receipt_id=r.id
+        ),
+        movements AS (SELECT m.source_type,m.source_id,m.document_line_id,m.product_id,m.warehouse_id,
+            SUM(CASE WHEN m.type IN (3,5) THEN -m.quantity ELSE 0 END) AS net_out
+            FROM tbl_warehouse_movement m JOIN (SELECT DISTINCT kind,doc_id,line_id FROM targets) t
+                ON t.kind=m.source_type AND t.doc_id=m.source_id AND t.line_id=m.document_line_id
+            GROUP BY m.source_type,m.source_id,m.document_line_id,m.product_id,m.warehouse_id),
+        target_applied AS (SELECT a.target_type,a.target_id,a.target_line_id,SUM(a.quantity) AS qty,
+                SUM(CASE WHEN a.source_type<>'sales_order' OR a.source_id<>t.order_id THEN 1 ELSE 0 END) AS wrong_origin
+            FROM tbl_document_line_application a JOIN targets t
+                ON t.kind=a.target_type AND t.doc_id=a.target_id AND t.line_id=a.target_line_id
+            WHERE a.stage='FULFILLMENT' AND a.status='ACTIVE'
+            GROUP BY a.target_type,a.target_id,a.target_line_id),
+        missing AS (SELECT t.order_id,COUNT(*) AS n FROM targets t
+            WHERE ((t.kind='remission_guide' AND t.target_status<>'Anulada')
+                OR (t.kind IN ('invoice','receipt') AND t.target_status IN ('1','3')))
+            AND NOT EXISTS (SELECT 1 FROM tbl_document_line_application a
+                JOIN tbl_sales_order_detail l ON l.id=a.source_line_id AND l.sales_order_id=t.order_id AND l.item_id=t.product_id
+                WHERE a.source_type='sales_order' AND a.source_id=t.order_id AND a.target_type=t.kind
+                    AND a.target_id=t.doc_id AND a.target_line_id=t.line_id AND a.stage='FULFILLMENT' AND a.status='ACTIVE')
+            GROUP BY t.order_id),
+        app_summary AS (SELECT a.source_id,a.source_line_id,COUNT(*) AS n,SUM(a.quantity) AS qty,
+            SUM(CASE WHEN a.quantity<=0 OR t.line_id IS NULL OR t.order_id<>o.id OR t.product_id<>l.item_id
+                OR l.item_id<=0 OR t.target_qty<=0 OR a.quantity>t.target_qty+0.000001
+                OR x.qty IS NULL OR ABS(x.qty-t.target_qty)>0.000001 OR x.wrong_origin>0 OR t.inventory_posted<>1
+                OR (t.kind='remission_guide' AND t.target_status NOT IN ('Registrada','En transito','Entregada'))
+                OR (t.kind IN ('invoice','receipt') AND t.target_status NOT IN ('1','3'))
+                OR m.net_out IS NULL OR ABS(m.net_out-t.target_qty)>0.000001 THEN 1 ELSE 0 END) AS bad
+            FROM tbl_document_line_application a JOIN orders_scope o ON o.id=a.source_id
+                JOIN tbl_sales_order_detail l ON l.id=a.source_line_id AND l.sales_order_id=o.id
+                LEFT JOIN targets t ON t.kind=a.target_type AND t.doc_id=a.target_id AND t.line_id=a.target_line_id
+                LEFT JOIN movements m ON m.source_type=t.kind AND m.source_id=t.doc_id AND m.document_line_id=t.line_id
+                    AND m.product_id=t.product_id AND m.warehouse_id=o.warehouse_id
+                LEFT JOIN target_applied x ON x.target_type=t.kind AND x.target_id=t.doc_id AND x.target_line_id=t.line_id
+            WHERE a.source_type='sales_order' AND a.stage='FULFILLMENT' AND a.status='ACTIVE'
+            GROUP BY a.source_id,a.source_line_id),
+        order_lines AS (SELECT o.id AS order_id,o.number,o.issue_date,o.customer_name,o.status,o.delivery_status,o.delivery_date,o.warehouse_id,
+            l.id AS line_id,l.item_id,l.item_code,l.item_name,l.item_quantity,
+            COALESCE(a.qty,0) AS observed_qty,
+            CASE WHEN o.status NOT IN ('Pendiente','Confirmada','Atendida','Anulada') OR o.status IS NULL THEN 'Estado de orden desconocido'
+                WHEN o.status='Anulada' THEN 'Orden anulada'
+                WHEN l.item_id IS NULL OR l.item_id<=0 OR l.item_quantity<=0 THEN 'Línea inválida'
+                WHEN EXISTS (SELECT 1 FROM tbl_document_line_application orphan
+                    LEFT JOIN tbl_sales_order_detail origin ON origin.id=orphan.source_line_id AND origin.sales_order_id=o.id
+                    WHERE orphan.source_type='sales_order' AND orphan.source_id=o.id AND orphan.stage='FULFILLMENT'
+                        AND orphan.status='ACTIVE' AND origin.id IS NULL) THEN 'Aplicación sin línea de origen'
+                WHEN COALESCE(a.bad,0)>0 OR COALESCE(a.qty,0)>l.item_quantity+0.000001 THEN 'Aplicación o movimiento inconsistente'
+                WHEN o.status='Pendiente' AND COALESCE(a.n,0)>0 THEN 'Orden pendiente con salida activa'
+                WHEN EXISTS (SELECT 1 FROM tbl_invoice i WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status NOT IN (2,4)) THEN 'Factura de reserva requiere trazabilidad adicional'
+                WHEN EXISTS (SELECT 1 FROM tbl_remission_guide g WHERE g.source_type='sales_order' AND g.source_id=o.id
+                    AND g.status<>'Anulada' AND NOT EXISTS (SELECT 1 FROM tbl_remission_guide_detail d WHERE d.remission_guide_id=g.id))
+                    OR EXISTS (SELECT 1 FROM tbl_invoice i WHERE i.sales_order_id=o.id AND i.status IN (1,3)
+                    AND i.document_subtype='STANDARD' AND i.inventory_origin='DOCUMENT'
+                    AND NOT EXISTS (SELECT 1 FROM tbl_invoice_detail d WHERE d.invoice_id=i.id))
+                    OR EXISTS (SELECT 1 FROM tbl_receipt r WHERE r.sales_order_id=o.id AND r.status IN (1,3)
+                    AND NOT EXISTS (SELECT 1 FROM tbl_receipt_detail d WHERE d.receipt_id=r.id)) THEN 'Documento sin líneas'
+                WHEN COALESCE(missing.n,0)>0 THEN 'Documento sin aplicación por línea'
+                WHEN o.status='Atendida' AND COALESCE(a.n,0)=0 THEN 'Orden atendida sin salida trazable'
+                ELSE 'Sin inconsistencias detectadas' END AS evidence
+            FROM orders_scope o JOIN tbl_sales_order_detail l ON l.sales_order_id=o.id
+                LEFT JOIN app_summary a ON a.source_id=o.id AND a.source_line_id=l.id
+                LEFT JOIN missing ON missing.order_id=o.id) ";
+    $statement=$pdo->prepare($cte."SELECT COUNT(*) AS total,COUNT(DISTINCT order_id) AS orders,
+        SUM(evidence<>'Sin inconsistencias detectadas') AS exceptions FROM order_lines");
+    $statement->execute($params); $stats=$statement->fetch();
+    $total=(int)$stats['total'];
+    [$page,$size]=app_reporting_page($filters,$total,$export);
+    $sort=$filters['sort']==='oldest'?'l.issue_date,l.order_id,l.line_id':'l.issue_date DESC,l.order_id DESC,l.line_id';
+    $stock=$inventory?', s.quantity-s.reserved_quantity AS available':'';
+    $stockJoin=$inventory?' LEFT JOIN tbl_warehouse_stock s ON s.warehouse_id=l.warehouse_id AND s.product_id=l.item_id':'';
+    $statement=$pdo->prepare($cte."SELECT l.*,w.name AS warehouse{$stock} FROM order_lines l
+        LEFT JOIN tbl_warehouse w ON w.id=l.warehouse_id{$stockJoin}
+        ORDER BY {$sort} LIMIT {$size} OFFSET ".(($page-1)*$size));
+    $statement->execute($params); $rows=$statement->fetchAll();
+    foreach ($rows as &$row) {
+        $row['order']=$row['number'];
+        $row['order_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>'sales_order','id'=>$row['order_id']]);
+        $row['original_commitment']=$row['reserved']=null;
+        $row['delivered']=$row['pending']=null;
+        if ($row['evidence']==='Sin inconsistencias detectadas') {
+            $row['delivered']=$row['observed_qty'];
+            $row['pending']=max(0,(float)$row['item_quantity']-(float)$row['observed_qty']);
+        }
+        unset($row['observed_qty']);
+    }
+    unset($row);
+    $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'PARTIAL_COVERAGE':'NO_DATA'];
+    $result['rows']=$rows;
+    $result['kpis']=[
+        ['label'=>'Órdenes con líneas','value'=>$total?(int)$stats['orders']:null,'unit'=>'documentos','sample_size'=>$total],
+        ['label'=>'Líneas consultadas','value'=>$total?:null,'unit'=>'líneas','sample_size'=>$total],
+        ['label'=>'Líneas sin saldo verificable','value'=>$total?(int)$stats['exceptions']:null,'unit'=>'líneas','sample_size'=>$total],
+    ];
+    if (!$export && $total) {
+        $statement=$pdo->prepare($cte.'SELECT evidence AS label,COUNT(*) AS value FROM order_lines GROUP BY evidence ORDER BY label');
+        $statement->execute($params);
+        $result['charts'][]=['title'=>'Evidencia de las líneas','unit'=>'líneas','series'=>$statement->fetchAll()];
+    }
+    return $result;
+}
