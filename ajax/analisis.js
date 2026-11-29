@@ -216,7 +216,7 @@ $(function () {
           'Anulada':'bg-secondary', 'Sin evidencia suficiente':'bg-warning'};
         group.series.forEach(function (week) {
           const total = week.segments.reduce((sum, segment) => sum + Number(segment.value), 0);
-          section.append($('<h3 class="h6 mt-3">').text(week.label + ' · ' + total + ' ' + group.unit));
+          section[0].appendChild($('<h3 class="h6 mt-3">').text(week.label + ' · ' + total + ' ' + group.unit)[0]);
           const bar = $('<div class="progress mb-1" aria-hidden="true">').appendTo(section);
           week.segments.forEach(function (segment) {
             $('<div class="progress-bar">').addClass(colors[segment.label] || 'bg-secondary')
@@ -248,7 +248,7 @@ $(function () {
         item[0].appendChild($('<span>').text(point.value + ' ' + group.unit
           + (point.evaluated_rows ? (point.numerator == null ? ' / ' + point.evaluated_rows + ' evaluados'
             : ' (' + point.numerator + ' de ' + point.evaluated_rows + ' elegibles)') : ''))[0]);
-        section.append(item);
+        section[0].appendChild(item[0]);
       });
       chart.append(section);
     });

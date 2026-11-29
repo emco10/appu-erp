@@ -35,6 +35,10 @@ try {
         & node (Join-Path $PSScriptRoot 'workspace-layout.browser.cjs')
         if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de los módulos.' }
     }
+    if (!$RealSession -and $env:APPU_REPORTING_BROWSER_QA -eq '1') {
+        & node (Join-Path $PSScriptRoot 'reporting.browser.cjs')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de reportería.' }
+    }
     Write-Host 'PASS HTTP QA suite'
 }
 finally {
