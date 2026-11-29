@@ -62,5 +62,20 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
         $result['kpis'][]=['label'=>'Cantidad no atendida','value'=>$group['shortage'],
             'unit'=>$group['unit'] ?: 'unidad sin especificar','sample_size'=>(int)$group['sample']];
     }
+    if (!$export && $total) {
+        $chartQueries = [
+            ['Faltantes por fecha', "SELECT DATE(d.created_at) AS label,COUNT(*) AS value", ' GROUP BY DATE(d.created_at) ORDER BY label'],
+            ['Art?culos con m?s evaluaciones con faltante', "SELECT CONCAT(p.code,' ? ',p.name) AS label,COUNT(*) AS value", ' GROUP BY p.id,p.code,p.name ORDER BY value DESC,p.id LIMIT 10'],
+            ['Faltantes por canal', "SELECT COALESCE(NULLIF(TRIM(d.channel),''),'Sin asignar') AS label,COUNT(*) AS value", " GROUP BY COALESCE(NULLIF(TRIM(d.channel),''),'Sin asignar') ORDER BY value DESC,label LIMIT 10"],
+        ];
+        foreach ($chartQueries as [$title,$select,$group]) {
+            $statement=$pdo->prepare($select.$scope.' AND d.shortage_qty>0'.$group);
+            $statement->execute($params);
+            $series=$statement->fetchAll();
+            if ($series) {
+                $result['charts'][]=['title'=>$title,'unit'=>'evaluaciones con faltante','series'=>$series];
+            }
+        }
+    }
     return $result;
 }
