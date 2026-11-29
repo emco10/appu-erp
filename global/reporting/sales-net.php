@@ -70,7 +70,7 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
                 AND cf.n=1 AND cf.status IN ('accepted','observed')
             WHERE c.status IN (1,3) GROUP BY c.referenced_doc_type_id,c.referenced_doc_id,".app_report_currency_sql('c.currency')."),
         classified AS (SELECT d.* ,{$currency} AS normalized_currency,l.line_count,l.line_base,
-            f.status AS fiscal_status,
+            f.status AS fiscal_status,f.n AS fiscal_count,
             CASE WHEN d.status IN (2,4) THEN 'Anulado o cancelado'
                 WHEN d.status NOT IN (1,3) OR d.status IS NULL THEN 'Estado comercial desconocido'
                 WHEN d.doc_type='invoice' AND d.subtype='ADVANCE' THEN 'Anticipo excluido'
@@ -116,7 +116,10 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
         $row['document_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>$row['doc_type'],'id'=>$row['id']]);
         $row['date']=$row['doc_date'];$row['currency']=$row['normalized_currency'];
         $row['commercial_status']=app_sales_status_label((int)$row['status']);
-        $row['fiscal_status']=$row['fiscal_status']??'Sin registro';
+        $fiscalLabels=['draft'=>'Borrador','queued'=>'En cola','processing'=>'En proceso','accepted'=>'Aceptado',
+            'observed'=>'Aceptado con observaciones','rejected'=>'Rechazado','technical_error'=>'Error técnico','voided'=>'Anulado'];
+        $row['fiscal_status']=(int)($row['fiscal_count']??0)>1 ? 'Múltiples registros'
+            : ($fiscalLabels[$row['fiscal_status']??'']??'Sin registro');
         $row['source_subtotal']=$row['total_sub'];$row['source_tax']=$row['total_tax'];$row['source_total']=$row['total_net'];
         $row['net_base']=$row['classification']==='Base ERP conciliada'
             ? ((float)$row['total_sub']*($row['doc_type']==='credit_note'?-1:1)) : null;
@@ -143,7 +146,8 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
                 FROM classified WHERE classification='Base ERP conciliada' GROUP BY normalized_currency,doc_date ORDER BY normalized_currency,doc_date");
             $statement->execute($params);$series=[];
             foreach ($statement->fetchAll() as $point) $series[$point['currency']][]=['label'=>$point['label'],'value'=>round((float)$point['value'],2)];
-            foreach ($series as $code=>$points) $charts[]=['title'=>'Base neta por fecha: '.$code,'kind'=>'line','continuous'=>true,'unit'=>$code,'series'=>$points];
+            foreach ($series as $code=>$points) $charts[]=['title'=>'Base neta por fecha: '.$code,'kind'=>'line',
+                'continuous'=>true,'observations'=>true,'unit'=>$code,'series'=>$points];
         }
     }
     $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>'Original',

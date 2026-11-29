@@ -61,7 +61,12 @@ try {
     $totals=[];foreach($result['kpis'] as $kpi) if ($kpi['label']==='Base neta ERP conciliada') $totals[$kpi['unit']]=$kpi['value'];
     r01_check(isset($totals['PEN'],$totals['USD']) && (float)$totals['PEN']===130.0 && (float)$totals['USD']===50.0 && $result['kpis'][1]['value']===4,
         'Las bases por moneda o la cobertura son incorrectas: '.json_encode($totals));
+    r01_check(count($result['charts'])===3 && $result['charts'][1]['observations']===true
+        && $result['charts'][2]['observations']===true, 'La tendencia no conserva períodos sin observaciones.');
     $byNumber=array_column($result['rows'],null,'number');
+    r01_check($byNumber[$key.'A']['fiscal_status']==='Aceptado'
+        && $byNumber[$key.'B']['fiscal_status']==='Aceptado con observaciones'
+        && $byNumber[$key.'G']['fiscal_status']==='Sin registro','El estado fiscal no se representa claramente.');
     foreach (['C'=>'Anticipo excluido','D'=>'Estado SUNAT sin aceptación registrada','E'=>'Anulado o cancelado',
         'F'=>'Descuento global sin conciliar','G'=>'Estado SUNAT sin aceptación registrada','H'=>'Líneas no conciliadas',
         'O'=>'Origen de nota ausente','P'=>'Nota de anticipo excluida'] as $suffix=>$expected) {
