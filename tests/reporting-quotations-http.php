@@ -143,6 +143,15 @@ try {
     quotation_report_assert($status===200 && $overLine['applied_qty']===null
         && $overLine['line_evidence']==='Cantidad aplicada supera el origen', 'No se detectó la sobreaplicación.');
     $pdo->prepare('DELETE FROM tbl_document_line_application WHERE id=?')->execute([$extraApplication]);
+    $pdo->prepare("UPDATE tbl_sales_order SET status='Atendida' WHERE id=?")->execute([$orders[0]]);
+    [$status,$fulfilled]=$http->request($url);
+    $fulfilledQuote=array_column($fulfilled['rows'],null,'number')[$key.'-0'];
+    quotation_report_assert($status===200 && $fulfilledQuote['classification']==='Convertida'
+        && $fulfilled['kpis'][2]['value']===3, 'Una orden atendida dejó de contar como conversión vigente.');
+    [$status,$fulfilledLines]=$http->request($url.'&grain=line');
+    $fulfilledLine=array_column($fulfilledLines['rows'],null,'line_id')[$quoteLines[0]];
+    quotation_report_assert($status===200 && (float)$fulfilledLine['applied_qty']===5.0
+        && $fulfilledLine['line_evidence']==='Aplicaciones activas verificadas', 'Una orden atendida perdió su aplicación válida.');
     [$status,$shortWindow]=$http->request($url.'&maturity=7');
     quotation_report_assert($status===200 && $shortWindow['kpis'][1]['value']===6
         && $shortWindow['kpis'][2]['value']===0 && $shortWindow['kpis'][3]['value']==0, 'Ventana de siete días incorrecta.');

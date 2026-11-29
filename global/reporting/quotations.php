@@ -18,7 +18,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
     $targets = [];
     $exceptions = [];
     foreach ([
-        'sales_order'=>['tbl_sales_order', "t.status IN ('Pendiente','Confirmada')", "t.status IN ('Pendiente','Confirmada','Anulada')", 'CONVERSION'],
+        'sales_order'=>['tbl_sales_order', "t.status IN ('Pendiente','Confirmada','Atendida')", "t.status IN ('Pendiente','Confirmada','Atendida','Anulada')", 'CONVERSION'],
         'invoice'=>['tbl_invoice', 't.status IN (1,3)', 't.status IN (1,2,3,4)', 'DIRECT_CONVERSION'],
         'receipt'=>['tbl_receipt', 't.status IN (1,3)', 't.status IN (1,2,3,4)', 'DIRECT_CONVERSION'],
     ] as $type => [$table,$active,$known,$relation]) {
@@ -118,7 +118,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
                     AND status='ACTIVE' GROUP BY target_id,target_line_id),
                 line_apps AS (SELECT a.source_id,a.source_line_id,COUNT(*) AS app_count,
                     SUM(CASE WHEN a.status<>'ACTIVE' OR a.target_type<>'sales_order' OR a.stage<>'CONVERSION'
-                        OR a.quantity<=0 OR o.id IS NULL OR o.status NOT IN ('Pendiente','Confirmada')
+                        OR a.quantity<=0 OR o.id IS NULL OR o.status NOT IN ('Pendiente','Confirmada','Atendida')
                         OR (COALESCE(o.quotation_id,0)<>q.id AND NOT EXISTS
                             (SELECT 1 FROM tbl_document_flow f WHERE f.source_type='quotation' AND f.source_id=q.id
                              AND f.target_type='sales_order' AND f.target_id=o.id AND f.relationship_type='CONVERSION'
