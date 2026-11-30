@@ -10594,6 +10594,61 @@
           "description": "Documents exact response context, consumers, QA evidence and residual limitations."
         }
       ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/logistica/incidencias.php",
+      "fingerprint": "2b58163f0d90a124545a1d6de8f390e231ce90694d09949e66d6043ec7bd7b0b",
+      "source_sha256": "b2ba876ffafc6f71fe34f030ec76a7bbfac85b0d68bb923259f9fd35224f3e44",
+      "reviewed_commit": "bb1a710b6651ba8aa8495728426401d24006bc20",
+      "scanner_version": "1.184.0",
+      "id": "incident-json-20261130-01",
+      "disposition": "false_positive",
+      "reviewer": "Codex exact-source security review",
+      "reviewed_on": "2026-11-30",
+      "analysis_run": 46366688433,
+      "rationale": "The identified sink serializes JSON with an application/json content type and nosniff; this endpoint currently has no first-party HTML consumer.",
+      "dependency_review": "Reviewed session, CSRF, scope permissions, prepared statements, JSON output and tests with hostile text. Any new HTML consumer requires its own output-encoding review.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "6a825539e85fa4525df255330d128717ef64c845dc1f67f443299c02b5536975"
+        },
+        {
+          "path": "global/process-incident.php",
+          "sha256": "293b351a071543abfca8058c5306de182b8a0c66f33eb3e990ba1dff0802678d"
+        },
+        {
+          "path": "global/document-engine.php",
+          "sha256": "bbdd6e93540ed6439a722af829c1d9de272167194166eba0d481098f7048f45d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "tests/incident-http.php",
+          "sha256": "75113ea3e9e4608a4414df6753c00693448056a0575d4dae917d89449fbe8570",
+          "description": "Checks JSON type and nosniff, hostile text remains data, and report exports omit text."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "d92d91bdef38c55ac092e95b71cecb109f089088be810775f6638daa75fb627c",
+          "description": "Checks CSRF and real-session logistics and audit permissions."
+        },
+        {
+          "path": "docs/security/incident-json-review-20261130.md",
+          "sha256": "7f5193dfc47403dac29837cb531968b4c7ca9bc55352e136d40871f0be759ef6",
+          "description": "Documents response context, security boundaries, missing UI and limitations."
+        }
+      ]
     }
   ],
   "additional_review_runs": [
