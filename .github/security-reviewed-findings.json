@@ -10526,6 +10526,74 @@
           "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
         }
       ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/logistica/recepciones-cliente.php",
+      "fingerprint": "800acd10d33e5cacac58471deb32dbd699368189348eddc32300c69cd7be1df9",
+      "source_sha256": "2a4dbb871f4c27774e029a46d08b46bebfa910b8de5c65a54663d40592a4359d",
+      "reviewed_commit": "0f45d50cddb4ed53f2e2016b5081a67d0d58c8ef",
+      "scanner_version": "1.184.0",
+      "id": "delivery-receipt-json-20261129-01",
+      "disposition": "false_positive",
+      "reviewer": "Codex exact-source security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46331341389,
+      "rationale": "The exact sink serializes an authenticated JSON response with application/json and nosniff; reviewed first-party consumers use DOM text APIs and do not interpret returned text as HTML.",
+      "dependency_review": "Reviewed session and CSRF enforcement, logistics permissions, receipt handling and the guide UI. Real QA checks JSON headers, hostile note preservation, permissions and text-only rendering. The conclusion is limited to these exact sources and reviewed consumers.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "3c97ae81dc9b9b979189c49480c4ab0c1420c4c4dae226cf5e20185180ce422c"
+        },
+        {
+          "path": "global/delivery-receipt.php",
+          "sha256": "18e30ec9348f24fbd6629ffa24bb61e6d57e7bfcaebf389bedc4d1fb99d8a6af"
+        },
+        {
+          "path": "global/document-engine.php",
+          "sha256": "bbdd6e93540ed6439a722af829c1d9de272167194166eba0d481098f7048f45d"
+        },
+        {
+          "path": "ajax/guide-receipts.js",
+          "sha256": "f1ebfd9befe6a857f1e0ae1eda4c94ff8e4360466b9de2ef67faf3b78fb0770c"
+        },
+        {
+          "path": "views/logistica/guias.php",
+          "sha256": "57bd2a4bea6ff62f883c4d42400332952a1818451796d70f405144baffb905a7"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "tests/delivery-receipt-http.php",
+          "sha256": "b7508046aeb62fec54d3141c4ca261407aae4cffd00cbc626516c0ece3c32196",
+          "description": "QA HTTP checks JSON and nosniff headers, hostile note preservation, idempotency and cancellation."
+        },
+        {
+          "path": "tests/guide-receipts-ui.test.cjs",
+          "sha256": "fd5833676c94134701ccbc135a9e8f2ae03ba8a19ca3866f175ecf6279d01404",
+          "description": "DOM tests verify hostile text is rendered as text and stale requests cannot overwrite another guide."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "341144c07e41645c8ce40215d53cc061fea51666180ecca31c61a4efa82bd950",
+          "description": "Real-session QA checks read and write permissions and CSRF."
+        },
+        {
+          "path": "docs/security/delivery-receipt-json-review-20261129.md",
+          "sha256": "e1c6a420d9460b0c73cbb9357bfd53027332b8d691222dc619e95102059f3c94",
+          "description": "Documents exact response context, consumers, QA evidence and residual limitations."
+        }
+      ]
     }
   ],
   "additional_review_runs": [
