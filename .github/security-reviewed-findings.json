@@ -3235,12 +3235,12 @@
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "880682fdf3c46f578d7837e4cfed978a089236e67f8ccc19a5dd929b851a5d00",
-      "source_sha256": "00bfdbcec957f42857cced10a396a8332c6a4fd53ffb43a8404fd73f14157fe3",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
+      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
       "scanner_version": "1.184.0",
       "id": "php-final-100",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22. Codex reviewed the versioned sales order response.",
+      "reviewer": "Codex exact-source review of sales commitment capture",
       "reviewed_on": "2026-11-25",
       "rationale": "The snapshot requires sales.view, validates view_id as a positive integer, and binds it in PDO. Documents, lines and custom values are encoded as application/json with nosniff and no-store. The form presents document values with text and value setters.",
       "dependencies": [
@@ -3254,10 +3254,14 @@
         },
         {
           "path": "global/sales-order-document.php",
-          "sha256": "f0e994109f44e3de95084dc4afb8d939763203ea58272f8997babbc517b8e0a9"
+          "sha256": "968c340316b688824f9c96ec7d1086e87128acf72d0430f6d0bcc78b7c5e5ac1"
+        },
+        {
+          "path": "global/sales-commitment-history.php",
+          "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3273,6 +3277,21 @@
           "path": "tests/identity-bff-http.php",
           "sha256": "02e0eb763d8e1e0882f51552d600dcbbb2ecaa253039691f832efd293d54af6c",
           "description": "Committed offline identity HTTP regression validates session/CSRF/permissions, JSON boundary, normalized document matching and DNI privacy."
+        },
+        {
+          "path": "tests/sales-order-http.php",
+          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
+        },
+        {
+          "path": "tests/legacy-sales-http.php",
+          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
+        },
+        {
+          "path": "tests/sales-commitment-history.php",
+          "sha256": "7408c72561794e6e5b1dfc92854c0b4d5c49143cf4c86a328669a1b352c04d00",
+          "description": "Local QA verifies historical unknowns, uniqueness and rollback."
         }
       ]
     },
@@ -3281,12 +3300,12 @@
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "18f091cb6ad4fd4267c0befc6601ce03423b739706d84a911f84b5ecd710e5b2",
-      "source_sha256": "00bfdbcec957f42857cced10a396a8332c6a4fd53ffb43a8404fd73f14157fe3",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
+      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
       "scanner_version": "1.184.0",
       "id": "php-final-101",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
+      "reviewer": "Codex exact-source review of sales commitment capture",
       "reviewed_on": "2026-11-22",
       "rationale": "The sink emits JSON under Content-Type application/json; the real global connection sends nosniff. The attacker text remains JSON data. Client-side DOM sinks are reviewed separately; json_encode alone is not the XSS safety argument.",
       "dependencies": [
@@ -3297,9 +3316,17 @@
         {
           "path": "global/security.php",
           "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/sales-order-document.php",
+          "sha256": "968c340316b688824f9c96ec7d1086e87128acf72d0430f6d0bcc78b7c5e5ac1"
+        },
+        {
+          "path": "global/sales-commitment-history.php",
+          "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3315,6 +3342,21 @@
           "path": "tests/identity-bff-http.php",
           "sha256": "02e0eb763d8e1e0882f51552d600dcbbb2ecaa253039691f832efd293d54af6c",
           "description": "Committed offline identity HTTP regression validates session/CSRF/permissions, JSON boundary, normalized document matching and DNI privacy."
+        },
+        {
+          "path": "tests/sales-order-http.php",
+          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
+        },
+        {
+          "path": "tests/legacy-sales-http.php",
+          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
+        },
+        {
+          "path": "tests/sales-commitment-history.php",
+          "sha256": "7408c72561794e6e5b1dfc92854c0b4d5c49143cf4c86a328669a1b352c04d00",
+          "description": "Local QA verifies historical unknowns, uniqueness and rollback."
         }
       ]
     },
@@ -3323,12 +3365,12 @@
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "45e8d2b601424bf1e87219c5a6e31fb6687fc26ae0ad667a3e9951f091f129a8",
-      "source_sha256": "00bfdbcec957f42857cced10a396a8332c6a4fd53ffb43a8404fd73f14157fe3",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
+      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
       "scanner_version": "1.184.0",
       "id": "php-final-102",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
+      "reviewer": "Codex exact-source review of sales commitment capture",
       "reviewed_on": "2026-11-22",
       "rationale": "The sink emits JSON under Content-Type application/json; the real global connection sends nosniff. The attacker text remains JSON data. Client-side DOM sinks are reviewed separately; json_encode alone is not the XSS safety argument.",
       "dependencies": [
@@ -3339,9 +3381,17 @@
         {
           "path": "global/security.php",
           "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/sales-order-document.php",
+          "sha256": "968c340316b688824f9c96ec7d1086e87128acf72d0430f6d0bcc78b7c5e5ac1"
+        },
+        {
+          "path": "global/sales-commitment-history.php",
+          "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3357,6 +3407,21 @@
           "path": "tests/identity-bff-http.php",
           "sha256": "02e0eb763d8e1e0882f51552d600dcbbb2ecaa253039691f832efd293d54af6c",
           "description": "Committed offline identity HTTP regression validates session/CSRF/permissions, JSON boundary, normalized document matching and DNI privacy."
+        },
+        {
+          "path": "tests/sales-order-http.php",
+          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
+        },
+        {
+          "path": "tests/legacy-sales-http.php",
+          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
+        },
+        {
+          "path": "tests/sales-commitment-history.php",
+          "sha256": "7408c72561794e6e5b1dfc92854c0b4d5c49143cf4c86a328669a1b352c04d00",
+          "description": "Local QA verifies historical unknowns, uniqueness and rollback."
         }
       ]
     },
@@ -3366,7 +3431,7 @@
       "path": "views/template/main.php",
       "fingerprint": "6aba116318127ea872ed03a2e50b9c9a6d48536f52cf038856830d48853e4de2",
       "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
-      "reviewed_commit": "46fe8f6c51ffafb14e50dd6163d9fe09d99a48e5",
+      "reviewed_commit": "06b62a95af67d72bc9580f59ea0c23eacff0cfdd",
       "scanner_version": "1.184.0",
       "id": "php-final-103",
       "disposition": "false_positive",
@@ -3383,7 +3448,7 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3392,7 +3457,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "207ae13fd9e3b78a286518493cf135214560d9685214766a6c9955c89fce95bd",
+          "sha256": "0b083c363f94d16443de18e63b6411657cddad311470162d3522f37aa4ace20e",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10079,7 +10144,7 @@
       "path": "views/template/main.php",
       "fingerprint": "beb3660e1dd6cbc71badfc205016411d40898ef9b139a3e8e982a7890c65c945",
       "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
-      "reviewed_commit": "46fe8f6c51ffafb14e50dd6163d9fe09d99a48e5",
+      "reviewed_commit": "06b62a95af67d72bc9580f59ea0c23eacff0cfdd",
       "scanner_version": "1.184.0",
       "id": "php-visual-local-asset-sha256",
       "disposition": "false_positive",
@@ -10096,7 +10161,7 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -10105,7 +10170,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "207ae13fd9e3b78a286518493cf135214560d9685214766a6c9955c89fce95bd",
+          "sha256": "0b083c363f94d16443de18e63b6411657cddad311470162d3522f37aa4ace20e",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10337,7 +10402,7 @@
       "path": "modules/reportes/consulta.php",
       "fingerprint": "ad3fe93598fdfbe35bce0a0ded618fc0a76a04ffb3253d2be5ad5b2382237135",
       "source_sha256": "02fbc23f9b8bb7dd1da12142a2ccfd48cffb99adf5c69db58923e7a7d6883c1c",
-      "reviewed_commit": "46fe8f6c51ffafb14e50dd6163d9fe09d99a48e5",
+      "reviewed_commit": "06b62a95af67d72bc9580f59ea0c23eacff0cfdd",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-04",
       "disposition": "false_positive",
@@ -10375,7 +10440,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses.",
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10394,7 +10459,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "207ae13fd9e3b78a286518493cf135214560d9685214766a6c9955c89fce95bd",
+          "sha256": "0b083c363f94d16443de18e63b6411657cddad311470162d3522f37aa4ace20e",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
