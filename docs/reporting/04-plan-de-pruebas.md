@@ -126,6 +126,8 @@ La comparación por canal utiliza el valor de la orden o «Sin asignar», conser
 
 El análisis de atraso actual usa órdenes únicas, no líneas. La prueba HTTP comprueba los límites de 0, 1, 7, 8, 30 y 31 días, la navegación por intervalo y la exclusión de una orden con movimiento no conciliado. No se usa para OTIF ni para afirmar recepción del cliente.
 
+La captura aditiva de compromisos se probó en QA con alta directa, conversión de cotización, edición y reintento sin duplicación. `tests/sales-commitment-history.php` comprueba que una edición histórica no genera un inicial, que una edición sin cambio no agrega evento, que existe un solo inicial y que un rollback revierte el historial; R03 muestra la fecha capturada y oculta el original si la fecha actual no concuerda. El migrador se ejecutó dos veces en base temporal y se comprobó que, antes de instalar la tabla opcional, la captura no impide la operación. Quedan pendientes concurrencia específica, datos reales representativos y recepción por el cliente.
+
 Seguridad: el análisis Semgrep de la versión anterior señaló revisiones desactualizadas tras añadir permisos previos al renderizado y a la respuesta. Se cotejaron las tres ubicaciones exactas del análisis `46303650390`: el control de rutas y resolución de recursos de la plantilla, y la serialización JSON con sus cabeceras se mantienen; la prueba de sesión real verifica la nueva denegación. Se actualizaron únicamente esas tres referencias y huellas al código `46fe8f6`, conservando dependencias y pruebas existentes. El mismo resultado SARIF pasó localmente con 258 hallazgos revisados y cero sin revisar. El análisis del siguiente commit aún debe ejecutarse y no se considera acreditado por ese resultado anterior.
 
 ### Primera versión local R03

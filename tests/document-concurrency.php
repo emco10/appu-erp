@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/qa-commitment-cleanup.php';
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 require __DIR__.'/../global/connection.php';
 require_once __DIR__.'/../global/sales-fulfillment.php';
@@ -56,7 +57,7 @@ try{
 finally{
     foreach($workers as $worker)if(is_resource($worker['handle'])){proc_terminate($worker['handle']);foreach($worker['pipes'] as $pipe)if(is_resource($pipe))fclose($pipe);proc_close($worker['handle']);}
     $pdo->beginTransaction();
-    if($order){$q=$pdo->prepare("SELECT id FROM tbl_remission_guide WHERE source_type='sales_order' AND source_id=?");$q->execute([$order]);foreach($q->fetchAll(PDO::FETCH_COLUMN) as $guide){$pdo->prepare('DELETE FROM tbl_remission_guide_detail WHERE remission_guide_id=?')->execute([$guide]);$pdo->prepare('DELETE FROM tbl_remission_guide WHERE id=?')->execute([$guide]);}$pdo->prepare("DELETE FROM tbl_document_line_application WHERE source_type='sales_order' AND source_id=?")->execute([$order]);$pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);$pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);}
+    if($order){$q=$pdo->prepare("SELECT id FROM tbl_remission_guide WHERE source_type='sales_order' AND source_id=?");$q->execute([$order]);foreach($q->fetchAll(PDO::FETCH_COLUMN) as $guide){$pdo->prepare('DELETE FROM tbl_remission_guide_detail WHERE remission_guide_id=?')->execute([$guide]);$pdo->prepare('DELETE FROM tbl_remission_guide WHERE id=?')->execute([$guide]);}$pdo->prepare("DELETE FROM tbl_document_line_application WHERE source_type='sales_order' AND source_id=?")->execute([$order]);$pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);app_qa_cleanup_commitment($pdo,(int)$order); $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);}
     if($product){foreach(['tbl_inventory_lot_application','tbl_warehouse_movement','tbl_product_lot','tbl_warehouse_stock'] as $table)$pdo->prepare('DELETE FROM '.$table.' WHERE product_id=?')->execute([$product]);$pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$product]);}
     $pdo->commit();
 }

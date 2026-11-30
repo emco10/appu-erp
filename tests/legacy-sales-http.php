@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/qa-commitment-cleanup.php';
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require __DIR__.'/../global/connection.php';require_once __DIR__.'/../modules/inventory/stock.php';require_once __DIR__.'/qa-http-client.php';
 if(!str_ends_with(DB,'_qa'))throw new RuntimeException('Use una base _qa.');
@@ -47,7 +48,12 @@ try{
  legacySalesPost($http, '/modules/cotizaciones/insert-update-cotizacion.php', $unversionedEdit, 409);
  $q->execute([$quotation]);
  legacySalesAssert((int) $q->fetchColumn() === 1, 'La edición sin versión creó un evento de historial.');
- [$converted]=legacySalesPost($http,'/modules/ventas/ordenes.php',['action'=>'convert_from_quotation','quotation_id'=>$quotation,'warehouse_id'=>$warehouse]);$order=(int)$converted['order_id'];legacySalesPost($http,'/modules/ventas/ordenes.php',['action'=>'confirm','order_id'=>$order]);
+ [$converted]=legacySalesPost($http,'/modules/ventas/ordenes.php',['action'=>'convert_from_quotation','quotation_id'=>$quotation,'warehouse_id'=>$warehouse]);$order=(int)$converted['order_id'];
+ if ((int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_sales_order_commitment_event'")->fetchColumn()) {
+  $commitment=$pdo->prepare("SELECT promised_date,source FROM tbl_sales_order_commitment_event WHERE sales_order_id=? AND event_type='INITIAL'");$commitment->execute([$order]);$event=$commitment->fetch();
+  legacySalesAssert($event && $event['source']==='QUOTATION' && $event['promised_date']===date('Y-m-d'),'La conversión no registró el compromiso inicial de la cotización.');
+ }
+ legacySalesPost($http,'/modules/ventas/ordenes.php',['action'=>'confirm','order_id'=>$order]);
  [, $blockedSnapshot] = $http->request($readQuotation . '?id=' . $quotation);
  legacySalesAssert($blockedSnapshot['has_active_documents'] === true, 'La orden activa no bloqueó las acciones de la cotización.');
  $void = ['ID_COTIZ' => $quotation, 'response_format' => 'json', 'reason' => 'QA cierre cotización'];
@@ -131,5 +137,5 @@ finally{
  $pdo->prepare('DELETE FROM tbl_document_request WHERE request_key IN (?,?,?)')->execute(array_values($saleKeys));
  foreach(array_reverse($documents) as [$type,$id]){if($type!=='credit_note')$pdo->prepare('DELETE FROM tbl_accounts_receivable WHERE document_type=? AND document_id=?')->execute([$type,$id]);$pdo->prepare('DELETE FROM tbl_'.$type.'_detail WHERE '.$type.'_id=?')->execute([$id]);$pdo->prepare('DELETE FROM tbl_'.$type.' WHERE id=?')->execute([$id]);}
  foreach(array_merge($documents,$order?[['sales_order',$order]]:[],$quotation?[['quotation',$quotation]]:[]) as [$type,$id]){foreach(['tbl_document_status_history'=>'document_type','tbl_custom_field_value'=>'entity'] as $table=>$column)$pdo->prepare("DELETE FROM {$table} WHERE {$column}=? AND ".($table==='tbl_custom_field_value'?'record_id':'document_id').'=?')->execute([$type,$id]);$pdo->prepare('DELETE FROM tbl_document_flow WHERE(source_type=? AND source_id=?)OR(target_type=? AND target_id=?)')->execute([$type,$id,$type,$id]);$pdo->prepare('DELETE FROM tbl_document_line_application WHERE(source_type=? AND source_id=?)OR(target_type=? AND target_id=?)')->execute([$type,$id,$type,$id]);}
- if($order){$pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);$pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);}if($quotation){$pdo->prepare('DELETE FROM tbl_quotation_detail WHERE quotation_id=?')->execute([$quotation]);$pdo->prepare('DELETE FROM tbl_quotation WHERE id=?')->execute([$quotation]);}if($product){foreach(['tbl_inventory_lot_application','tbl_warehouse_movement','tbl_product_lot','tbl_warehouse_stock'] as $table)$pdo->prepare('DELETE FROM '.$table.' WHERE product_id=?')->execute([$product]);$pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$product]);}if($customer)$pdo->prepare('DELETE FROM tbl_customer WHERE client_id=?')->execute([$customer]);$pdo->commit();
+ if($order){$pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);app_qa_cleanup_commitment($pdo,(int)$order); $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);}if($quotation){$pdo->prepare('DELETE FROM tbl_quotation_detail WHERE quotation_id=?')->execute([$quotation]);$pdo->prepare('DELETE FROM tbl_quotation WHERE id=?')->execute([$quotation]);}if($product){foreach(['tbl_inventory_lot_application','tbl_warehouse_movement','tbl_product_lot','tbl_warehouse_stock'] as $table)$pdo->prepare('DELETE FROM '.$table.' WHERE product_id=?')->execute([$product]);$pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$product]);}if($customer)$pdo->prepare('DELETE FROM tbl_customer WHERE client_id=?')->execute([$customer]);$pdo->commit();
 }exit($failed?1:0);

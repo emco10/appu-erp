@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/qa-commitment-cleanup.php';
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -152,7 +153,7 @@ try {
     }
     if ($order) {
         $pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);
-        $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);
+        app_qa_cleanup_commitment($pdo,(int)$order); $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);
     }
     if ($product) {
         $pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$product]);

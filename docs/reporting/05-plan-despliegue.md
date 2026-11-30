@@ -11,7 +11,7 @@ Estado: candidato en PR borrador; **todavía no aprobado para promoción técnic
 
 ## Migraciones aditivas del candidato
 
-El orden requerido del migrador es: `20261128_create_reporting_quality_tracking.sql`, `20261129_create_demand_observations.sql`, `20261129_create_inventory_counts.sql` y `20261129_z_create_demand_cancellations.sql`. La última depende de la tabla de observaciones. En una base QA temporal se probó el migrador real dos veces, con ocho tablas y dos permisos esperados. Esta prueba usa tablas padre mínimas y un historial simulado; no acredita la aplicación contra datos reales ni un respaldo restaurable.
+El orden requerido del migrador es: `20261128_create_reporting_quality_tracking.sql`, `20261129_create_demand_observations.sql`, `20261129_create_inventory_counts.sql`, `20261129_z_create_demand_cancellations.sql` y `20261129_zz_create_sales_commitment_events.sql`. La cancelación depende de la tabla de observaciones; el historial de compromisos depende de órdenes y usuarios. En una base QA temporal se probó el migrador real dos veces, con nueve tablas y dos permisos esperados. Esta prueba usa tablas padre mínimas y un historial simulado; no acredita la aplicación contra datos reales ni un respaldo restaurable. La lectura de Hostinger mencionada arriba fue anterior a la novena tabla: verificar su ausencia o compatibilidad antes de cualquier promoción.
 
 Los permisos nuevos de auditoría se crean sin asignarlos automáticamente a perfiles. Validar que los perfiles adecuados tengan acceso antes de usar seguimiento de calidad. Las demás capturas usan permisos existentes de inventario.
 

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/qa-commitment-cleanup.php';
 if (PHP_SAPI!=='cli') { http_response_code(404);exit; }
 require __DIR__.'/../global/connection.php';
 require_once __DIR__.'/../modules/inventory/stock.php';
@@ -102,7 +103,9 @@ try {
         && $summary['charts'][1]['series'][0]['segments'][0]['filter']['fulfillment']==='partial'
         && $summary['charts'][1]['series'][0]['segments'][0]['filter']['date_to']===date('Y-m-d'),
         'R03 no identifica el cumplimiento parcial o su semana no respeta los filtros.');
-    flowAssert($r03['reserved']===null && $r03['original_commitment']===null,'R03 atribuyó reserva o compromiso original sin evidencia.');
+    $hasCommitment=(bool)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_sales_order_commitment_event'")->fetchColumn();
+    flowAssert($r03['reserved']===null && ($hasCommitment ? $r03['original_commitment']===date('Y-m-d') : $r03['original_commitment']===null),
+        'R03 atribuyó reserva o compromiso original sin evidencia.');
     $q=$pdo->prepare("SELECT id,document_line_id FROM tbl_warehouse_movement WHERE source_type='remission_guide' AND source_id=? AND type=3 LIMIT 1");
     $q->execute([$first['guide_id']]);$movement=$q->fetch();
     $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=NULL WHERE id=?')->execute([$movement['id']]);
@@ -225,7 +228,7 @@ finally {
     if($order){$q=$pdo->prepare("SELECT id FROM tbl_remission_guide WHERE source_type='sales_order' AND source_id=?");$q->execute([$order]);$guides=$q->fetchAll(PDO::FETCH_COLUMN);}
     foreach($guides as $id){$pdo->prepare('DELETE FROM tbl_remission_guide_detail WHERE remission_guide_id=?')->execute([$id]);$pdo->prepare('DELETE FROM tbl_remission_guide WHERE id=?')->execute([$id]);}
     foreach(['sales_order'=>$order,'remission_guide'=>null,'invoice'=>null,'receipt'=>null] as $type=>$id){$ids=$type==='sales_order'?($id?[$id]:[]):($type==='invoice'?$invoices:($type==='receipt'?$receipts:$guides));foreach($ids as $record){$pdo->prepare('DELETE FROM tbl_document_status_history WHERE document_type=? AND document_id=?')->execute([$type,$record]);$pdo->prepare('DELETE FROM tbl_document_flow WHERE (source_type=? AND source_id=?) OR (target_type=? AND target_id=?)')->execute([$type,$record,$type,$record]);$pdo->prepare('DELETE FROM tbl_document_line_application WHERE (source_type=? AND source_id=?) OR (target_type=? AND target_id=?)')->execute([$type,$record,$type,$record]);$pdo->prepare('DELETE FROM tbl_custom_field_value WHERE entity=? AND record_id=?')->execute([$type,$record]);}}
-    if($order){$pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);$pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);}
+    if($order){$pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);app_qa_cleanup_commitment($pdo,(int)$order); $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);}
     if($product){foreach(['tbl_inventory_lot_application','tbl_warehouse_movement','tbl_product_lot','tbl_warehouse_stock'] as $table)$pdo->prepare('DELETE FROM '.$table.' WHERE product_id=?')->execute([$product]);$pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$product]);}
     if($field)$pdo->prepare('DELETE FROM tbl_custom_field_definition WHERE id=?')->execute([$field]);
     if($channelCreated)$pdo->prepare('DELETE FROM tbl_custom_field_definition WHERE id=?')->execute([$channelId]);

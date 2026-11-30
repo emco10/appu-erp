@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/qa-commitment-cleanup.php';
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../global/connection.php';
 require_once __DIR__ . '/qa-http-client.php';
@@ -169,7 +170,7 @@ try {
     if ($invoice) $pdo->prepare('DELETE FROM tbl_invoice WHERE id=?')->execute([$invoice]);
     foreach ($orderLines as $id) $pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE id=?')->execute([$id]);
     foreach ($quoteLines as $id) $pdo->prepare('DELETE FROM tbl_quotation_detail WHERE id=?')->execute([$id]);
-    foreach ($orders as $id) $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$id]);
+    foreach ($orders as $id) { app_qa_cleanup_commitment($pdo,(int)$id); $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$id]); }
     foreach ($quotes as $id) $pdo->prepare('DELETE FROM tbl_quotation WHERE id=?')->execute([$id]);
     foreach ($products as $id) $pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$id]);
 }

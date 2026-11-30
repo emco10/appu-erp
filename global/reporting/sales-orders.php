@@ -1,10 +1,13 @@
 <?php
 
+require_once __DIR__ . '/../sales-commitment-history.php';
+
 function app_reporting_sales_order_row(array $row): array
 {
     $row['order']=$row['number'];
     $row['order_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>'sales_order','id'=>$row['order_id']]);
-    $row['original_commitment']=$row['reserved']=null;
+    $row['original_commitment']=$row['original_commitment']??null;
+    $row['reserved']=null;
     $row['delay_days']=(int)$row['overdue']===1
         ? (new DateTimeImmutable($row['delivery_date']))->diff(new DateTimeImmutable('today',new DateTimeZone('America/Lima')))->days : null;
     $row['delivered']=$row['pending']=null;
@@ -30,7 +33,7 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
     $inventory = app_can('inventory.view');
     if ($inventory) $columns[]=['key'=>'available','label'=>'Disponible actual en almacén (compartido)','numeric'=>true];
     $warnings=[
-        'La fecha actual de compromiso puede haber cambiado; el compromiso original no está acreditado.',
+        'La fecha actual de compromiso puede haber cambiado. El compromiso original solo se muestra con captura inicial y último evento concordante; cambios externos intermedios pueden ser indetectables.',
         'El vencimiento usa el compromiso actual, órdenes confirmadas con saldo verificable y la fecha de hoy en Lima; no es OTIF histórico.',
         'La reserva individual no es identificable en el saldo agregado por artículo y almacén. La disponibilidad, si está autorizada, se comparte entre órdenes.',
         'La salida verificada usa aplicaciones activas y movimientos físicos concordantes. No prueba recepción por el cliente ni cumplimiento OTIF.',
@@ -42,6 +45,11 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
         $result['warnings'][]='El detalle requiere la migración del motor documental y sus movimientos por línea.';
         return $result;
     }
+    $hasCommitment=app_sales_commitment_available($pdo);
+    $commitmentSelect=$hasCommitment?"CASE WHEN ci.id IS NOT NULL AND ci.id=(SELECT MIN(ce.id) FROM tbl_sales_order_commitment_event ce WHERE ce.sales_order_id=o.id)
+        AND cl.promised_date=o.delivery_date THEN ci.promised_date ELSE NULL END":"NULL";
+    $commitmentJoin=$hasCommitment?" LEFT JOIN tbl_sales_order_commitment_event ci ON ci.sales_order_id=o.id AND ci.initial_marker=1 AND ci.event_type='INITIAL'
+        LEFT JOIN tbl_sales_order_commitment_event cl ON cl.id=(SELECT MAX(ce.id) FROM tbl_sales_order_commitment_event ce WHERE ce.sales_order_id=o.id)":"";
     $where='o.issue_date>=? AND o.issue_date<DATE_ADD(?,INTERVAL 1 DAY)';
     $params=[$filters['date_from'],$filters['date_to']];
     if ($filters['q']!=='') { $where.=" AND LOCATE(?,CONCAT_WS(' ',o.number,o.customer_name,o.ruc,o.reference))>0"; $params[]=$filters['q']; }
@@ -165,6 +173,7 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
                 WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status IN (1,3) AND g.status<>'Anulada'
                 AND NOT EXISTS (SELECT 1 FROM tbl_remission_guide_detail d WHERE d.remission_guide_id=g.id))),
         order_lines AS (SELECT o.id AS order_id,o.number,o.issue_date,o.customer_id,o.customer_name,o.status,o.delivery_status,o.delivery_date,o.warehouse_id,
+            {$commitmentSelect} AS original_commitment,
             l.id AS line_id,l.item_id,l.item_code,l.item_name,l.item_quantity,
             COALESCE(a.qty,0)+COALESCE(rs.qty,0) AS observed_qty,
             CASE WHEN o.status NOT IN ('Pendiente','Confirmada','Atendida','Anulada') OR o.status IS NULL THEN 'Estado de orden desconocido'
@@ -188,7 +197,7 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
                 WHEN o.status='Atendida' AND COALESCE(a.n,0)=0 AND NOT EXISTS
                     (SELECT 1 FROM reserve_lines r WHERE r.order_id=o.id AND r.order_line_id=l.id) THEN 'Orden atendida sin salida trazable'
                 ELSE 'Sin inconsistencias detectadas' END AS evidence
-            FROM orders_scope o JOIN tbl_sales_order_detail l ON l.sales_order_id=o.id
+            FROM orders_scope o JOIN tbl_sales_order_detail l ON l.sales_order_id=o.id {$commitmentJoin}
                 LEFT JOIN app_summary a ON a.source_id=o.id AND a.source_line_id=l.id
                 LEFT JOIN reserve_summary rs ON rs.order_id=o.id AND rs.order_line_id=l.id
                 LEFT JOIN reserve_problems rp ON rp.order_id=o.id

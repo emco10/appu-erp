@@ -196,6 +196,7 @@ try {
             $userId,
         ]);
         $orderId = (int) $pdo->lastInsertId();
+        app_record_sales_commitment($pdo,$orderId,(string)$quotation['delivery_date'],$userId,'QUOTATION');
         $detailInsert = $pdo->prepare(
             'INSERT INTO tbl_sales_order_detail
                 (sales_order_id, item_id, item_code, item_name, item_description,

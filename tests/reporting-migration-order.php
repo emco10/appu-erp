@@ -1,6 +1,7 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../global/config.php';
+require_once __DIR__ . '/../global/sales-commitment-history.php';
 if (!str_ends_with(DB, '_qa') || !in_array(strtolower(SERVER), ['localhost','127.0.0.1','::1'], true)) {
     throw new RuntimeException('La prueba requiere una base QA local.');
 }
@@ -18,13 +19,17 @@ try {
         'CREATE TABLE tbl_user (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
         'CREATE TABLE tbl_warehouse (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
         'CREATE TABLE tbl_product (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
+        'CREATE TABLE tbl_sales_order (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
         'CREATE TABLE tbl_permission (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,code VARCHAR(100) NOT NULL UNIQUE,name VARCHAR(200) NOT NULL) ENGINE=InnoDB',
         'CREATE TABLE appu_schema_migrations (version VARCHAR(255) NOT NULL PRIMARY KEY,checksum CHAR(64) NOT NULL,applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,baseline TINYINT(1) NOT NULL DEFAULT 0) ENGINE=InnoDB',
     ] as $sql) $db->exec($sql);
+    $db->beginTransaction();
+    app_record_sales_commitment($db,1,'2026-11-29',1,'DIRECT');
+    $db->rollBack(); // Without the optional migration, recording does not block existing order creation.
     $files=glob(__DIR__ . '/../db/migrations/*.sql'); sort($files,SORT_STRING);
     $first='20261128_create_reporting_quality_tracking.sql';
     $expected=['20261128_create_reporting_quality_tracking.sql','20261129_create_demand_observations.sql',
-        '20261129_create_inventory_counts.sql','20261129_z_create_demand_cancellations.sql'];
+        '20261129_create_inventory_counts.sql','20261129_z_create_demand_cancellations.sql','20261129_zz_create_sales_commitment_events.sql'];
     $pending=[];
     $insert=$db->prepare('INSERT INTO appu_schema_migrations(version,checksum,baseline) VALUES(?,?,1)');
     foreach ($files as $file) {
@@ -44,12 +49,12 @@ try {
         return $out;
     };
     $out=$run('--apply');
-    if (!str_contains($out,'applied=4')) throw new RuntimeException('El migrador no aplicó las cuatro migraciones esperadas.');
+    if (!str_contains($out,'applied=5')) throw new RuntimeException('El migrador no aplicó las cinco migraciones esperadas.');
     if (!str_contains($run('--apply'),'applied=0')) throw new RuntimeException('La segunda ejecución no fue idempotente.');
     $count=(int)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN
         ('tbl_reporting_quality_case','tbl_reporting_quality_event','tbl_reporting_quality_snapshot','tbl_demand_observation',
-         'tbl_demand_observation_cancellation','tbl_inventory_count','tbl_inventory_count_line','tbl_inventory_count_capture')")->fetchColumn();
-    if ($count!==8) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
+         'tbl_demand_observation_cancellation','tbl_inventory_count','tbl_inventory_count_line','tbl_inventory_count_capture','tbl_sales_order_commitment_event')")->fetchColumn();
+    if ($count!==9) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
     if ((int)$db->query("SELECT COUNT(*) FROM tbl_permission WHERE code IN ('reports.audit.view','reports.audit.manage')")->fetchColumn()!==2)
         throw new RuntimeException('Faltan permisos de auditoría.');
     echo "PASS reporting migration order, foreign keys and repeatable runner on isolated QA database\n";

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/qa-commitment-cleanup.php';
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../global/connection.php';
 if (!str_ends_with(DB, '_qa')) throw new RuntimeException('Esta prueba requiere una base _qa.');
@@ -57,7 +58,7 @@ try {
     [$status, $found] = orderHttp('/modules/ventas/ordenes.php?' . $query);
     httpAssert($status === 200 && count($found['orders']) === 1 && (int) $found['orders'][0]['id'] === $id && $found['pagination']['total'] === 1, 'La búsqueda por UDF no encontró la orden.');
     [$status, $found] = orderHttp('/modules/ventas/ordenes.php?' . str_replace('MARKETPLACE', 'RETAIL', $query)); httpAssert($status === 200 && !$found['orders'], 'El filtro UDF devuelve resultados ajenos.');
-    $input['action'] = 'update'; $input['order_id'] = $id; $input['version'] = $snapshot['version']; $input['reference'] = $key . '_edit';
+    $input['action'] = 'update'; $input['order_id'] = $id; $input['version'] = $snapshot['version']; $input['reference'] = $key . '_edit'; $input['delivery_date']='2026-10-31';
     $input['request_key'] = $key . '-edit';
     [$status, $updated] = orderHttp('/modules/ventas/ordenes.php', $input); httpAssert($status === 200, 'No se editó la orden por HTTP.');
     [$status, $replayed] = orderHttp('/modules/ventas/ordenes.php', $input); httpAssert($status === 200 && $replayed === $updated, 'Se perdió la confirmación original de edición.');
@@ -67,6 +68,20 @@ try {
     $history = $pdo->prepare("SELECT action FROM tbl_document_status_history WHERE document_type='sales_order' AND document_id=? ORDER BY id");
     $history->execute([$id]);
     httpAssert($history->fetchAll(PDO::FETCH_COLUMN) === ['Creacion','Edicion'], 'Los reintentos duplicaron el historial de la orden.');
+    $hasCommitments=(bool)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_sales_order_commitment_event'")->fetchColumn();
+    if ($hasCommitments) {
+        $history=$pdo->prepare('SELECT event_type,previous_date,promised_date,source FROM tbl_sales_order_commitment_event WHERE sales_order_id=? ORDER BY id');
+        $history->execute([$id]);$events=$history->fetchAll();
+        httpAssert(count($events)===2 && $events[0]['event_type']==='INITIAL' && $events[0]['source']==='DIRECT'
+            && $events[0]['previous_date']===null && $events[0]['promised_date']==='2026-10-30'
+            && $events[1]['event_type']==='CHANGE' && $events[1]['previous_date']==='2026-10-30'
+            && $events[1]['promised_date']==='2026-10-31', 'El historial de compromiso no conserva creación, cambio y reintento.');
+        [$status,$report]=orderHttp('/modules/reportes/consulta.php?report=R03&order_id='.$id);
+        httpAssert($status===200 && ($report['rows'][0]['original_commitment']??null)==='2026-10-30','R03 no presenta el compromiso original capturado.');
+        $pdo->prepare("UPDATE tbl_sales_order SET delivery_date='2026-11-01' WHERE id=?")->execute([$id]);
+        [$status,$report]=orderHttp('/modules/reportes/consulta.php?report=R03&order_id='.$id);
+        httpAssert($status===200 && $report['rows'][0]['original_commitment']===null,'R03 aceptó una fecha actual que no concuerda con el historial.');
+    }
     echo "PASS HTTP sales order CSRF, validation, UDF search, retry-safe create and edit, history and version conflict\n";
 } catch (Throwable $error) { fwrite(STDERR, 'FAIL sales order HTTP: ' . $error->getMessage() . PHP_EOL); $failed = true; }
 finally {
@@ -76,7 +91,7 @@ finally {
         $pdo->prepare("DELETE FROM tbl_custom_field_value WHERE entity='sales_order' AND record_id=?")->execute([$id]);
         $pdo->prepare("DELETE FROM tbl_document_status_history WHERE document_type='sales_order' AND document_id=?")->execute([$id]);
         $pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$id]);
-        $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$id]);
+        app_qa_cleanup_commitment($pdo,(int)$id); $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$id]);
     }
     if ($fieldId) $pdo->prepare('DELETE FROM tbl_custom_field_definition WHERE id=?')->execute([$fieldId]);
     if ($listId) { $pdo->prepare('DELETE FROM tbl_app_value_option WHERE list_id=?')->execute([$listId]); $pdo->prepare('DELETE FROM tbl_app_value_list WHERE id=?')->execute([$listId]); }
