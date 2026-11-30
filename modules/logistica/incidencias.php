@@ -26,30 +26,35 @@ try {
         $q = $pdo->prepare('SELECT id,process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,responsible_id,severity,status,resolved_at,created_at,created_by,revision,suspected_cause,confirmed_cause,corrective_action,evidence_description,rework_minutes FROM tbl_process_incident WHERE id=?');
         $q->execute([$id]); $incident = $q->fetch();
         if (!$incident) throw new DomainException('La incidencia no existe.',404);
-        // References remain hidden until every supported document type has an access check.
-        if ($incident['document_type'] !== null) throw new DomainException('Esta incidencia requiere una validación adicional de acceso al documento.',403);
+        app_incident_document_access($incident['document_type']);
+        $incident['document_label']=$incident['document_type']===null ? null : app_document_flow_catalog()[$incident['document_type']]['label'];
         $q = $pdo->prepare('SELECT revision,event_type,previous_status,new_status,note,previous_data,new_data,actor_id,created_at FROM tbl_process_incident_event WHERE incident_id=? ORDER BY revision');
         $q->execute([$id]); $result = ['incident'=>$incident,'events'=>$q->fetchAll()];
     } else {
         $action = $_POST['action'] ?? '';
         if (!in_array($action, ['create','status','investigation'], true) || !is_string($_POST['request_key'] ?? null) || $_POST['request_key'] === '') throw new InvalidArgumentException('Indica una acción y una identificación de solicitud válidas.');
         $allowed = match ($action) {
-            'create'=>['action','request_key','process','stage','type','symptom','occurred_at','severity'],
+            'create'=>['action','request_key','process','stage','type','symptom','occurred_at','severity','document_type','document_id'],
             'status'=>['action','request_key','id','revision','status','note'],
             'investigation'=>['action','request_key','id','revision','suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes'],
         };
         if (array_diff(array_keys($_POST), $allowed)) throw new InvalidArgumentException('La solicitud contiene campos no admitidos.');
         $actor = (int)$_SESSION['loggedInUser']['USERID'];
         $pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED'); $pdo->beginTransaction();
+        if ($action === 'create') app_incident_validate_document($pdo,$_POST['document_type']??null,$_POST['document_id']??null);
+        else {
+            $referenceId=$positive($_POST['id']??null);
+            $q=$pdo->prepare('SELECT document_type FROM tbl_process_incident WHERE id=?');$q->execute([$referenceId]);
+            $reference=$q->fetch(PDO::FETCH_ASSOC);
+            if (!$reference) throw new DomainException('La incidencia no existe.',404);
+            app_incident_document_access($reference['document_type']);
+        }
         $operation = 'incident_'.$action;
         $result = app_document_request_start($pdo,$operation,$_POST,$actor);
         if (!$result) {
             if ($action === 'create') $id = app_incident_create($pdo,$_POST,$actor);
             else {
                 $id = $positive($_POST['id'] ?? null); $revision = $positive($_POST['revision'] ?? null);
-                $q = $pdo->prepare('SELECT document_type FROM tbl_process_incident WHERE id=?'); $q->execute([$id]);
-                $documentType = $q->fetchColumn();
-                if ($documentType !== false && $documentType !== null) throw new DomainException('Esta incidencia requiere una validación adicional de acceso al documento.',403);
                 if ($action === 'status') {
                     if (!is_string($_POST['status'] ?? null) || !is_string($_POST['note'] ?? null)) throw new InvalidArgumentException('Indica el estado y motivo.');
                     app_incident_change_status($pdo,$id,$revision,$_POST['status'],$_POST['note'],$actor);

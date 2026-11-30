@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/document-flow-query.php';
 
 /** R22 foundation: callers must authorize, validate document access and own the transaction. */
 function app_incident_taxonomy(): array
@@ -31,6 +32,32 @@ function app_incident_text(mixed $value, int $minimum = 0): string
     return trim($value);
 }
 
+/** A reference is valid only for a known document type visible to this user. */
+function app_incident_document_access(?string $type): void
+{
+    if ($type === null) return;
+    $catalog=app_document_flow_catalog();
+    if (!isset($catalog[$type]) || !app_can($catalog[$type]['permission'])) {
+        throw new DomainException('No tienes acceso al documento vinculado.',403);
+    }
+}
+
+function app_incident_validate_document(PDO $pdo, mixed $type, mixed $id): array
+{
+    if ($type === '' || $type === null) $type=null;
+    if ($id === '' || $id === null) $id=null;
+    if (($type === null) !== ($id === null)) throw new InvalidArgumentException('El documento requiere tipo e ID.');
+    if ($type === null) return [null,null];
+    if (!is_string($type) || !isset(app_document_flow_catalog()[$type])) throw new InvalidArgumentException('El tipo de documento no es compatible.');
+    app_incident_document_access($type);
+    $id=filter_var($id,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>2147483647]]);
+    if (!$id) throw new InvalidArgumentException('El ID del documento es inválido.');
+    $table=app_document_flow_catalog()[$type]['table'];
+    $q=$pdo->prepare('SELECT id FROM '.$table.' WHERE id=?');$q->execute([$id]);
+    if (!$q->fetchColumn()) throw new DomainException('El documento seleccionado no existe.',404);
+    return [$type,(int)$id];
+}
+
 function app_incident_create(PDO $pdo, array $data, int $actor): int
 {
     if (!$pdo->inTransaction()) throw new LogicException('La incidencia requiere una transacción.');
@@ -49,13 +76,7 @@ function app_incident_create(PDO $pdo, array $data, int $actor): int
     if (!is_string($occurred) || !($date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $occurred, new DateTimeZone('America/Lima'))) || $date->format('Y-m-d H:i:s') !== $occurred || $date > new DateTimeImmutable('now', new DateTimeZone('America/Lima'))) {
         throw new InvalidArgumentException('La fecha de ocurrencia debe ser válida y no futura.');
     }
-    $documentType = $data['document_type'] ?? null;
-    $documentId = $data['document_id'] ?? null;
-    if (($documentType === null) !== ($documentId === null)) throw new InvalidArgumentException('El documento requiere tipo e ID.');
-    if ($documentType !== null) {
-        $documentType = app_incident_code($documentType);
-        if (!is_int($documentId) || $documentId < 1 || $documentId > 2147483647) throw new InvalidArgumentException('El ID del documento es inválido.');
-    }
+    [$documentType,$documentId]=app_incident_validate_document($pdo,$data['document_type']??null,$data['document_id']??null);
     $responsible = $data['responsible_id'] ?? null;
     if ($responsible !== null && (!is_int($responsible) || $responsible < 1)) throw new InvalidArgumentException('El responsable es inválido.');
     $q = $pdo->prepare('INSERT INTO tbl_process_incident(process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,responsible_id,severity,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)');

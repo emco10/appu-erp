@@ -11,7 +11,7 @@ const {chromium,expect}=require('@playwright/test');
       page.on('pageerror',error=>errors.push(error.message));
       const hostile='<img src=x onerror=alert(1)>';
       const fixture={incident:{id:42,revision:1,process_code:'LOGISTICA',stage_code:'ENTREGA',type_code:'RETRASO',symptom:hostile,
-        severity:'MEDIUM',status:'OPEN',occurred_at:'2026-11-29 10:00:00',suspected_cause:hostile,confirmed_cause:'',corrective_action:'',evidence_description:'',rework_minutes:null},
+        severity:'MEDIUM',status:'OPEN',occurred_at:'2026-11-29 10:00:00',document_type:'sales_order',document_id:100,document_label:'Orden de venta',suspected_cause:hostile,confirmed_cause:'',corrective_action:'',evidence_description:'',rework_minutes:null},
         events:[{event_type:'CREATED',created_at:'2026-11-29 10:00:00',new_status:'OPEN',note:hostile}]};
       await page.route('**/modules/logistica/incidencias.php**',async route=>{
         if(route.request().method()==='POST') {
@@ -29,12 +29,16 @@ const {chromium,expect}=require('@playwright/test');
       await page.getByLabel('Tipo',{exact:true}).selectOption('RETRASO');
       await page.getByLabel('Gravedad').selectOption('MEDIUM');
       await page.getByLabel('Síntoma observado').fill('Demora observada en QA');
+      await page.getByLabel('Tipo de documento vinculado').selectOption('sales_order');
+      await page.getByLabel('ID del documento vinculado').fill('100');
       await page.getByRole('button',{name:'Registrar incidencia'}).click();
       await expect(page.locator('#incident-message')).toContainText('Error temporal');
       await page.getByRole('button',{name:'Registrar incidencia'}).click();
       await expect(page.locator('#incident-heading')).toContainText('#42');
       assert.equal(posts.length,2);assert.equal(posts[0].body.get('request_key'),posts[1].body.get('request_key'));
+      assert.equal(posts[0].body.get('document_type'),'sales_order');assert.equal(posts[0].body.get('document_id'),'100');
       assert.ok(posts.every(post=>post.csrf));
+      await expect(page.locator('#incident-document-link')).toHaveAttribute('href',/type=sales_order&id=100$/);
       assert.equal(await page.locator('#incident-detail img,#incident-detail [onerror]').count(),0);
       await expect(page.locator('#incident-symptom-display')).toContainText(hostile);
       await page.getByLabel('Causa sospechada').fill('Demora de transporte');

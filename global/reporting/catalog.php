@@ -137,9 +137,9 @@ function app_reporting_catalog(): array
             'title'=>'Incidencias y reprocesos', 'group'=>'Ventas', 'permission'=>'logistics.view',
             'additional_permissions'=>['reports.audit.view'],
             'purpose'=>'Consulta incidencias registradas, estados y tiempos de resolución disponibles.',
-            'source'=>'Incidencias de proceso registradas sin documento vinculado',
+            'source'=>'Incidencias de proceso registradas, con referencias autorizadas',
             'definition'=>'Conteos de incidencias por ocurrencia declarada; horas corridas hasta la resolución actual.',
-            'version'=>'0.1',
+            'version'=>'0.2',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],

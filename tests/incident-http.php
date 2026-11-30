@@ -4,7 +4,7 @@ require __DIR__.'/../global/connection.php';
 require_once __DIR__.'/qa-http-client.php';
 if (DB !== 'db_appu_qa' || !in_array(strtolower(SERVER),['localhost','127.0.0.1','::1'],true)) throw new RuntimeException('Use db_appu_qa local.');
 $http = new AppQaHttpClient(getenv('APPU_QA_URL') ?: 'http://127.0.0.1:8765',DB);
-$key = 'INCIDENTQA_'.bin2hex(random_bytes(12)); $id = 0;
+$key = 'INCIDENTQA_'.bin2hex(random_bytes(12)); $id = $linkedId = $orderId = 0;
 $base = '/modules/logistica/incidencias.php';
 $input = ['action'=>'create','request_key'=>$key,'process'=>'LOGISTICA','stage'=>'ENTREGA','type'=>'RETRASO','symptom'=>'Entrega <img src=x onerror=alert(1)> en QA','occurred_at'=>'2000-01-01 12:00:00','severity'=>'MEDIUM'];
 try {
@@ -32,12 +32,30 @@ try {
     $invalid=$input; $invalid['request_key']=$key.'_invalid'; $invalid['type']='DESCONOCIDO';
     [$status]=$http->request($base,$invalid);
     if ($status!==422) throw new RuntimeException('Se aceptó una clasificación desconocida.');
+    $linked=$input; $linked['request_key']=$key.'_linked'; $linked['document_type']='sales_order'; $linked['document_id']=2147482800;
+    [$status]=$http->request($base,$linked);
+    if ($status!==404) throw new RuntimeException('Se aceptó un documento inexistente.');
+    $user=(int)$pdo->query('SELECT id FROM tbl_user ORDER BY id LIMIT 1')->fetchColumn();
+    $customer=(int)$pdo->query('SELECT client_id FROM tbl_customer ORDER BY client_id LIMIT 1')->fetchColumn();
+    $warehouse=(int)$pdo->query('SELECT id FROM tbl_warehouse ORDER BY id LIMIT 1')->fetchColumn();
+    if (!$user || !$customer || !$warehouse) throw new RuntimeException('Faltan maestros para la prueba QA.');
+    $pdo->prepare("INSERT INTO tbl_sales_order(number,status,customer_id,warehouse_id,issue_date,delivery_date,user_id) VALUES(?,'Pendiente',?,?,CURDATE(),CURDATE(),?)")->execute([substr($key,0,30),$customer,$warehouse,$user]);
+    $orderId=(int)$pdo->lastInsertId();$linked['document_id']=$orderId;
+    [$status,$body]=$http->request($base,$linked);
+    if ($status!==200 || !($linkedId=(int)($body['incident_id']??0))) throw new RuntimeException('No se vinculó la orden QA.');
+    [$status,$body]=$http->request($base.'?id='.$linkedId);
+    if ($status!==200 || $body['incident']['document_type']!=='sales_order' || (int)$body['incident']['document_id']!==$orderId) throw new RuntimeException('La referencia no se conservó.');
     echo "PASS incident HTTP creation, retries, classification, investigation and stale revision\n";
 } finally {
     if ($id) {
         $pdo->prepare('DELETE FROM tbl_process_incident_event WHERE incident_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?')->execute([$id]);
     }
+    if ($linkedId) {
+        $pdo->prepare('DELETE FROM tbl_process_incident_event WHERE incident_id=?')->execute([$linkedId]);
+        $pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?')->execute([$linkedId]);
+    }
+    if ($orderId) $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$orderId]);
     $pdo->prepare("DELETE FROM tbl_document_request WHERE request_key IN (?,?,?,?,?) AND operation IN ('incident_create','incident_investigation','incident_status')")
-        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_unused']);
+        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_linked']);
 }

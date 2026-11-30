@@ -40,6 +40,12 @@ document.addEventListener('DOMContentLoaded', () => {
       byId('incident-heading').textContent='Incidencia #'+incident.id;
       byId('incident-summary').textContent=[pretty(incident.process_code),pretty(incident.stage_code),pretty(incident.type_code),labels[incident.status] || incident.status,incident.occurred_at].join(' · ');
       byId('incident-symptom-display').textContent='Síntoma: '+incident.symptom;
+      const documentPanel=byId('incident-document'), documentLink=byId('incident-document-link');
+      documentPanel.hidden=!incident.document_type;
+      if (incident.document_type) {
+        documentLink.textContent=(incident.document_label || 'Documento')+' #'+incident.document_id;
+        documentLink.href=root.dataset.base+'/views/trazabilidad/flujo?type='+encodeURIComponent(incident.document_type)+'&id='+encodeURIComponent(incident.document_id);
+      }
       const investigation=byId('incident-investigation');
       if (investigation) {
         for (const key of ['suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes']) investigation.elements[key].value=incident[key] ?? '';

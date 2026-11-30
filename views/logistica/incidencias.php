@@ -10,7 +10,7 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
   <?php if (app_can('reports.view')): ?><a href="<?= e($functions->direct_paginas().'reportes/analisis?report=R22') ?>">Consultar reporte de incidencias</a><?php endif; ?>
  </div></div>
  <section class="content"><div class="container-fluid">
-  <p class="alert alert-info">No incluyas contraseñas, tokens, datos bancarios ni información personal sensible en las descripciones. La captura aún no vincula documentos.</p>
+  <p class="alert alert-info">No incluyas contraseñas, tokens, datos bancarios ni información personal sensible en las descripciones.</p>
   <p id="incident-message" role="status" aria-live="polite"></p>
   <?php if ($incidentCanManage): ?>
   <details class="card" id="incident-create-panel"><summary class="card-header">Registrar incidencia</summary><div class="card-body">
@@ -23,6 +23,8 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
     </div>
     <div class="form-row"><div class="col-md-4 form-group"><label for="incident-occurred">Fecha y hora de ocurrencia</label><input id="incident-occurred" name="occurred_at" type="datetime-local" step="1" class="form-control" required></div>
      <div class="col-md-8 form-group"><label for="incident-symptom">Síntoma observado</label><input id="incident-symptom" name="symptom" maxlength="500" minlength="5" class="form-control" required></div></div>
+    <div class="form-row"><div class="col-md-6 form-group"><label for="incident-document-type">Tipo de documento vinculado</label><select id="incident-document-type" name="document_type" class="form-control"><option value="">Sin documento</option><?php foreach (app_document_flow_visible_catalog() as $type=>$config): ?><option value="<?= e($type) ?>"><?= e($config['label']) ?></option><?php endforeach; ?></select></div>
+     <div class="col-md-6 form-group"><label for="incident-document-id">ID del documento vinculado</label><input id="incident-document-id" name="document_id" type="number" min="1" max="2147483647" class="form-control"><small>Opcional; introduce el identificador interno del documento.</small></div></div>
     <button type="submit" class="btn btn-primary">Registrar incidencia</button>
    </form></div></details>
   <?php endif; ?>
@@ -32,7 +34,7 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
   </form></div></div>
   <section id="incident-detail" class="card" hidden>
    <div class="card-header"><h2 class="h5 mb-0" id="incident-heading"></h2></div><div class="card-body">
-    <p id="incident-summary"></p><p id="incident-symptom-display"></p>
+    <p id="incident-summary"></p><p id="incident-symptom-display"></p><p id="incident-document" hidden><a id="incident-document-link"></a></p>
     <?php if ($incidentCanManage): ?>
     <form id="incident-investigation"><h3 class="h6">Investigación y acción</h3>
      <div class="form-row"><div class="col-md-6 form-group"><label for="incident-suspected">Causa sospechada</label><input id="incident-suspected" name="suspected_cause" maxlength="500" class="form-control"></div>
