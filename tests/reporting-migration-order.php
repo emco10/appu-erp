@@ -2,6 +2,7 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../global/config.php';
 require_once __DIR__ . '/../global/sales-commitment-history.php';
+require_once __DIR__ . '/../global/process-incident.php';
 if (!str_ends_with(DB, '_qa') || !in_array(strtolower(SERVER), ['localhost','127.0.0.1','::1'], true)) {
     throw new RuntimeException('La prueba requiere una base QA local.');
 }
@@ -33,7 +34,7 @@ try {
     $first='20261128_create_reporting_quality_tracking.sql';
     $expected=['20261128_create_reporting_quality_tracking.sql','20261129_create_demand_observations.sql',
         '20261129_create_inventory_counts.sql','20261129_z_create_demand_cancellations.sql','20261129_zz_create_sales_commitment_events.sql',
-        '20261129_zzz_create_delivery_receipts.sql'];
+        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql'];
     $pending=[];
     $insert=$db->prepare('INSERT INTO appu_schema_migrations(version,checksum,baseline) VALUES(?,?,1)');
     foreach ($files as $file) {
@@ -53,15 +54,27 @@ try {
         return $out;
     };
     $out=$run('--apply');
-    if (!str_contains($out,'applied=6')) throw new RuntimeException('El migrador no aplicó las seis migraciones esperadas.');
+    if (!str_contains($out,'applied=7')) throw new RuntimeException('El migrador no aplicó las siete migraciones esperadas.');
     if (!str_contains($run('--apply'),'applied=0')) throw new RuntimeException('La segunda ejecución no fue idempotente.');
     $count=(int)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN
         ('tbl_reporting_quality_case','tbl_reporting_quality_event','tbl_reporting_quality_snapshot','tbl_demand_observation',
          'tbl_demand_observation_cancellation','tbl_inventory_count','tbl_inventory_count_line','tbl_inventory_count_capture','tbl_sales_order_commitment_event',
-         'tbl_delivery_receipt_confirmation','tbl_delivery_receipt_confirmation_line')")->fetchColumn();
-    if ($count!==11) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
+         'tbl_delivery_receipt_confirmation','tbl_delivery_receipt_confirmation_line','tbl_process_incident','tbl_process_incident_event')")->fetchColumn();
+    if ($count!==13) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
     if ((int)$db->query("SELECT COUNT(*) FROM tbl_permission WHERE code IN ('reports.audit.view','reports.audit.manage')")->fetchColumn()!==2)
         throw new RuntimeException('Faltan permisos de auditoría.');
+    $db->exec('INSERT INTO tbl_user(id) VALUES(1)');
+    $db->beginTransaction();
+    $incident=app_incident_create($db,['process'=>'VENTAS','stage'=>'ENTREGA','type'=>'RETRASO','symptom'=>'Entrega demorada','occurred_at'=>'2000-01-01 12:00:00','severity'=>'MEDIUM'],1);
+    app_incident_change_status($db,$incident,1,'RESOLVED','Atendido por operador',1);
+    try { app_incident_change_status($db,$incident,1,'OPEN','Intento obsoleto',1); throw new RuntimeException('Se aceptó una revisión obsoleta.'); }
+    catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
+    app_incident_change_status($db,$incident,2,'OPEN','Reabierta para revisión',1);
+    $events=$db->query('SELECT revision,previous_status,new_status FROM tbl_process_incident_event ORDER BY revision')->fetchAll();
+    if (count($events)!==3 || $events[1]['new_status']!=='RESOLVED' || $events[2]['previous_status']!=='RESOLVED') throw new RuntimeException('El historial de incidencia no conserva la resolución.');
+    $db->rollBack();
+    if ((int)$db->query('SELECT COUNT(*) FROM tbl_process_incident_event')->fetchColumn()!==0) throw new RuntimeException('El rollback dejó historial parcial.');
+    echo "PASS incident revision conflicts, audit history and transactional rollback\n";
     echo "PASS reporting migration order, foreign keys and repeatable runner on isolated QA database\n";
 } finally {
     if ($previous===false) putenv('APPU_DB_NAME'); else putenv('APPU_DB_NAME='.$previous);
