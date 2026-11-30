@@ -14,6 +14,11 @@ const {chromium,expect}=require('@playwright/test');
         severity:'MEDIUM',status:'OPEN',occurred_at:'2026-11-29 10:00:00',document_type:'sales_order',document_id:100,document_label:'Orden de venta',suspected_cause:hostile,confirmed_cause:'',corrective_action:'',evidence_description:'',rework_minutes:null},
         events:[{event_type:'CREATED',created_at:'2026-11-29 10:00:00',new_status:'OPEN',note:hostile}]};
       await page.route('**/modules/logistica/incidencias.php**',async route=>{
+        if(new URL(route.request().url()).searchParams.get('mode')==='assignees') {
+          const old=new URL(route.request().url()).searchParams.get('q')==='viejo';
+          if(old) await new Promise(resolve=>setTimeout(resolve,300));
+          return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({users:old?[{id:2,name:'Resultado antiguo',username:'old'}]:[{id:1,name:hostile,username:'qa'}]})});
+        }
         if(route.request().method()==='POST') {
           posts.push({body:new URLSearchParams(route.request().postData()),csrf:route.request().headers()['x-csrf-token']});
           if(posts.length===1) return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:true,message:'Error temporal'})});
@@ -46,7 +51,16 @@ const {chromium,expect}=require('@playwright/test');
       await expect.poll(()=>posts.length).toBe(3);
       assert.equal(posts[2].body.get('action'),'investigation');
       await expect(page.locator('#incident-message')).toContainText('Incidencia consultada');
-      await page.getByLabel('ID de usuario responsable').fill('1');
+      await page.getByLabel('Buscar usuario por nombre o usuario').fill('viejo');
+      await page.getByRole('button',{name:'Buscar usuario'}).click();
+      await page.getByLabel('Buscar usuario por nombre o usuario').fill('qa');
+      await page.getByLabel('Buscar usuario por nombre o usuario').press('Enter');
+      await expect(page.locator('#incident-assignee-message')).toContainText('Selecciona un usuario');
+      await page.waitForTimeout(400);
+      assert.equal(await page.locator('#incident-responsible option[value="2"]').count(),0);
+      assert.equal(posts.length,3, 'Enter en la búsqueda no debe guardar la asignación');
+      assert.equal(await page.locator('#incident-assignment img,#incident-assignment [onerror]').count(),0);
+      await page.getByLabel('Usuario responsable').selectOption('1');
       await page.getByRole('button',{name:'Guardar responsable'}).click();
       await expect.poll(()=>posts.length).toBe(4);
       assert.equal(posts[3].body.get('action'),'assignment');

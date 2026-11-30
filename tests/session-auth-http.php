@@ -68,7 +68,7 @@ try{
  authHttpAssert($status === 200, 'R22 no aceptó los permisos de reporte, logística y auditoría.');
  [$status] = $request('/modules/reportes/consulta.php?report=R22&format=csv');
  authHttpAssert($status === 403, 'R22 exportó sin el permiso correspondiente.');
- $pdo->prepare("INSERT INTO tbl_process_incident(process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,severity,created_by) VALUES('VENTAS','ORDEN','RETRASO','QA referencia','2000-01-01 12:00:00','sales_order',2147482801,'LOW',?)")->execute([$user]);
+ $pdo->prepare("INSERT INTO tbl_process_incident(process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,severity,created_by,responsible_id) VALUES('VENTAS','ORDEN','RETRASO','QA referencia','2000-01-01 12:00:00','sales_order',2147482801,'LOW',?,?)")->execute([$user,$user]);
  $incidentId=(int)$pdo->lastInsertId();
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'sales.view']);
  [$status] = $request('/modules/logistica/incidencias.php?id='.$incidentId);
@@ -77,13 +77,17 @@ try{
  [$status,$incidentReport] = $request($scopedReport);
  authHttpAssert($status === 200 && !in_array($incidentId,array_map('intval',array_column($incidentReport['rows'],'id')),true), 'El reporte expuso una incidencia de otro dominio.');
  $grant->execute([$role,'logistics.manage']);$grant->execute([$role,'reports.audit.manage']);
+ [$status,$users] = $request('/modules/logistica/incidencias.php?mode=assignees&q='.rawurlencode($key));
+ authHttpAssert($status === 200 && in_array($user,array_map('intval',array_column($users['users'],'id')),true), 'La búsqueda autorizada no encontró el usuario activo.');
+ [$status] = $request('/modules/logistica/incidencias.php?mode=assignees&q=x');
+ authHttpAssert($status === 422, 'La búsqueda aceptó una consulta demasiado corta.');
  $incidentCreate=['action'=>'create','request_key'=>$key.'_incident_create','process'=>'VENTAS','stage'=>'ORDEN','type'=>'RETRASO','symptom'=>'Incidencia QA','occurred_at'=>'2000-01-01 12:00:00','severity'=>'LOW','document_type'=>'sales_order','document_id'=>2147482801];
  [$status] = $request('/modules/logistica/incidencias.php',$incidentCreate);
  authHttpAssert($status === 403, 'Se vinculó un documento sin permiso del dominio.');
  foreach (['logistics.manage','reports.audit.manage'] as $permission) $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,$permission]);
  $grant->execute([$role,'sales.view']);
- [$status] = $request('/modules/logistica/incidencias.php?id='.$incidentId);
- authHttpAssert($status === 200, 'La incidencia vinculada no se abrió con permiso documental.');
+ [$status,$incidentDetail] = $request('/modules/logistica/incidencias.php?id='.$incidentId);
+ authHttpAssert($status === 200 && $incidentDetail['incident']['responsible_name']===null, 'La consulta mostró un nombre no autorizado o negó el documento permitido.');
  [$status,$incidentReport] = $request($scopedReport);
  authHttpAssert($status === 200 && in_array($incidentId,array_map('intval',array_column($incidentReport['rows'],'id')),true), 'El reporte ocultó una referencia autorizada.');
  $pdo->prepare("INSERT INTO tbl_process_incident(process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,severity,created_by) VALUES('VENTAS','ORDEN','RETRASO','QA tipo desconocido','2000-01-01 12:00:00','SALES_ORDER',2147482801,'LOW',?)")->execute([$user]);
@@ -92,6 +96,8 @@ try{
  authHttpAssert($status === 200 && !in_array($incidentUpper,array_map('intval',array_column($incidentReport['rows'],'id')),true), 'La intercalación amplió el acceso a un tipo documental desconocido.');
  [$status] = $request('/modules/logistica/incidencias.php',['action'=>'create']);
  authHttpAssert($status === 403, 'La lectura de auditoría permitió modificar incidencias.');
+ [$status] = $request('/modules/logistica/incidencias.php?mode=assignees&q=qa');
+ authHttpAssert($status === 403, 'El buscador de responsables expuso usuarios a un perfil de solo lectura.');
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.audit.view']);
  [$status] = $request('/modules/logistica/recepciones-cliente.php',['action'=>'create']);
  authHttpAssert($status === 403, 'A logistics reader could create a receipt confirmation.');

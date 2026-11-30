@@ -35,7 +35,7 @@ try {
     [$status]=$http->request($base,$assignment);
     if ($status!==200) throw new RuntimeException('El reintento de asignación no fue idempotente.');
     [$status,$body]=$http->request($base.'?id='.$id);
-    if ($status!==200 || (int)$body['incident']['responsible_id']!==$user || (int)$body['incident']['revision']!==3 || count($body['events'])!==3) throw new RuntimeException('La asignación no conservó su historia.');
+    if ($status!==200 || (int)$body['incident']['responsible_id']!==$user || empty($body['incident']['responsible_name']) || (int)$body['incident']['revision']!==3 || count($body['events'])!==3) throw new RuntimeException('La asignación no conservó su historia o identidad autorizada.');
     [$status,$reportBody]=$http->request($report);
     $match=array_values(array_filter($reportBody['rows']??[],static fn($row)=>(int)$row['id']===$id));
     if ($status!==200 || (int)$match[0]['responsible_id']!==$user) throw new RuntimeException('El reporte no muestra al responsable autorizado.');

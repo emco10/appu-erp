@@ -21,13 +21,26 @@ try {
         if (!$id) throw new InvalidArgumentException('Identificador o revisión inválida.');
         return (int)$id;
     };
-    if ($method === 'GET') {
+    if ($method === 'GET' && ($_GET['mode'] ?? '') === 'assignees') {
+        app_require_permission('logistics.manage');
+        app_require_permission('reports.audit.manage');
+        $search=$_GET['q']??'';
+        if (!is_string($search) || !mb_check_encoding($search,'UTF-8') || mb_strlen(trim($search))<2 || mb_strlen($search)>50 || preg_match('/[[:cntrl:]]/',$search)) throw new InvalidArgumentException('Busca con 2 a 50 caracteres.');
+        $query=$pdo->prepare("SELECT u.id,CONCAT_WS(' ',e.name,e.last_name_1,e.last_name_2) AS name,u.username FROM tbl_user u JOIN tbl_employee e ON e.id=u.employee_id WHERE u.active_status=1 AND e.active_status=1 AND (LOCATE(?,u.username)>0 OR LOCATE(?,CONCAT_WS(' ',e.name,e.last_name_1,e.last_name_2))>0) ORDER BY e.name,e.last_name_1,u.id LIMIT 20");
+        $query->execute([trim($search),trim($search)]);$result=['users'=>$query->fetchAll()];
+    } elseif ($method === 'GET') {
         $id = $positive($_GET['id'] ?? null);
         $q = $pdo->prepare('SELECT id,process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,responsible_id,severity,status,resolved_at,created_at,created_by,revision,suspected_cause,confirmed_cause,corrective_action,evidence_description,rework_minutes FROM tbl_process_incident WHERE id=?');
         $q->execute([$id]); $incident = $q->fetch();
         if (!$incident) throw new DomainException('La incidencia no existe.',404);
         app_incident_document_access($incident['document_type']);
         $incident['document_label']=$incident['document_type']===null ? null : app_document_flow_catalog()[$incident['document_type']]['label'];
+        $incident['responsible_name']=null;
+        if ($incident['responsible_id']!==null && app_can('logistics.manage') && app_can('reports.audit.manage')) {
+            $person=$pdo->prepare("SELECT CONCAT_WS(' ',e.name,e.last_name_1,e.last_name_2) AS name,u.username,u.active_status AS user_active,e.active_status AS employee_active FROM tbl_user u JOIN tbl_employee e ON e.id=u.employee_id WHERE u.id=?");
+            $person->execute([(int)$incident['responsible_id']]);$identity=$person->fetch();
+            if ($identity) $incident['responsible_name']=$identity['name'].' (@'.$identity['username'].')'.((int)$identity['user_active'] && (int)$identity['employee_active'] ? '' : ' (inactivo)');
+        }
         $q = $pdo->prepare('SELECT revision,event_type,previous_status,new_status,note,previous_data,new_data,actor_id,created_at FROM tbl_process_incident_event WHERE incident_id=? ORDER BY revision');
         $q->execute([$id]); $result = ['incident'=>$incident,'events'=>$q->fetchAll()];
     } else {

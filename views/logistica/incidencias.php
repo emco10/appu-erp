@@ -36,7 +36,10 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
    <div class="card-header"><h2 class="h5 mb-0" id="incident-heading"></h2></div><div class="card-body">
     <p id="incident-summary"></p><p id="incident-symptom-display"></p><p id="incident-responsible-display"></p><p id="incident-document" hidden><a id="incident-document-link"></a></p>
     <?php if ($incidentCanManage): ?>
-    <form id="incident-assignment"><h3 class="h6">Responsable</h3><div class="form-group"><label for="incident-responsible">ID de usuario responsable</label><input id="incident-responsible" name="responsible_id" type="number" min="1" max="2147483647" class="form-control"><small>Usa un usuario activo; déjalo vacío para retirar la asignación.</small></div><button type="submit" class="btn btn-outline-primary">Guardar responsable</button></form><hr>
+    <form id="incident-assignment"><h3 class="h6">Responsable</h3>
+     <div class="form-row align-items-end"><div class="col-md-6 form-group"><label for="incident-assignee-search">Buscar usuario por nombre o usuario</label><input id="incident-assignee-search" type="search" maxlength="50" class="form-control"><small>Ingresa al menos dos caracteres.</small></div><div class="col-md-auto form-group"><button id="incident-assignee-search-button" type="button" class="btn btn-outline-secondary">Buscar usuario</button></div></div>
+     <p id="incident-assignee-message" role="status" aria-live="polite"></p>
+     <div class="form-group"><label for="incident-responsible">Usuario responsable</label><select id="incident-responsible" name="responsible_id" class="form-control"><option value="">Sin asignar</option></select><small>Selecciona «Sin asignar» para retirar la asignación.</small></div><button type="submit" class="btn btn-outline-primary">Guardar responsable</button></form><hr>
     <form id="incident-investigation"><h3 class="h6">Investigación y acción</h3>
      <div class="form-row"><div class="col-md-6 form-group"><label for="incident-suspected">Causa sospechada</label><input id="incident-suspected" name="suspected_cause" maxlength="500" class="form-control"></div>
      <div class="col-md-6 form-group"><label for="incident-confirmed">Causa confirmada</label><input id="incident-confirmed" name="confirmed_cause" maxlength="500" class="form-control"></div></div>

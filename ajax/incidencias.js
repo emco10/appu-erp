@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const detail = byId('incident-detail');
   const taxonomy = JSON.parse(root.dataset.taxonomy);
   const labels = {OPEN:'Abierta',IN_PROGRESS:'En curso',RESOLVED:'Resuelta',CANCELLED:'Anulada'};
-  let current = null, readSequence = 0, busy = false;
+  let current = null, readSequence = 0, assigneeSequence = 0, busy = false;
   const attempts = new Map();
   const notify = (text, error = false) => { message.textContent = text; message.classList.toggle('text-danger', error); };
   const pretty = code => ({LOGISTICA:'Logística',DANO:'Daño',DOCUMENTACION:'Documentación',INFORMACION:'Información',PREPARACION:'Preparación',COTIZACION:'Cotización',ORDEN:'Orden',OTRA:'Otra'}[code] || code.replace(/_/g,' ').toLowerCase());
@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return data;
   }
   async function load(id) {
-    const seq=++readSequence;
+    const seq=++readSequence; ++assigneeSequence;
     detail.hidden=true; current=null; notify('Consultando incidencia…');
     try {
       const data=await request(endpoint+'?id='+encodeURIComponent(id), {method:'GET',headers:{'Accept':'application/json'}});
@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
       byId('incident-heading').textContent='Incidencia #'+incident.id;
       byId('incident-summary').textContent=[pretty(incident.process_code),pretty(incident.stage_code),pretty(incident.type_code),labels[incident.status] || incident.status,incident.occurred_at].join(' · ');
       byId('incident-symptom-display').textContent='Síntoma: '+incident.symptom;
-      byId('incident-responsible-display').textContent='Responsable: '+(incident.responsible_id ? 'usuario #'+incident.responsible_id : 'Sin asignar');
+      byId('incident-responsible-display').textContent='Responsable: '+(incident.responsible_name || (incident.responsible_id ? 'usuario #'+incident.responsible_id : 'Sin asignar'));
       const documentPanel=byId('incident-document'), documentLink=byId('incident-document-link');
       documentPanel.hidden=!incident.document_type;
       if (incident.document_type) {
@@ -52,7 +52,10 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const key of ['suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes']) investigation.elements[key].value=incident[key] ?? '';
         investigation.hidden=incident.status==='CANCELLED';
         byId('incident-assignment').hidden=incident.status==='CANCELLED';
-        byId('incident-responsible').value=incident.responsible_id ?? '';
+        const responsible=byId('incident-responsible'); responsible.replaceChildren();
+        const unassigned=document.createElement('option'); unassigned.value=''; unassigned.textContent='Sin asignar'; responsible.append(unassigned);
+        if (incident.responsible_id) { const selected=document.createElement('option'); selected.value=String(incident.responsible_id); selected.textContent=incident.responsible_name || ('Usuario #'+incident.responsible_id+' (asignado)'); responsible.append(selected); responsible.value=selected.value; }
+        byId('incident-assignee-search').value=''; byId('incident-assignee-message').textContent='';
         byId('incident-change-status').hidden=incident.status==='CANCELLED';
         byId('incident-change-status').reset();
         const transitions={OPEN:['IN_PROGRESS','RESOLVED','CANCELLED'],IN_PROGRESS:['OPEN','RESOLVED','CANCELLED'],RESOLVED:['OPEN'],CANCELLED:[]};
@@ -77,6 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function submit(form, action) {
     if (busy) return;
+    ++assigneeSequence;
     const data=new URLSearchParams(new FormData(form)); data.set('action',action);
     if (action==='create') data.set('occurred_at',data.get('occurred_at').replace('T',' ').replace(/^(\d{4}-\d\d-\d\d \d\d:\d\d)$/, '$1:00'));
     else {
@@ -101,6 +105,26 @@ document.addEventListener('DOMContentLoaded', () => {
     finally { busy=false; controls.forEach(control=>control.disabled=false); }
   }
   byId('incident-find').addEventListener('submit',event=>{event.preventDefault(); if (!busy) load(byId('incident-id').value);});
+  const assigneeSearch=byId('incident-assignee-search-button');
+  if (assigneeSearch) byId('incident-assignee-search').addEventListener('keydown',event=>{ if (event.key==='Enter') { event.preventDefault(); assigneeSearch.click(); } });
+  if (assigneeSearch) assigneeSearch.addEventListener('click',async()=>{
+    const search=byId('incident-assignee-search').value.trim(), status=byId('incident-assignee-message');
+    if (search.length<2) { status.textContent='Ingresa al menos dos caracteres.'; return; }
+    const seq=++assigneeSequence, incidentId=current?.id; status.textContent='Buscando usuarios…';
+    try {
+      const data=await request(endpoint+'?mode=assignees&q='+encodeURIComponent(search),{method:'GET',headers:{'Accept':'application/json'}});
+      if (seq!==assigneeSequence || incidentId!==current?.id) return;
+      const select=byId('incident-responsible'), selected=select.value;
+      const keep=Array.from(select.options).find(option=>option.value===selected);
+      select.replaceChildren(); const empty=document.createElement('option'); empty.value=''; empty.textContent='Sin asignar'; select.append(empty);
+      if (selected && keep) select.append(keep);
+      for (const user of data.users) {
+        if (String(user.id)===selected) { if (keep) keep.textContent=user.name+' (@'+user.username+')'; continue; }
+        const option=document.createElement('option'); option.value=String(user.id); option.textContent=user.name+' (@'+user.username+')'; select.append(option);
+      }
+      select.value=selected; status.textContent=data.users.length ? 'Selecciona un usuario de los resultados.' : 'No se encontraron usuarios activos.';
+    } catch (error) { if (seq===assigneeSequence) status.textContent=error.message || 'No se pudo buscar usuarios.'; }
+  });
   for (const [id,action] of [['incident-create','create'],['incident-investigation','investigation'],['incident-change-status','status'],['incident-assignment','assignment']]) {
     const form=byId(id); if (form) form.addEventListener('submit',event=>{event.preventDefault();submit(form,action);});
   }
