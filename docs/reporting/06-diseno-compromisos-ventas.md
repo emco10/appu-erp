@@ -1,0 +1,17 @@
+# Diseño pendiente: compromiso y entrega para R20
+
+## Hallazgos verificados
+
+`tbl_sales_order.delivery_date` es una fecha mutable. Una orden directa se crea y edita en `app_save_sales_order_document`; la conversión de cotización crea otra orden en `modules/ventas/ordenes.php`. Ambos caminos se ejecutan dentro de transacciones. La edición directa bloquea la orden y usa una versión optimista; solo permite editar órdenes pendientes. La conversión copia la fecha de la cotización. Hay que cubrir ambos caminos: instrumentar solo el formulario directo dejaría conversiones sin captura.
+
+Los movimientos y aplicaciones que usa R03 acreditan una salida física reconciliada, no necesariamente la recepción por el cliente. Una guía registrada o en tránsito tampoco acredita por sí sola esa recepción. No es válido calcular OTIF real a partir de la fecha de creación, de traslado o de facturación como sustituto.
+
+## Diseño a implementar y validar
+
+- Registrar transaccionalmente el primer compromiso observado al crear una orden, en ambas rutas, junto con fecha/hora de registro, actor y origen. La captura debe fallar junto con la operación cuando el esquema está habilitado y no puede guardar el evento; no aceptar un compromiso ficticio.
+- Conservar cada modificación de fecha como evento con fecha anterior, nueva, actor y momento, usando el mismo bloqueo y transacción que la edición. Un reintento idempotente no debe crear eventos repetidos; sin cambio de fecha, no crear evento de modificación.
+- Para órdenes anteriores al inicio de captura, mantener el compromiso original como desconocido, incluso cuando después se observe una modificación. La primera fecha conocida en una edición histórica no demuestra que sea el compromiso original.
+- Diseñar registro explícito de recepción por el cliente, sus correcciones y reversiones, con autorización, evidencia y cantidades por línea. Hasta entonces mantener OTIF no medible y publicar la cobertura por separado.
+- Adoptar migración aditiva y prueba del migrador en esquema aislado, además de pruebas de creación directa, conversión, edición, concurrencia, reversión transaccional, ausencia de migración y compatibilidad de flujo existente. Definir preservación del historial y procedimiento de retorno antes de su uso productivo.
+
+Este documento es un diseño, no evidencia de implementación ni de despliegue. Validar todos los puntos de escritura de la fecha nuevamente antes de habilitar la captura; una escritura externa o manual sin historial debe excluirse de métricas certificadas.

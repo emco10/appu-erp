@@ -209,6 +209,13 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
         'overdue'=>'overdue=1', 'uncertain'=>"fulfillment_state='Sin evidencia suficiente'",
         'cancelled'=>"fulfillment_state='Anulada'", default=>'1=1',
     };
+    $delayScope=match ($filters['delay_bucket'] ?? '') {
+        '1_7'=>'overdue=1 AND DATEDIFF(CURDATE(),delivery_date) BETWEEN 1 AND 7',
+        '8_30'=>'overdue=1 AND DATEDIFF(CURDATE(),delivery_date) BETWEEN 8 AND 30',
+        '31_plus'=>'overdue=1 AND DATEDIFF(CURDATE(),delivery_date)>=31',
+        default=>'1=1',
+    };
+    $stateScope.=' AND '.$delayScope;
     $productCondition='1=1';
     if (!empty($filters['product_id'])) {
         // Filtering happens after order classification, not before it.

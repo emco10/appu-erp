@@ -57,6 +57,18 @@ try {
         && $metrics['Vencidas según compromiso actual']['value']===1
         && $metrics['Órdenes abiertas verificables']['value']===1
         && $reportData('&fulfillment=overdue')['meta']['total_rows']===1, 'R03 no identifica el vencimiento actual.');
+    foreach ([0=>null,1=>'1_7',7=>'1_7',8=>'8_30',30=>'8_30',31=>'31_plus'] as $days=>$bucket) {
+        $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=DATE_SUB(CURDATE(),INTERVAL ? DAY) WHERE id=?')->execute([$days,$order]);
+        [$status,$delay]=$http->request('/modules/reportes/consulta.php?report=R21&breakdown=delay&order_id='.$order);
+        flowAssert($status===200 && count($delay['charts'])===1,'R21 no calculó el gráfico de atraso actual.');
+        $points=array_column($delay['charts'][0]['series'],null,'label');
+        $sum=array_sum(array_column($points,'value'));
+        flowAssert($sum===($bucket===null?0:1),'R21 clasificó incorrectamente '.$days.' días de atraso.');
+        if ($bucket!==null) {
+            [$status,$drill]=$http->request('/modules/reportes/consulta.php?report=R21&breakdown=delay&order_id='.$order.'&delay_bucket='.$bucket);
+            flowAssert($status===200 && $drill['meta']['total_rows']===1,'R21 no abre el rango de atraso correcto.');
+        }
+    }
     $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=CURDATE() WHERE id=?')->execute([$order]);
     flowAssert($stock()===['quantity'=>10.0,'reserved_quantity'=>10.0,'inventory_value'=>50.0],'La orden no comprometió stock.');
     [$status,$source]=$http->request('/modules/logistica/guias.php?action=source&source_type=sales_order&source_id='.$order);flowAssert($status===200,'No se consultó el origen.');$sourceLine=(int)$source['details'][0]['source_detail_id'];
@@ -105,6 +117,8 @@ try {
     [$status,$comparison]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product);
     flowAssert($status===200 && !in_array('Solicitado por cliente: artículo seleccionado',array_column($comparison['charts'],'title'),true),
         'R21 incluyó una línea no conciliada en la comparación.');
+    [$status,$delay]=$http->request('/modules/reportes/consulta.php?report=R21&breakdown=delay&order_id='.$order);
+    flowAssert($status===200 && array_sum(array_column($delay['charts'][0]['series'],'value'))===0,'R21 contabilizó atraso sin saldo verificable.');
     $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=CURDATE() WHERE id=?')->execute([$order]);
     $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=? WHERE id=?')->execute([$movement['document_line_id'],$movement['id']]);
     $q=$pdo->prepare("SELECT id FROM tbl_document_line_application WHERE source_type='sales_order' AND source_id=? AND target_type='remission_guide' AND target_id=? AND stage='FULFILLMENT'");

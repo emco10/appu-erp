@@ -9,14 +9,17 @@ function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export)
     $result = app_reporting_sales_orders($pdo, $filters, $export);
     $result['columns'][] = ['key'=>'applications', 'label'=>'Aplicaciones de salida registradas'];
     $result['warnings'][] = 'Las referencias muestran aplicaciones activas y revertidas, no prueban por sí solas la recepción del cliente. La salida y el saldo se concilian con la misma regla del seguimiento de órdenes.';
+    if (($filters['breakdown'] ?? '')==='delay' && !$export && $result['meta']['total_rows']) {
+        app_reporting_delivery_delay_chart($pdo,$filters,$result);
+    }
     if (!empty($filters['product_id'])) {
         $result['warnings'][]='Con filtro de artículo, los estados y KPI de órdenes conservan la clasificación de la orden completa; el detalle y las cantidades se limitan al artículo seleccionado.';
         if (!$export && $result['meta']['total_rows']) {
             if (($filters['breakdown'] ?? '')==='channel') app_reporting_delivery_channel_charts($pdo,$filters,$result);
-            else app_reporting_delivery_customer_charts($pdo,$filters,$result);
+            elseif (($filters['breakdown'] ?? '')!=='delay') app_reporting_delivery_customer_charts($pdo,$filters,$result);
         }
     } else {
-        $result['warnings'][]='Para comparar cantidades por cliente o canal, indica un artículo; no se suman cantidades de SKU diferentes.';
+        if (($filters['breakdown'] ?? '')!=='delay') $result['warnings'][]='Para comparar cantidades por cliente o canal, indica un artículo; no se suman cantidades de SKU diferentes.';
     }
     if (($filters['grain'] ?? '') === 'application') {
         return app_reporting_delivery_applications($pdo, $filters, $export, $result);
@@ -77,6 +80,25 @@ function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export)
     }
     unset($row);
     return $result;
+}
+
+/** Counts orders, not lines, and uses the current mutable commitment rather than historical OTIF. */
+function app_reporting_delivery_delay_chart(PDO $pdo, array $filters, array &$result): void
+{
+    $scope=app_reporting_sales_orders($pdo,$filters,false,true);
+    if (!isset($scope['sql'],$scope['params'])) return;
+    $query=$pdo->prepare($scope['sql']."SELECT
+        SUM(overdue=1 AND DATEDIFF(CURDATE(),delivery_date) BETWEEN 1 AND 7) AS days_1_7,
+        SUM(overdue=1 AND DATEDIFF(CURDATE(),delivery_date) BETWEEN 8 AND 30) AS days_8_30,
+        SUM(overdue=1 AND DATEDIFF(CURDATE(),delivery_date)>=31) AS days_31_plus
+        FROM selected_orders");
+    $query->execute($scope['params']);$counts=$query->fetch();
+    $series=[];
+    foreach ([['1_7','1 a 7 días','days_1_7'],['8_30','8 a 30 días','days_8_30'],['31_plus','31 días o más','days_31_plus']] as [$value,$label,$key]) {
+        $series[]=['label'=>$label,'value'=>(int)$counts[$key],'filter'=>['delay_bucket'=>$value]];
+    }
+    $result['charts']=[['title'=>'Órdenes vencidas por días de atraso actual','unit'=>'órdenes','series'=>$series]];
+    $result['warnings'][]='Atraso actual: órdenes confirmadas con saldo verificable y fecha de compromiso actual anterior a hoy en Lima. El compromiso puede cambiar; este gráfico no mide OTIF ni acredita recepción.';
 }
 
 /** The same SKU is required to avoid adding incomparable quantities. */

@@ -128,7 +128,9 @@ Al seleccionar un artículo se comparan cantidades solicitadas y salidas física
 
 La comparación por canal usa únicamente el campo personalizado `canal_venta` de la orden, sin inferirlo de otros documentos. Si no existe definición o valor, agrupa como «Sin asignar»; un valor registrado con ese mismo texto permanece distinguible. Los filtros y enlaces usan el código registrado; valores históricos demasiado largos o con caracteres de control se muestran sin enlace directo. La comparación conserva la restricción de un artículo y líneas conciliadas.
 
-Esta versión aún no cumple toda la especificación R21: faltan referencias históricas ausentes, análisis específico de atrasos y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
+El análisis de atrasos cuenta órdenes únicas confirmadas, con saldo verificable y fecha actual de compromiso anterior a hoy en Lima, en intervalos de 1–7, 8–30 y 31 o más días. Los intervalos filtran la misma población; no son una medida histórica de puntualidad ni prueban recepción. La fecha es mutable y no se presenta como compromiso original.
+
+Esta versión aún no cumple toda la especificación R21: faltan referencias históricas ausentes, evidencia de recepción, compromiso original y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
 
 ## Investigación R03: cumplimiento y reserva
 
