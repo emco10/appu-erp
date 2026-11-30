@@ -5,6 +5,8 @@ set "APPU_DB_NAME=db_appu_qa"
 if errorlevel 1 exit /b %errorlevel%
 "C:\xampp\php\php.exe" "%~dp0reporting-migration-order.php"
 if errorlevel 1 exit /b %errorlevel%
+"C:\xampp\php\php.exe" "%~dp0reporting-flow-collation.php"
+if errorlevel 1 exit /b %errorlevel%
 "C:\xampp\php\php.exe" "%~dp0reporting-orders-volume.php"
 if errorlevel 1 exit /b %errorlevel%
 set "APPU_SMOKE_LOG=%TEMP%\appu-smoke-%RANDOM%-%RANDOM%.log"

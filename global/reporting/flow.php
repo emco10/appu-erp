@@ -14,7 +14,7 @@ function app_reporting_flow_nodes(array $catalog, bool $lines): string
     $parts = [];
     foreach ($catalog as $type => $document) {
         $number = match ($type) {
-            'invoice', 'receipt', 'credit_note' => "CONCAT(d.series,'-',d.number)",
+            'invoice', 'receipt', 'credit_note' => "CONCAT(CONVERT(d.series USING utf8mb4) COLLATE utf8mb4_unicode_ci,'-',CONVERT(d.number USING utf8mb4) COLLATE utf8mb4_unicode_ci)",
             'incoming_payment', 'outgoing_payment' => 'd.payment_number',
             default => 'd.number',
         };
@@ -23,17 +23,23 @@ function app_reporting_flow_nodes(array $catalog, bool $lines): string
             'order' => 'CAST(d.type AS CHAR)',
             default => 'NULL',
         };
+        // Legacy production tables contain latin1, utf8mb4_unicode_ci and UCA 1400 fields.
+        // A UNION needs one explicit collation even when each individual document is valid.
+        $number = "CONVERT({$number} USING utf8mb4) COLLATE utf8mb4_unicode_ci";
+        $subtype = "CONVERT({$subtype} USING utf8mb4) COLLATE utf8mb4_unicode_ci";
+        $docType = "CONVERT('{$type}' USING utf8mb4) COLLATE utf8mb4_unicode_ci";
+        $status = 'CONVERT(CAST(d.status AS CHAR) USING utf8mb4) COLLATE utf8mb4_unicode_ci';
         if ($lines) {
             $adapter = app_document_adapter($type);
-            $parts[] = "SELECT '{$type}' AS doc_type,d.id,{$number} AS number,d.{$dates[$type]} AS doc_date,
-                CAST(d.status AS CHAR) AS doc_status,{$subtype} AS subtype,n.line_id,
+            $parts[] = "SELECT {$docType} AS doc_type,d.id,{$number} AS number,d.{$dates[$type]} AS doc_date,
+                {$status} AS doc_status,{$subtype} AS subtype,n.line_id,
                 l.id AS matched_line,l.{$adapter['quantity']} AS original_qty,l.{$adapter['product']} AS product_id
                 FROM requested n JOIN {$document['table']} d ON d.id=n.doc_id
                 LEFT JOIN {$adapter['lines']} l ON l.id=n.line_id AND l.{$adapter['key']}=d.id
                 WHERE n.doc_type='{$type}'";
         } else {
-            $parts[] = "SELECT '{$type}' AS doc_type,d.id,{$number} AS number,d.{$dates[$type]} AS doc_date,
-                CAST(d.status AS CHAR) AS doc_status,{$subtype} AS subtype,NULL AS line_id
+            $parts[] = "SELECT {$docType} AS doc_type,d.id,{$number} AS number,d.{$dates[$type]} AS doc_date,
+                {$status} AS doc_status,{$subtype} AS subtype,NULL AS line_id
                 FROM requested n JOIN {$document['table']} d ON d.id=n.doc_id WHERE n.doc_type='{$type}'";
         }
     }
@@ -51,8 +57,8 @@ function app_reporting_flow_cte(array $catalog, array $scope, bool $lines): stri
     $conditions = implode(' AND ', $scope);
     $nodes = app_reporting_flow_nodes($catalog, $lines);
     $cte = "WITH selected AS (
-        SELECT f.id,CASE f.source_type WHEN 'purchase_order' THEN 'order' ELSE f.source_type END AS source_type,
-            CASE f.target_type WHEN 'purchase_order' THEN 'order' ELSE f.target_type END AS target_type,
+        SELECT f.id,CONVERT(CASE f.source_type WHEN 'purchase_order' THEN 'order' ELSE f.source_type END USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
+            CONVERT(CASE f.target_type WHEN 'purchase_order' THEN 'order' ELSE f.target_type END USING utf8mb4) COLLATE utf8mb4_unicode_ci AS target_type,
             f.source_id,f.target_id,{$date} AS event_date,f.created_by,{$fields}
         FROM {$table} f WHERE {$conditions}
     ), requested AS (
@@ -174,7 +180,7 @@ function app_reporting_document_flow(PDO $pdo, array $filters, bool $export): ar
     [$page, $size] = app_reporting_page($filters, $total, $export);
     $order = $filters['sort'] === 'oldest' ? 'event_date,id' : 'event_date DESC,id DESC';
     $moves = $lines && app_can('inventory.view')
-        ? ', (SELECT COUNT(*) FROM tbl_warehouse_movement m WHERE m.source_type=v.target_type COLLATE utf8mb4_general_ci
+        ? ', (SELECT COUNT(*) FROM tbl_warehouse_movement m WHERE CONVERT(m.source_type USING utf8mb4) COLLATE utf8mb4_unicode_ci=v.target_type
             AND m.source_id=v.target_id AND m.document_line_id=v.target_line_id) AS movements'
         : '';
     $actor = app_can('reports.audit.view');

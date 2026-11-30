@@ -1,5 +1,7 @@
 # Plan de pruebas y evidencia técnica
 
+Durante la preparación del despliegue se restauró un respaldo de Hostinger en MariaDB 11.8.9 aislado. La consulta R30 falló por colaciones mezcladas en un `UNION`. Se normalizaron explícitamente tipos, números, estados y subtipos a `utf8mb4_unicode_ci`, conservando los caracteres. `tests/reporting-flow-collation.php` ejercita las uniones por cabecera y línea con tablas temporales de colaciones distintas; también se verificaron ambas consultas de solo lectura sobre el esquema real. La validación integral del candidato en una copia restaurada debe repetirse después de esta corrección.
+
 ## Línea base en QA
 
 | Validación | Comando o evidencia | Resultado |
