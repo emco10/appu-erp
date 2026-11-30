@@ -10601,7 +10601,7 @@
       "path": "modules/logistica/incidencias.php",
       "fingerprint": "2b58163f0d90a124545a1d6de8f390e231ce90694d09949e66d6043ec7bd7b0b",
       "source_sha256": "b2ba876ffafc6f71fe34f030ec76a7bbfac85b0d68bb923259f9fd35224f3e44",
-      "reviewed_commit": "da53e78a13616a61ffcd5abfb75dad02393c6ff7",
+      "reviewed_commit": "9ea5b55766bcef5177b80bb63b85ce7f24264d38",
       "scanner_version": "1.184.0",
       "id": "incident-json-20261130-01",
       "disposition": "false_positive",
@@ -10633,7 +10633,7 @@
         },
         {
           "path": "ajax/incidencias.js",
-          "sha256": "5655b88597c40100ee204b57be889adc61a846a0f4ae8a4d95f61cc1c21405a1"
+          "sha256": "519159910279f90448b0d8d91ff34ae46a37125248820d42a4575efdc2ba5ee1"
         },
         {
           "path": "views/logistica/incidencias.php",
