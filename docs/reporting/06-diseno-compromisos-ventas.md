@@ -16,6 +16,8 @@ Este código está en revisión; falta validar producción, reversiones operativ
 
 ## Diseño adicional a implementar y validar
 
+La primera base de captura manual agrega confirmaciones y líneas vinculadas directamente a una guía de orden de venta. Exige guía marcada entregada, salida y aplicación conciliadas, cantidades no superiores a la guía y fecha no futura. Permite anular con motivo y conserva el registro; no mueve inventario. La API usa permisos de logística, CSRF y claves de reintento. Es una declaración operativa de una persona, no una prueba independiente de recepción. Todavía no tiene interfaz integrada ni se utiliza para calcular OTIF; no cubre guías desde facturas de reserva ni comprobantes de salida directa. Estas limitaciones deben resolverse antes de activar el cálculo.
+
 - Registrar transaccionalmente el primer compromiso observado al crear una orden, en ambas rutas, junto con fecha/hora de registro, actor y origen. La captura debe fallar junto con la operación cuando el esquema está habilitado y no puede guardar el evento; no aceptar un compromiso ficticio.
 - Conservar cada modificación de fecha como evento con fecha anterior, nueva, actor y momento, usando el mismo bloqueo y transacción que la edición. Un reintento idempotente no debe crear eventos repetidos; sin cambio de fecha, no crear evento de modificación.
 - Para órdenes anteriores al inicio de captura, mantener el compromiso original como desconocido, incluso cuando después se observe una modificación. La primera fecha conocida en una edición histórica no demuestra que sea el compromiso original.

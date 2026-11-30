@@ -42,9 +42,17 @@ try{
  authHttpAssert($status === 403, 'R21 exposed logistics references without logistics permission.');
  [$status] = $request('/modules/reportes/consulta.php?report=R20');
  authHttpAssert($status === 403, 'R20 exposed logistics data without logistics permission.');
+ [$status] = $request('/modules/logistica/recepciones-cliente.php?guide_id=1');
+ authHttpAssert($status === 403, 'Receipt confirmation exposed logistics data without permission.');
+ [$status] = $request('/modules/logistica/recepciones-cliente.php',['action'=>'create'],false);
+ authHttpAssert($status === 419, 'Receipt confirmation accepted a write without CSRF.');
+ [$status] = $request('/modules/logistica/recepciones-cliente.php',['action'=>'create']);
+ authHttpAssert($status === 403, 'Receipt confirmation accepted a write without logistics manage permission.');
  [$status] = $request('/views/reportes/analisis?report=R21');
  authHttpAssert($status === 403, 'R21 page exposed without logistics permission (status '.$status.').');
  $grant->execute([$role, 'logistics.view']);
+ [$status] = $request('/modules/logistica/recepciones-cliente.php',['action'=>'create']);
+ authHttpAssert($status === 403, 'A logistics reader could create a receipt confirmation.');
  [$status] = $request('/modules/reportes/consulta.php?report=R21');
  authHttpAssert($status === 200, 'R21 failed with sales, logistics and reporting permissions.');
  [$status] = $request('/modules/reportes/consulta.php?report=R20');
