@@ -1,0 +1,59 @@
+const assert=require('node:assert/strict');
+const {chromium,expect}=require('@playwright/test');
+
+(async()=>{
+  const baseURL=new URL(process.env.APPU_QA_URL||'http://127.0.0.1:8765');
+  assert.equal(baseURL.hostname,'127.0.0.1');
+  const browser=await chromium.launch();
+  try {
+    for(const width of [1366,390]) {
+      const page=await browser.newPage({baseURL:baseURL.href,viewport:{width,height:820}}),errors=[],posts=[];
+      page.on('pageerror',error=>errors.push(error.message));
+      const hostile='<img src=x onerror=alert(1)>';
+      const fixture={incident:{id:42,revision:1,process_code:'LOGISTICA',stage_code:'ENTREGA',type_code:'RETRASO',symptom:hostile,
+        severity:'MEDIUM',status:'OPEN',occurred_at:'2026-11-29 10:00:00',suspected_cause:hostile,confirmed_cause:'',corrective_action:'',evidence_description:'',rework_minutes:null},
+        events:[{event_type:'CREATED',created_at:'2026-11-29 10:00:00',new_status:'OPEN',note:hostile}]};
+      await page.route('**/modules/logistica/incidencias.php**',async route=>{
+        if(route.request().method()==='POST') {
+          posts.push({body:new URLSearchParams(route.request().postData()),csrf:route.request().headers()['x-csrf-token']});
+          if(posts.length===1) return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:true,message:'Error temporal'})});
+          return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({incident_id:42})});
+        }
+        await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(fixture)});
+      });
+      const response=await page.goto('/views/logistica/incidencias');
+      assert.match(response.headers()['x-appu-qa-database']||'',/_qa$/);
+      await page.locator('#incident-create-panel summary').click();
+      await page.getByLabel('Proceso',{exact:true}).selectOption('LOGISTICA');
+      await page.getByLabel('Etapa',{exact:true}).selectOption('ENTREGA');
+      await page.getByLabel('Tipo',{exact:true}).selectOption('RETRASO');
+      await page.getByLabel('Gravedad').selectOption('MEDIUM');
+      await page.getByLabel('Síntoma observado').fill('Demora observada en QA');
+      await page.getByRole('button',{name:'Registrar incidencia'}).click();
+      await expect(page.locator('#incident-message')).toContainText('Error temporal');
+      await page.getByRole('button',{name:'Registrar incidencia'}).click();
+      await expect(page.locator('#incident-heading')).toContainText('#42');
+      assert.equal(posts.length,2);assert.equal(posts[0].body.get('request_key'),posts[1].body.get('request_key'));
+      assert.ok(posts.every(post=>post.csrf));
+      assert.equal(await page.locator('#incident-detail img,#incident-detail [onerror]').count(),0);
+      await expect(page.locator('#incident-symptom-display')).toContainText(hostile);
+      await page.getByLabel('Causa sospechada').fill('Demora de transporte');
+      await page.getByRole('button',{name:'Guardar investigación'}).click();
+      await expect.poll(()=>posts.length).toBe(3);
+      assert.equal(posts[2].body.get('action'),'investigation');
+      await expect(page.locator('#incident-message')).toContainText('Incidencia consultada');
+      await page.getByLabel('Nuevo estado').selectOption('RESOLVED');
+      await page.getByLabel('Motivo del cambio').fill('Solución registrada');
+      await page.getByRole('button',{name:'Actualizar estado'}).click();
+      await expect.poll(()=>posts.length).toBe(4);
+      assert.equal(posts[3].body.get('action'),'status');
+      await expect(page.locator('#incident-message')).toContainText('Incidencia consultada');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      await page.goto('/views/logistica/incidencias?id=42');
+      await expect(page.locator('#incident-heading')).toContainText('#42');
+      assert.equal(await page.locator('#incident-detail img,#incident-detail [onerror]').count(),0);
+      assert.deepEqual(errors,[]);await page.close();
+    }
+  } finally {await browser.close();}
+  console.log('PASS Chromium incident retry, secure text and responsive layout');
+})().catch(error=>{console.error(error);process.exitCode=1;});

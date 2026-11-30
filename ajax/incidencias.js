@@ -1,0 +1,96 @@
+document.addEventListener('DOMContentLoaded', () => {
+  const root = document.getElementById('incident-workspace');
+  if (!root) return;
+  const $ = id => document.getElementById(id);
+  const endpoint = root.dataset.base + '/modules/logistica/incidencias.php';
+  const message = $('incident-message');
+  const detail = $('incident-detail');
+  const taxonomy = JSON.parse(root.dataset.taxonomy);
+  const labels = {OPEN:'Abierta',IN_PROGRESS:'En curso',RESOLVED:'Resuelta',CANCELLED:'Anulada'};
+  let current = null, readSequence = 0, busy = false;
+  const attempts = new Map();
+  const notify = (text, error = false) => { message.textContent = text; message.classList.toggle('text-danger', error); };
+  const pretty = code => ({LOGISTICA:'Logística',DANO:'Daño',DOCUMENTACION:'Documentación',INFORMACION:'Información',PREPARACION:'Preparación',COTIZACION:'Cotización',ORDEN:'Orden',OTRA:'Otra'}[code] || code.replaceAll('_',' ').toLowerCase());
+  function options(id, values) {
+    const select = $(id); select.replaceChildren();
+    const first = document.createElement('option'); first.value=''; first.textContent='Seleccionar'; select.append(first);
+    values.forEach(value => { const option=document.createElement('option'); option.value=value; option.textContent=pretty(value); select.append(option); });
+  }
+  const process = $('incident-process');
+  if (process) {
+    process.addEventListener('change', () => {
+      const selected = taxonomy[process.value] || {stages:[],types:[]};
+      options('incident-stage',selected.stages); options('incident-type',selected.types);
+    });
+    $('incident-occurred').value=root.dataset.now;
+  }
+  async function request(url, options) {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok || data.error) throw new Error(data.message || 'No se pudo completar la solicitud.');
+    return data;
+  }
+  async function load(id) {
+    const seq=++readSequence;
+    detail.hidden=true; current=null; notify('Consultando incidencia…');
+    try {
+      const data=await request(endpoint+'?id='+encodeURIComponent(id), {method:'GET',headers:{'Accept':'application/json'}});
+      if (seq!==readSequence) return;
+      const incident=data.incident; current={id:Number(incident.id),revision:Number(incident.revision)};
+      $('incident-heading').textContent='Incidencia #'+incident.id;
+      $('incident-summary').textContent=[pretty(incident.process_code),pretty(incident.stage_code),pretty(incident.type_code),labels[incident.status] || incident.status,incident.occurred_at].join(' · ');
+      $('incident-symptom-display').textContent='Síntoma: '+incident.symptom;
+      const investigation=$('incident-investigation');
+      if (investigation) {
+        for (const key of ['suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes']) investigation.elements[key].value=incident[key] ?? '';
+        investigation.hidden=incident.status==='CANCELLED';
+        $('incident-change-status').hidden=incident.status==='CANCELLED';
+        $('incident-change-status').reset();
+        const transitions={OPEN:['IN_PROGRESS','RESOLVED','CANCELLED'],IN_PROGRESS:['OPEN','RESOLVED','CANCELLED'],RESOLVED:['OPEN'],CANCELLED:[]};
+        const statusSelect=$('incident-new-status'); statusSelect.replaceChildren();
+        const placeholder=document.createElement('option'); placeholder.value=''; placeholder.textContent='Seleccionar'; statusSelect.append(placeholder);
+        for (const status of transitions[incident.status] || []) { const option=document.createElement('option'); option.value=status; option.textContent=labels[status]; statusSelect.append(option); }
+      } else {
+        $('incident-investigation-readonly').textContent=['Causa sospechada: '+(incident.suspected_cause||'Sin registrar'), 'Causa confirmada: '+(incident.confirmed_cause||'Sin registrar'), 'Acción: '+(incident.corrective_action||'Sin registrar'), 'Evidencia: '+(incident.evidence_description||'Sin registrar'), 'Minutos de reproceso: '+(incident.rework_minutes ?? 'Sin medir')].join(' · ');
+      }
+      const events=$('incident-events'); events.replaceChildren();
+      for (const event of data.events) {
+        const row=document.createElement('li');
+        row.textContent=[event.created_at, event.event_type, event.previous_status ? (labels[event.previous_status]||event.previous_status)+' → '+(labels[event.new_status]||event.new_status) : (labels[event.new_status]||event.new_status), event.note || ''].filter(Boolean).join(' · ');
+        events.append(row);
+      }
+      detail.hidden=false; notify('Incidencia consultada.'); return true;
+    } catch (error) { if (seq===readSequence) notify(error.message || 'No se pudo consultar.',true); return false; }
+  }
+  async function submit(form, action) {
+    if (busy) return;
+    const data=new URLSearchParams(new FormData(form)); data.set('action',action);
+    if (action==='create') data.set('occurred_at',data.get('occurred_at').replace('T',' ').replace(/^(\d{4}-\d\d-\d\d \d\d:\d\d)$/, '$1:00'));
+    else {
+      if (!current) return;
+      data.set('id',String(current.id)); data.set('revision',String(current.revision));
+    }
+    const payload=data.toString(); let attempt=attempts.get(form);
+    if (!attempt || attempt.payload!==payload) {
+      const bytes=crypto.getRandomValues(new Uint8Array(16));
+      attempt={payload,key:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}; attempts.set(form,attempt);
+    }
+    data.set('request_key',attempt.key); busy=true;
+    const controls=Array.from(root.querySelectorAll('button,input,select')).filter(control=>!control.disabled);
+    controls.forEach(control=>control.disabled=true);
+    notify('Guardando…');
+    try {
+      const result=await request(endpoint,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':document.querySelector('meta[name="csrf-token"]').content},body:data.toString()});
+      attempts.delete(form);
+      if (action==='create') { form.reset(); process.dispatchEvent(new Event('change')); $('incident-occurred').value=root.dataset.now; $('incident-id').value=result.incident_id; }
+      if (!await load(result.incident_id)) notify('La incidencia #'+result.incident_id+' se guardó, pero no pudo consultarse. Vuelve a buscarla.',true);
+    } catch (error) { notify((error.message || 'No se pudo guardar.')+' Si la respuesta se interrumpió, reintenta sin modificar los datos.',true); }
+    finally { busy=false; controls.forEach(control=>control.disabled=false); }
+  }
+  $('incident-find').addEventListener('submit',event=>{event.preventDefault(); if (!busy) load($('incident-id').value);});
+  for (const [id,action] of [['incident-create','create'],['incident-investigation','investigation'],['incident-change-status','status']]) {
+    const form=$(id); if (form) form.addEventListener('submit',event=>{event.preventDefault();submit(form,action);});
+  }
+  const initialId=new URLSearchParams(window.location.search).get('id');
+  if (initialId && /^[1-9]\d{0,9}$/.test(initialId) && Number(initialId)<=2147483647) { $('incident-id').value=initialId; load(initialId); }
+});

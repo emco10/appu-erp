@@ -28,6 +28,8 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     $q=$pdo->prepare("SELECT i.id,i.occurred_at,i.process_code,i.stage_code,i.type_code,i.severity,i.status,i.resolved_at,
         CASE WHEN i.status='RESOLVED' AND i.resolved_at>=i.occurred_at THEN ROUND(TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)/3600,2) ELSE NULL END resolution_hours".$where." ORDER BY $order LIMIT $size OFFSET ".(($page-1)*$size));
     $q->execute($params);$result['rows']=$q->fetchAll();
+    if (!$export) foreach ($result['rows'] as &$row) $row['id_path']='/views/logistica/incidencias?id='.(int)$row['id'];
+    unset($row);
     $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'READY':'NO_DATA'];
     foreach (['open_count'=>'Abiertas o en curso','resolved_count'=>'Resueltas','cancelled_count'=>'Anuladas'] as $key=>$label) {
         $result['kpis'][]=['label'=>$label,'value'=>$total?(int)$stats[$key]:null,'unit'=>'incidencias','sample_size'=>$total];

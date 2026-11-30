@@ -81,6 +81,7 @@ function app_sidebar_catalog(): array
             'm_cuentas_general' => ['Resumen financiero', 'chart-bar', 'finanzas/cuentas'],
         ]],
         'm_logistica' => ['Logística', 'truck', [
+            'm_incidents' => ['Registrar incidencias', 'exclamation-circle', 'logistica/incidencias'],
             'm_logistica_documentos' => ['Seguimiento de despachos', 'truck', 'logistica/documentos'],
             'm_gre' => ['Guías electrónicas (GRE)', 'file-invoice', 'logistica/gre'],
         ]],

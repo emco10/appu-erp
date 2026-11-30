@@ -198,6 +198,10 @@ function app_view_permission(string $route): ?string
     $parts = explode('/', trim($route, '/'));
     $section = strtolower($parts[1] ?? 'home');
 
+    if ($route === 'views/logistica/incidencias') {
+        return app_can('logistics.view') ? 'reports.audit.view' : 'logistics.view';
+    }
+
     if($section==='trazabilidad'){
         $flowType=strtolower(trim((string)($_GET['type']??'')));
         if($flowType===''&&app_can('reports.view'))return 'reports.view';

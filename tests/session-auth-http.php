@@ -53,6 +53,8 @@ try{
  $grant->execute([$role, 'logistics.view']);
  [$status] = $request('/modules/logistica/incidencias.php?id=2147483647');
  authHttpAssert($status === 403, 'Las incidencias requieren permiso de auditoría además de logística.');
+ [$status] = $request('/views/logistica/incidencias');
+ authHttpAssert($status === 403, 'La pantalla de incidencias requiere auditoría además de logística.');
  [$status] = $request('/modules/logistica/incidencias.php',['action'=>'create'],false);
  authHttpAssert($status === 419, 'La incidencia aceptó una escritura sin CSRF.');
  [$status] = $request('/modules/logistica/incidencias.php',['action'=>'create']);
@@ -60,6 +62,8 @@ try{
  $grant->execute([$role, 'reports.audit.view']);
  [$status] = $request('/modules/logistica/incidencias.php?id=2147483647');
  authHttpAssert($status === 404, 'La consulta de incidencias no respetó los permisos de lectura.');
+ [$status,,$incidentView] = $request('/views/logistica/incidencias');
+ authHttpAssert($status === 200 && !str_contains($incidentView,'id="incident-create"'), 'La lectura no debe mostrar formularios de modificación.');
  [$status] = $request('/modules/reportes/consulta.php?report=R22');
  authHttpAssert($status === 200, 'R22 no aceptó los permisos de reporte, logística y auditoría.');
  [$status] = $request('/modules/reportes/consulta.php?report=R22&format=csv');
