@@ -10599,15 +10599,15 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/logistica/incidencias.php",
-      "fingerprint": "ce24baef2e3e961bbe91f02cdca63c33a36e65953323a670129b6c6679a2774b",
-      "source_sha256": "283f71ace601a9cc3a5deca6762818fd695f903aa038b7908dc89f13f9064f35",
-      "reviewed_commit": "10511c8389c2d912e8feb27019e76e04ff6089fe",
+      "fingerprint": "38a90b2594db90157e269893fe81f759b783c86c1b86b2ff5dd3987f5bf4e810",
+      "source_sha256": "ecab07f8bd7a6a420366fac34ea6c6bf9b92c55dd7cd4680cfc0732d250ba5bf",
+      "reviewed_commit": "ac8c4ea480d0dd3292d350d8151601c927342edf",
       "scanner_version": "1.184.0",
       "id": "incident-json-20261130-01",
       "disposition": "false_positive",
       "reviewer": "Codex exact-source security review",
       "reviewed_on": "2026-11-30",
-      "analysis_run": 46370203855,
+      "analysis_run": 46371506420,
       "rationale": "The identified sink serializes JSON with application/json and nosniff; the current first-party consumer constructs nodes and inserts returned values as text.",
       "dependency_review": "Reviewed session, CSRF, document domain permissions, prepared statements, text-only UI and tests including permission revocation. Other consumers require separate review.",
       "dependencies": [
@@ -10625,7 +10625,7 @@
         },
         {
           "path": "global/process-incident.php",
-          "sha256": "3a797e44efda4e50f35b86bcb82100332a6a4c180d37b6add06809b8f8717dd3"
+          "sha256": "3d01a63f961c9ea36770982927cb6e809c0b6238bd11a3ec9b1a9c906798be57"
         },
         {
           "path": "global/document-engine.php",
@@ -10633,11 +10633,11 @@
         },
         {
           "path": "ajax/incidencias.js",
-          "sha256": "ac1e9ba1567edd8c743c9e5a3b3ec38d5b05b0c22d9f694c15f5c80ec1f52a1f"
+          "sha256": "ec021eb3b8220be7570365895c950e4335f88a7c117425609096f1f87611cad3"
         },
         {
           "path": "views/logistica/incidencias.php",
-          "sha256": "969465705d55042d46c252136bcf8ef5ff3c10e44e0eea5e542609ac2abbe90b"
+          "sha256": "ec7d3659c18f4d1fa54f10bc9c75ac166e4d7e60658d8b591313527ca991df3b"
         },
         {
           "path": "global/document-flow-query.php",
@@ -10647,7 +10647,7 @@
       "evidence": [
         {
           "path": "tests/incident-http.php",
-          "sha256": "565028434e1e8974ca71f5089248cccc2bf035906edded476f6cd8d08c726800",
+          "sha256": "48457b4e8cd638524690bd51d6371b0e4329e23353d3b51cfb1fbbe0720e4a6a",
           "description": "Checks JSON type and nosniff, hostile text remains data, and report exports omit text."
         },
         {
@@ -10657,12 +10657,12 @@
         },
         {
           "path": "docs/security/incident-json-review-20261130.md",
-          "sha256": "3b4fc4845bba3361a323a5895d699b6b52028ee7b10e605cb4ba4132e5659bc1",
+          "sha256": "4b880e7393e9dae8244a87277cf25df0bb8887002b5806427e72640d74df5fe3",
           "description": "Documents response context, security boundaries, missing UI and limitations."
         },
         {
           "path": "tests/incidents.browser.cjs",
-          "sha256": "262dc0175150e367475acb40bcfef5c3e769bd1e87fa2546c864d27f061c3db6",
+          "sha256": "02b56aa25db2da336fca1fa8b1272f5795a03247cae4fa571b035a9c35e99cb2",
           "description": "Chromium checks hostile text stays text, idempotent retry, edits and responsive layout."
         }
       ]
