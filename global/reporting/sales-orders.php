@@ -47,6 +47,7 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
     if ($filters['q']!=='') { $where.=" AND LOCATE(?,CONCAT_WS(' ',o.number,o.customer_name,o.ruc,o.reference))>0"; $params[]=$filters['q']; }
     if ($filters['warehouse_id']) { $where.=' AND o.warehouse_id=?'; $params[]=$filters['warehouse_id']; }
     if ($filters['order_id']) { $where.=' AND o.id=?'; $params[]=$filters['order_id']; }
+    if (!empty($filters['customer_id'])) { $where.=' AND o.customer_id=?'; $params[]=$filters['customer_id']; }
     $cte="WITH orders_scope AS (SELECT o.* FROM tbl_sales_order o WHERE {$where}),
         targets AS (
             SELECT 'remission_guide' AS kind,g.id AS doc_id,d.id AS line_id,g.source_id AS order_id,
@@ -158,7 +159,7 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
             OR EXISTS (SELECT 1 FROM tbl_invoice i JOIN tbl_remission_guide g ON g.source_type='invoice' AND g.source_id=i.id
                 WHERE i.sales_order_id=o.id AND i.document_subtype='RESERVE' AND i.status IN (1,3) AND g.status<>'Anulada'
                 AND NOT EXISTS (SELECT 1 FROM tbl_remission_guide_detail d WHERE d.remission_guide_id=g.id))),
-        order_lines AS (SELECT o.id AS order_id,o.number,o.issue_date,o.customer_name,o.status,o.delivery_status,o.delivery_date,o.warehouse_id,
+        order_lines AS (SELECT o.id AS order_id,o.number,o.issue_date,o.customer_id,o.customer_name,o.status,o.delivery_status,o.delivery_date,o.warehouse_id,
             l.id AS line_id,l.item_id,l.item_code,l.item_name,l.item_quantity,
             COALESCE(a.qty,0)+COALESCE(rs.qty,0) AS observed_qty,
             CASE WHEN o.status NOT IN ('Pendiente','Confirmada','Atendida','Anulada') OR o.status IS NULL THEN 'Estado de orden desconocido'
@@ -203,8 +204,16 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
         'overdue'=>'overdue=1', 'uncertain'=>"fulfillment_state='Sin evidencia suficiente'",
         'cancelled'=>"fulfillment_state='Anulada'", default=>'1=1',
     };
+    $productCondition='1=1';
+    if (!empty($filters['product_id'])) {
+        // Filtering happens after order classification, not before it.
+        $productCondition='l.item_id=?';
+        $stateScope.=' AND EXISTS (SELECT 1 FROM order_lines lp WHERE lp.order_id=order_states.order_id AND lp.item_id=?)';
+        $params[]=(int)$filters['product_id'];
+        $params[]=(int)$filters['product_id'];
+    }
     $cte.=" ,selected_orders AS (SELECT * FROM order_states WHERE {$stateScope}),
-        selected_lines AS (SELECT l.*,s.fulfillment_state,s.overdue FROM order_lines l JOIN selected_orders s ON s.order_id=l.order_id) ";
+        selected_lines AS (SELECT l.*,s.fulfillment_state,s.overdue FROM order_lines l JOIN selected_orders s ON s.order_id=l.order_id WHERE {$productCondition}) ";
     if ($scopeOnly) return ['sql'=>$cte,'params'=>$params];
     $statement=$pdo->prepare($cte."/* R03_SUMMARY */ SELECT line_stats.total,line_stats.exceptions,
         order_stats.orders,order_stats.open_orders,order_stats.partial_orders,order_stats.complete_orders,order_stats.overdue_orders

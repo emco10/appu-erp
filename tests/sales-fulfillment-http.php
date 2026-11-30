@@ -56,6 +56,9 @@ try {
     flowAssert($stock()===['quantity'=>4.0,'reserved_quantity'=>4.0,'inventory_value'=>20.0],'La primera entrega no descontó físico/liberó reserva.');
     $r03=$report();flowAssert((float)$r03['delivered']===6.0 && (float)$r03['pending']===4.0,'R03 no concilia la primera salida.');
     $r21=$deliveryReport();flowAssert((float)$r21['delivered']===6.0 && (float)$r21['pending']===4.0 && str_contains($r21['applications'],'activa'),'R21 no muestra la primera salida.');
+    [$status,$comparison]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product);
+    flowAssert($status===200 && (float)$comparison['charts'][0]['series'][0]['value']===10.0
+        && (float)$comparison['charts'][1]['series'][0]['value']===6.0,'R21 no compara el solicitado con la salida parcial.');
     $summary=$reportData();$metrics=array_column($summary['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Parcial' && $metrics['Órdenes parcialmente atendidas']['value']===1
         && $reportData('&fulfillment=partial')['meta']['total_rows']===1
@@ -75,6 +78,9 @@ try {
     $r21=$deliveryReport();flowAssert($r21['delivered']===null && $r21['pending']===null && str_contains($r21['applications'],'activa'),'R21 trató una referencia no conciliada como salida válida.');
     [$status,$detail]=$http->request('/modules/reportes/consulta.php?report=R21&grain=application&order_id='.$order);
     flowAssert($status===200 && $detail['rows'][0]['delivered']===null && $detail['rows'][0]['pending']===null && (float)$detail['rows'][0]['application_quantity']===6.0,'R21 confundió aplicación con salida conciliada.');
+    [$status,$comparison]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product);
+    flowAssert($status===200 && !in_array('Solicitado por cliente: artículo seleccionado',array_column($comparison['charts'],'title'),true),
+        'R21 incluyó una línea no conciliada en la comparación.');
     $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=CURDATE() WHERE id=?')->execute([$order]);
     $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=? WHERE id=?')->execute([$movement['document_line_id'],$movement['id']]);
     $q=$pdo->prepare("SELECT id FROM tbl_document_line_application WHERE source_type='sales_order' AND source_id=? AND target_type='remission_guide' AND target_id=? AND stage='FULFILLMENT'");
@@ -103,6 +109,16 @@ try {
     flowAssert($status===200 && $detail['meta']['total_rows']===2 && $detail['meta']['page']===2 && count($detail['rows'])===1
         && (float)$detail['rows'][0]['application_quantity']===4.0 && $detail['rows'][0]['application_status']==='Activa'
         && str_contains($detail['rows'][0]['application_document_path'],'type=remission_guide'),'R21 no pagina aplicaciones al grano correcto.');
+    [$status,$comparison]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product);
+    flowAssert($status===200 && count($comparison['charts'])===2
+        && (float)$comparison['charts'][0]['series'][0]['value']===10.0
+        && (float)$comparison['charts'][1]['series'][0]['value']===10.0
+        && (int)$comparison['charts'][0]['series'][0]['filter']['customer_id']===$customer,
+        'R21 no compara cantidades conciliadas por cliente y artículo.');
+    [$status,$filtered]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product.'&customer_id='.$customer);
+    flowAssert($status===200 && $filtered['meta']['total_rows']===1,'El filtro del gráfico de R21 no abre las líneas correctas.');
+    [$status,$filtered]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id=2147483000');
+    flowAssert($status===200 && $filtered['meta']['total_rows']===0,'El filtro de artículo de R21 mezcló SKU.');
     $metrics=array_column($reportData()['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Completa' && $metrics['Órdenes completas verificables']['value']===1
         && $reportData('&fulfillment=complete')['meta']['total_rows']===1,'R03 no identifica la orden completa.');

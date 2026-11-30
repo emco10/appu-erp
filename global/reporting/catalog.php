@@ -85,7 +85,7 @@ function app_reporting_catalog(): array
             'purpose'=>'Consulta el saldo por línea de orden y sus aplicaciones de salida relacionadas.',
             'source'=>'Órdenes, aplicaciones documentales, guías y movimientos de almacén',
             'definition'=>'Saldo verificable = cantidad solicitada menos salidas físicas trazables vigentes; las aplicaciones se muestran como referencias, no como prueba de recepción.',
-            'version'=>'0.2',
+            'version'=>'0.3',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
@@ -94,6 +94,8 @@ function app_reporting_catalog(): array
                     'options'=>['application'=>'Aplicaciones de salida']],
                 'warehouse_id'=>['type'=>'warehouse','label'=>'Almacén','empty'=>'Todos'],
                 'order_id'=>['type'=>'id','label'=>'Orden (ID)'],
+                'customer_id'=>['type'=>'id','label'=>'Cliente (ID)'],
+                'product_id'=>['type'=>'id','label'=>'Artículo (ID)'],
                 'fulfillment'=>['type'=>'select','label'=>'Cumplimiento','empty'=>'Todos', 'options'=>[
                     'open'=>'Abiertas verificables','unstarted'=>'Sin salida verificable','partial'=>'Parciales verificables','complete'=>'Completas verificables',
                     'overdue'=>'Vencidas: compromiso actual','uncertain'=>'Sin evidencia suficiente','cancelled'=>'Anuladas']],

@@ -124,7 +124,9 @@ R21 reutiliza la conciliación y filtros de R03 para obtener una fila por línea
 
 La opción «Aplicaciones de salida» pagina al grano línea–aplicación y conserva una fila para líneas sin aplicaciones. La cantidad aplicada no equivale automáticamente a salida física: el saldo sigue dependiendo de la conciliación. Solicitado, salida y saldo se repiten por cada aplicación y no deben sumarse entre filas. Los enlaces conducen a trazabilidad del documento identificado; las referencias ausentes quedan explícitas.
 
-Esta versión aún no cumple toda la especificación R21: faltan referencias históricas ausentes, dimensiones y gráficos de canal/cliente y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
+Al seleccionar un artículo se comparan cantidades solicitadas y salidas físicas verificadas de hasta diez clientes, usando la misma escala y sin sumar SKU diferentes. Solo se incluyen líneas conciliadas, órdenes no anuladas y clientes identificados; cada barra filtra por cliente y conserva el artículo. Los KPI de órdenes conservan la clasificación de la orden completa aun cuando el detalle se filtra por artículo.
+
+Esta versión aún no cumple toda la especificación R21: faltan referencias históricas ausentes, comparación por canal, análisis específico de atrasos y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
 
 ## Investigación R03: cumplimiento y reserva
 

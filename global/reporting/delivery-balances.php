@@ -9,6 +9,12 @@ function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export)
     $result = app_reporting_sales_orders($pdo, $filters, $export);
     $result['columns'][] = ['key'=>'applications', 'label'=>'Aplicaciones de salida registradas'];
     $result['warnings'][] = 'Las referencias muestran aplicaciones activas y revertidas, no prueban por sí solas la recepción del cliente. La salida y el saldo se concilian con la misma regla del seguimiento de órdenes.';
+    if (!empty($filters['product_id'])) {
+        $result['warnings'][]='Con filtro de artículo, los estados y KPI de órdenes conservan la clasificación de la orden completa; el detalle y las cantidades se limitan al artículo seleccionado.';
+        if (!$export && $result['meta']['total_rows']) app_reporting_delivery_customer_charts($pdo,$filters,$result);
+    } else {
+        $result['warnings'][]='Para comparar cantidades por cliente, indica un artículo; no se suman cantidades de SKU diferentes.';
+    }
     if (($filters['grain'] ?? '') === 'application') {
         return app_reporting_delivery_applications($pdo, $filters, $export, $result);
     }
@@ -68,6 +74,35 @@ function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export)
     }
     unset($row);
     return $result;
+}
+
+/** The same SKU is required to avoid adding incomparable quantities. */
+function app_reporting_delivery_customer_charts(PDO $pdo, array $filters, array &$result): void
+{
+    $scope=app_reporting_sales_orders($pdo,$filters,false,true);
+    if (!isset($scope['sql'],$scope['params'])) return;
+    $query=$pdo->prepare($scope['sql']."SELECT customer_id,MAX(customer_name) AS customer_name,
+        SUM(item_quantity) AS requested,SUM(observed_qty) AS shipped,COUNT(*) AS line_count
+        FROM selected_lines WHERE evidence='Sin inconsistencias detectadas' AND status<>'Anulada' AND customer_id>0
+        GROUP BY customer_id ORDER BY requested DESC,customer_id LIMIT 10");
+    $query->execute($scope['params']);$customers=$query->fetchAll();
+    if (!$customers) {
+        $result['warnings'][]='No hay líneas conciliadas con cliente identificado para comparar cantidades.';
+        return;
+    }
+    $requested=[];$shipped=[];$maximum=1;
+    foreach ($customers as $customer) {
+        $maximum=max($maximum,(float)$customer['requested'],(float)$customer['shipped']);
+        $label=(trim((string)$customer['customer_name']) ?: 'Cliente').' (#'.$customer['customer_id'].')';
+        $filter=['customer_id'=>(int)$customer['customer_id']];
+        $requested[]=['label'=>$label,'value'=>(float)$customer['requested'],'filter'=>$filter];
+        $shipped[]=['label'=>$label,'value'=>(float)$customer['shipped'],'filter'=>$filter];
+    }
+    $result['charts']=[
+        ['title'=>'Solicitado por cliente: artículo seleccionado','unit'=>'cantidad del artículo','maximum'=>$maximum,'series'=>$requested],
+        ['title'=>'Salida física verificada por cliente: artículo seleccionado','unit'=>'cantidad del artículo','maximum'=>$maximum,'series'=>$shipped],
+    ];
+    $result['warnings'][]='Comparación de hasta 10 clientes con líneas conciliadas; excluye órdenes anuladas, clientes no identificados y líneas sin evidencia suficiente. El gráfico no acredita recepción por el cliente.';
 }
 
 /** One row per line and recorded application; an unlinked line remains visible once. */

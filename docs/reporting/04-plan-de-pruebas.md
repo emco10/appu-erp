@@ -120,6 +120,8 @@ Archivos: `global/reporting/delivery-balances.php`, catálogo y despachador de r
 
 La segunda versión añade vista paginada por aplicación: se prueban línea sin aplicación, inconsistencia de movimiento, dos entregas con paginación, reversiones y vínculo de reserva. La regla de formato de saldos se comparte con R03. Se advierte que cantidades de línea repetidas no se pueden sumar; la fecha de aplicación es de registro, no fecha comprobada de recepción. Se mantiene pendiente la medición de volumen y concurrencia.
 
+La siguiente versión añade filtros de cliente y artículo y comparación por cliente para un solo SKU. La prueba HTTP verifica 10 solicitadas frente a 6 y luego 10 salidas, exclusión de una línea sin movimiento verificable, filtro del cliente del gráfico y aislamiento de otro SKU. No prueba todavía una muestra masiva ni la comparación por canal.
+
 Seguridad: el análisis Semgrep de la versión anterior señaló revisiones desactualizadas tras añadir permisos previos al renderizado y a la respuesta. Se cotejaron las tres ubicaciones exactas del análisis `46303650390`: el control de rutas y resolución de recursos de la plantilla, y la serialización JSON con sus cabeceras se mantienen; la prueba de sesión real verifica la nueva denegación. Se actualizaron únicamente esas tres referencias y huellas al código `46fe8f6`, conservando dependencias y pruebas existentes. El mismo resultado SARIF pasó localmente con 258 hallazgos revisados y cero sin revisar. El análisis del siguiente commit aún debe ejecutarse y no se considera acreditado por ese resultado anterior.
 
 ### Primera versión local R03
