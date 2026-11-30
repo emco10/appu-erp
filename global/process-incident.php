@@ -77,13 +77,38 @@ function app_incident_create(PDO $pdo, array $data, int $actor): int
         throw new InvalidArgumentException('La fecha de ocurrencia debe ser válida y no futura.');
     }
     [$documentType,$documentId]=app_incident_validate_document($pdo,$data['document_type']??null,$data['document_id']??null);
-    $responsible = $data['responsible_id'] ?? null;
-    if ($responsible !== null && (!is_int($responsible) || $responsible < 1)) throw new InvalidArgumentException('El responsable es inválido.');
+    // Assignment is a separate audited action; creation never silently assigns a user.
+    $responsible = null;
     $q = $pdo->prepare('INSERT INTO tbl_process_incident(process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,responsible_id,severity,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)');
     $q->execute([$process,$stage,$type,$symptom,$occurred,$documentType,$documentId,$responsible,$severity,$actor]);
     $id = (int) $pdo->lastInsertId();
     $pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,new_status,actor_id) VALUES(?,1,'CREATED','OPEN',?)")->execute([$id,$actor]);
     return $id;
+}
+
+/** Reassignment is versioned and committed together with its audit event. */
+function app_incident_assign(PDO $pdo, int $id, int $revision, ?int $responsible, int $actor): void
+{
+    if (!$pdo->inTransaction()) throw new LogicException('La incidencia requiere una transacción.');
+    $q=$pdo->prepare('SELECT status,revision,responsible_id FROM tbl_process_incident WHERE id=? FOR UPDATE');
+    $q->execute([$id]);$current=$q->fetch(PDO::FETCH_ASSOC);
+    if (!$current) throw new DomainException('La incidencia no existe.',404);
+    if ((int)$current['revision']!==$revision) throw new DomainException('La incidencia cambió; vuelve a consultar.',409);
+    if ($current['status']==='CANCELLED') throw new DomainException('No se puede asignar una incidencia anulada.',409);
+    $old=$current['responsible_id']===null ? null : (int)$current['responsible_id'];
+    if ($old===$responsible) return;
+    if ($responsible!==null) {
+        if ($responsible<1) throw new InvalidArgumentException('El responsable es inválido.');
+        $q=$pdo->prepare('SELECT u.id FROM tbl_user u JOIN tbl_employee e ON e.id=u.employee_id WHERE u.id=? AND u.active_status=1 AND e.active_status=1 FOR UPDATE');
+        $q->execute([$responsible]);
+        if (!$q->fetchColumn()) throw new InvalidArgumentException('Selecciona un usuario y empleado activos.');
+    }
+    $next=$revision+1;
+    $q=$pdo->prepare('UPDATE tbl_process_incident SET responsible_id=?,revision=? WHERE id=? AND revision=?');
+    $q->execute([$responsible,$next,$id,$revision]);
+    if ($q->rowCount()!==1) throw new DomainException('La incidencia cambió; vuelve a consultar.',409);
+    $q=$pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,previous_status,new_status,previous_data,new_data,actor_id) VALUES(?,?,'ASSIGNMENT_CHANGED',?,?,?,?,?)");
+    $q->execute([$id,$next,$current['status'],$current['status'],json_encode(['responsible_id'=>$old],JSON_THROW_ON_ERROR),json_encode(['responsible_id'=>$responsible],JSON_THROW_ON_ERROR),$actor]);
 }
 
 /** Store distinct investigation elements; never infer that a suspected cause is confirmed. */

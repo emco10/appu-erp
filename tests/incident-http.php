@@ -27,6 +27,23 @@ try {
     if ($status!==200 || count($matches)!==1 || isset($matches[0]['symptom']) || isset($matches[0]['suspected_cause'])) throw new RuntimeException('R22 no respeta el alcance o expone detalles.');
     [$status,,$csv]=$http->request($report.'&format=csv');
     if ($status!==200 || str_contains($csv,'onerror=alert') || str_contains($csv,'Demora de transporte')) throw new RuntimeException('R22 exportó información sensible.');
+    $user=(int)$pdo->query('SELECT u.id FROM tbl_user u JOIN tbl_employee e ON e.id=u.employee_id WHERE u.active_status=1 AND e.active_status=1 ORDER BY u.id LIMIT 1')->fetchColumn();
+    if (!$user) throw new RuntimeException('Falta un usuario activo para QA.');
+    $assignment=['action'=>'assignment','request_key'=>$key.'_assign','id'=>$id,'revision'=>2,'responsible_id'=>$user];
+    [$status]=$http->request($base,$assignment);
+    if ($status!==200) throw new RuntimeException('No se pudo asignar al responsable.');
+    [$status]=$http->request($base,$assignment);
+    if ($status!==200) throw new RuntimeException('El reintento de asignación no fue idempotente.');
+    [$status,$body]=$http->request($base.'?id='.$id);
+    if ($status!==200 || (int)$body['incident']['responsible_id']!==$user || (int)$body['incident']['revision']!==3 || count($body['events'])!==3) throw new RuntimeException('La asignación no conservó su historia.');
+    [$status,$reportBody]=$http->request($report);
+    $match=array_values(array_filter($reportBody['rows']??[],static fn($row)=>(int)$row['id']===$id));
+    if ($status!==200 || (int)$match[0]['responsible_id']!==$user) throw new RuntimeException('El reporte no muestra al responsable autorizado.');
+    [$status,,$csv]=$http->request($report.'&format=csv');
+    if ($status!==200 || str_contains($csv,'Responsable (ID)')) throw new RuntimeException('El CSV expuso el responsable.');
+    $unassign=['action'=>'assignment','request_key'=>$key.'_unassign','id'=>$id,'revision'=>3,'responsible_id'=>''];
+    [$status]=$http->request($base,$unassign);
+    if ($status!==200) throw new RuntimeException('No se pudo retirar la asignación.');
     [$status]=$http->request($base,['action'=>'status','request_key'=>$key.'_stale','id'=>$id,'revision'=>1,'status'=>'RESOLVED','note'=>'Resuelto en QA']);
     if ($status!==409) throw new RuntimeException('Se aceptó una revisión obsoleta.');
     $invalid=$input; $invalid['request_key']=$key.'_invalid'; $invalid['type']='DESCONOCIDO';
@@ -35,7 +52,6 @@ try {
     $linked=$input; $linked['request_key']=$key.'_linked'; $linked['document_type']='sales_order'; $linked['document_id']=2147482800;
     [$status]=$http->request($base,$linked);
     if ($status!==404) throw new RuntimeException('Se aceptó un documento inexistente.');
-    $user=(int)$pdo->query('SELECT id FROM tbl_user ORDER BY id LIMIT 1')->fetchColumn();
     $customer=(int)$pdo->query('SELECT client_id FROM tbl_customer ORDER BY client_id LIMIT 1')->fetchColumn();
     $warehouse=(int)$pdo->query('SELECT id FROM tbl_warehouse ORDER BY id LIMIT 1')->fetchColumn();
     if (!$user || !$customer || !$warehouse) throw new RuntimeException('Faltan maestros para la prueba QA.');
@@ -56,6 +72,6 @@ try {
         $pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?')->execute([$linkedId]);
     }
     if ($orderId) $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$orderId]);
-    $pdo->prepare("DELETE FROM tbl_document_request WHERE request_key IN (?,?,?,?,?) AND operation IN ('incident_create','incident_investigation','incident_status')")
-        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_linked']);
+    $pdo->prepare("DELETE FROM tbl_document_request WHERE request_key IN (?,?,?,?,?,?,?) AND operation IN ('incident_create','incident_investigation','incident_status','incident_assignment')")
+        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_linked',$key.'_assign',$key.'_unassign']);
 }

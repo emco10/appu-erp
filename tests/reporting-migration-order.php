@@ -17,7 +17,8 @@ try {
     $db = new PDO('mysql:host=' . SERVER . ';dbname=' . $name . ';charset=utf8mb4', DB_USER, DB_PASSWORD,
         [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
     foreach ([
-        'CREATE TABLE tbl_user (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
+        'CREATE TABLE tbl_employee (id INT NOT NULL PRIMARY KEY,active_status TINYINT NOT NULL DEFAULT 1) ENGINE=InnoDB',
+        'CREATE TABLE tbl_user (id INT NOT NULL PRIMARY KEY,employee_id INT NOT NULL DEFAULT 1,active_status TINYINT NOT NULL DEFAULT 1) ENGINE=InnoDB',
         'CREATE TABLE tbl_warehouse (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
         'CREATE TABLE tbl_product (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
         'CREATE TABLE tbl_sales_order (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
@@ -34,7 +35,7 @@ try {
     $first='20261128_create_reporting_quality_tracking.sql';
     $expected=['20261128_create_reporting_quality_tracking.sql','20261129_create_demand_observations.sql',
         '20261129_create_inventory_counts.sql','20261129_z_create_demand_cancellations.sql','20261129_zz_create_sales_commitment_events.sql',
-        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql'];
+        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql','20261130_z_incident_assignments.sql'];
     $pending=[];
     $insert=$db->prepare('INSERT INTO appu_schema_migrations(version,checksum,baseline) VALUES(?,?,1)');
     foreach ($files as $file) {
@@ -54,7 +55,7 @@ try {
         return $out;
     };
     $out=$run('--apply');
-    if (!str_contains($out,'applied=7')) throw new RuntimeException('El migrador no aplicó las siete migraciones esperadas.');
+    if (!str_contains($out,'applied=8')) throw new RuntimeException('El migrador no aplicó las ocho migraciones esperadas.');
     if (!str_contains($run('--apply'),'applied=0')) throw new RuntimeException('La segunda ejecución no fue idempotente.');
     $count=(int)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN
         ('tbl_reporting_quality_case','tbl_reporting_quality_event','tbl_reporting_quality_snapshot','tbl_demand_observation',
@@ -63,6 +64,7 @@ try {
     if ($count!==13) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
     if ((int)$db->query("SELECT COUNT(*) FROM tbl_permission WHERE code IN ('reports.audit.view','reports.audit.manage')")->fetchColumn()!==2)
         throw new RuntimeException('Faltan permisos de auditoría.');
+    $db->exec('INSERT INTO tbl_employee(id) VALUES(1)');
     $db->exec('INSERT INTO tbl_user(id) VALUES(1)');
     $db->beginTransaction();
     $incident=app_incident_create($db,['process'=>'VENTAS','stage'=>'ENTREGA','type'=>'RETRASO','symptom'=>'Entrega demorada','occurred_at'=>'2000-01-01 12:00:00','severity'=>'MEDIUM'],1);
@@ -78,6 +80,18 @@ try {
     if ($record['suspected_cause']!=='Demora' || $record['confirmed_cause']!=='' || (int)$record['rework_minutes']!==0 || (int)$record['revision']!==4) throw new RuntimeException('La investigación perdió distinciones o duplicó cambios.');
     try { app_incident_update_investigation($db,$incident,3,[],1); throw new RuntimeException('Se aceptó una investigación obsoleta.'); }
     catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
+    app_incident_assign($db,$incident,4,1,1);
+    app_incident_assign($db,$incident,5,1,1); // No-op preserves revision.
+    try { app_incident_assign($db,$incident,4,null,1); throw new RuntimeException('Se aceptó una asignación obsoleta.'); }
+    catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
+    app_incident_assign($db,$incident,5,null,1);
+    try { app_incident_assign($db,$incident,6,9999,1); throw new RuntimeException('Se aceptó un usuario inexistente.'); }
+    catch (InvalidArgumentException $e) { /* No change or audit event. */ }
+    $db->exec('UPDATE tbl_employee SET active_status=0 WHERE id=1');
+    try { app_incident_assign($db,$incident,6,1,1); throw new RuntimeException('Se aceptó un empleado inactivo.'); }
+    catch (InvalidArgumentException $e) { /* No change or audit event. */ }
+    $history=$db->query("SELECT previous_data,new_data FROM tbl_process_incident_event WHERE event_type='ASSIGNMENT_CHANGED' ORDER BY revision")->fetchAll();
+    if (count($history)!==2 || json_decode($history[0]['new_data'],true)['responsible_id']!==1 || json_decode($history[1]['new_data'],true)['responsible_id']!==null) throw new RuntimeException('La asignación no conserva cambios de responsable.');
     $db->rollBack();
     if ((int)$db->query('SELECT COUNT(*) FROM tbl_process_incident_event')->fetchColumn()!==0) throw new RuntimeException('El rollback dejó historial parcial.');
     echo "PASS incident revision conflicts, audit history and transactional rollback\n";

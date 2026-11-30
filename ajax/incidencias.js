@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
       byId('incident-heading').textContent='Incidencia #'+incident.id;
       byId('incident-summary').textContent=[pretty(incident.process_code),pretty(incident.stage_code),pretty(incident.type_code),labels[incident.status] || incident.status,incident.occurred_at].join(' · ');
       byId('incident-symptom-display').textContent='Síntoma: '+incident.symptom;
+      byId('incident-responsible-display').textContent='Responsable: '+(incident.responsible_id ? 'usuario #'+incident.responsible_id : 'Sin asignar');
       const documentPanel=byId('incident-document'), documentLink=byId('incident-document-link');
       documentPanel.hidden=!incident.document_type;
       if (incident.document_type) {
@@ -50,6 +51,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (investigation) {
         for (const key of ['suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes']) investigation.elements[key].value=incident[key] ?? '';
         investigation.hidden=incident.status==='CANCELLED';
+        byId('incident-assignment').hidden=incident.status==='CANCELLED';
+        byId('incident-responsible').value=incident.responsible_id ?? '';
         byId('incident-change-status').hidden=incident.status==='CANCELLED';
         byId('incident-change-status').reset();
         const transitions={OPEN:['IN_PROGRESS','RESOLVED','CANCELLED'],IN_PROGRESS:['OPEN','RESOLVED','CANCELLED'],RESOLVED:['OPEN'],CANCELLED:[]};
@@ -62,7 +65,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const events=byId('incident-events'); events.replaceChildren();
       for (const event of data.events) {
         const row=document.createElement('li');
-        row.textContent=[event.created_at, event.event_type, event.previous_status ? (labels[event.previous_status]||event.previous_status)+' → '+(labels[event.new_status]||event.new_status) : (labels[event.new_status]||event.new_status), event.note || ''].filter(Boolean).join(' · ');
+        let assignment='';
+        if (event.event_type==='ASSIGNMENT_CHANGED') {
+          try { const before=JSON.parse(event.previous_data),after=JSON.parse(event.new_data); assignment='Responsable: '+(before.responsible_id ?? 'Sin asignar')+' → '+(after.responsible_id ?? 'Sin asignar'); } catch { assignment='Cambio de responsable registrado'; }
+        }
+        row.textContent=[event.created_at, event.event_type, assignment || (event.previous_status ? (labels[event.previous_status]||event.previous_status)+' → '+(labels[event.new_status]||event.new_status) : (labels[event.new_status]||event.new_status)), event.actor_id ? 'Usuario #'+event.actor_id : '', event.note || ''].filter(Boolean).join(' · ');
         events.append(row);
       }
       detail.hidden=false; notify('Incidencia consultada.'); return true;
@@ -94,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
     finally { busy=false; controls.forEach(control=>control.disabled=false); }
   }
   byId('incident-find').addEventListener('submit',event=>{event.preventDefault(); if (!busy) load(byId('incident-id').value);});
-  for (const [id,action] of [['incident-create','create'],['incident-investigation','investigation'],['incident-change-status','status']]) {
+  for (const [id,action] of [['incident-create','create'],['incident-investigation','investigation'],['incident-change-status','status'],['incident-assignment','assignment']]) {
     const form=byId(id); if (form) form.addEventListener('submit',event=>{event.preventDefault();submit(form,action);});
   }
   const initialId=new URLSearchParams(window.location.search).get('id');

@@ -32,11 +32,12 @@ try {
         $q->execute([$id]); $result = ['incident'=>$incident,'events'=>$q->fetchAll()];
     } else {
         $action = $_POST['action'] ?? '';
-        if (!in_array($action, ['create','status','investigation'], true) || !is_string($_POST['request_key'] ?? null) || $_POST['request_key'] === '') throw new InvalidArgumentException('Indica una acción y una identificación de solicitud válidas.');
+        if (!in_array($action, ['create','status','investigation','assignment'], true) || !is_string($_POST['request_key'] ?? null) || $_POST['request_key'] === '') throw new InvalidArgumentException('Indica una acción y una identificación de solicitud válidas.');
         $allowed = match ($action) {
             'create'=>['action','request_key','process','stage','type','symptom','occurred_at','severity','document_type','document_id'],
             'status'=>['action','request_key','id','revision','status','note'],
             'investigation'=>['action','request_key','id','revision','suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes'],
+            'assignment'=>['action','request_key','id','revision','responsible_id'],
         };
         if (array_diff(array_keys($_POST), $allowed)) throw new InvalidArgumentException('La solicitud contiene campos no admitidos.');
         $actor = (int)$_SESSION['loggedInUser']['USERID'];
@@ -58,6 +59,10 @@ try {
                 if ($action === 'status') {
                     if (!is_string($_POST['status'] ?? null) || !is_string($_POST['note'] ?? null)) throw new InvalidArgumentException('Indica el estado y motivo.');
                     app_incident_change_status($pdo,$id,$revision,$_POST['status'],$_POST['note'],$actor);
+                } elseif ($action === 'assignment') {
+                    $responsible=$_POST['responsible_id']??'';
+                    if ($responsible!=='') $responsible=$positive($responsible); else $responsible=null;
+                    app_incident_assign($pdo,$id,$revision,$responsible,$actor);
                 } else {
                     $data = $_POST;
                     if (isset($data['rework_minutes']) && $data['rework_minutes'] !== '') {

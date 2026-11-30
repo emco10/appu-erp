@@ -34,8 +34,9 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
   </form></div></div>
   <section id="incident-detail" class="card" hidden>
    <div class="card-header"><h2 class="h5 mb-0" id="incident-heading"></h2></div><div class="card-body">
-    <p id="incident-summary"></p><p id="incident-symptom-display"></p><p id="incident-document" hidden><a id="incident-document-link"></a></p>
+    <p id="incident-summary"></p><p id="incident-symptom-display"></p><p id="incident-responsible-display"></p><p id="incident-document" hidden><a id="incident-document-link"></a></p>
     <?php if ($incidentCanManage): ?>
+    <form id="incident-assignment"><h3 class="h6">Responsable</h3><div class="form-group"><label for="incident-responsible">ID de usuario responsable</label><input id="incident-responsible" name="responsible_id" type="number" min="1" max="2147483647" class="form-control"><small>Usa un usuario activo; déjalo vacío para retirar la asignación.</small></div><button type="submit" class="btn btn-outline-primary">Guardar responsable</button></form><hr>
     <form id="incident-investigation"><h3 class="h6">Investigación y acción</h3>
      <div class="form-row"><div class="col-md-6 form-group"><label for="incident-suspected">Causa sospechada</label><input id="incident-suspected" name="suspected_cause" maxlength="500" class="form-control"></div>
      <div class="col-md-6 form-group"><label for="incident-confirmed">Causa confirmada</label><input id="incident-confirmed" name="confirmed_cause" maxlength="500" class="form-control"></div></div>

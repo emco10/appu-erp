@@ -8,11 +8,12 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     foreach (['id'=>'ID','occurred_at'=>'Ocurrencia','process_code'=>'Proceso','stage_code'=>'Etapa','type_code'=>'Tipo','document'=>'Documento vinculado','severity'=>'Gravedad','status'=>'Estado','resolved_at'=>'Resolución','resolution_hours'=>'Horas hasta resolución'] as $key=>$label) {
         $columns[]=['key'=>$key,'label'=>$label,'numeric'=>$key==='resolution_hours'];
     }
+    if (!$export) $columns[]=['key'=>'responsible_id','label'=>'Responsable (ID)','numeric'=>true];
     $result=['meta'=>['page'=>1,'page_size'=>$filters['page_size'],'total_rows'=>0,'currency'=>null,'state'=>'NOT_COMPUTABLE'],
         'columns'=>$columns,'rows'=>[],'charts'=>[],'kpis'=>[], 'warnings'=>[
             'Incluye incidencias registradas sin documento y aquellas vinculadas a tipos de documento autorizados para tu perfil. No representa todos los eventos del proceso.',
             'Las horas son corridas desde la ocurrencia declarada hasta la resolución actual. Las incidencias reabiertas no tienen tiempo de resolución actual.',
-            'Se omiten descripciones, personas y evidencia en esta consulta y su exportación. No se calcula tasa de incidencia ni Pareto sin cobertura validada.',
+            'Se omiten descripciones y evidencia; el ID del responsable solo aparece en pantalla. El CSV conserva identificadores de incidencias y documentos. No se calcula tasa ni Pareto sin cobertura validada.',
         ]];
     $exists=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_process_incident'")->fetchColumn();
     if (!$exists) { $result['warnings'][]='La captura de incidencias requiere la migración correspondiente.'; return $result; }
@@ -29,7 +30,7 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     $q->execute($params);$stats=$q->fetch();$total=(int)$stats['total'];
     [$page,$size]=app_reporting_page($filters,$total,$export);
     $order=$filters['sort']==='oldest'?'i.occurred_at,i.id':'i.occurred_at DESC,i.id DESC';
-    $q=$pdo->prepare("SELECT i.id,i.occurred_at,i.process_code,i.stage_code,i.type_code,i.document_type,i.document_id,i.severity,i.status,i.resolved_at,
+    $q=$pdo->prepare("SELECT i.id,i.occurred_at,i.process_code,i.stage_code,i.type_code,i.document_type,i.document_id,i.responsible_id,i.severity,i.status,i.resolved_at,
         CASE WHEN i.status='RESOLVED' AND i.resolved_at>=i.occurred_at THEN ROUND(TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)/3600,2) ELSE NULL END resolution_hours".$where." ORDER BY $order LIMIT $size OFFSET ".(($page-1)*$size));
     $q->execute($params);$result['rows']=$q->fetchAll();
     foreach ($result['rows'] as &$row) {
@@ -39,6 +40,7 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
             if ($row['document_type']!==null) $row['document_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>$row['document_type'],'id'=>(int)$row['document_id']]);
         }
         unset($row['document_type'],$row['document_id']);
+        if ($export) unset($row['responsible_id']);
     }
     unset($row);
     $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'READY':'NO_DATA'];
