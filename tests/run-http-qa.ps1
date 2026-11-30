@@ -27,6 +27,10 @@ try {
         & $php (Join-Path $PSScriptRoot $test)
         if ($LASTEXITCODE -ne 0) { throw "Falló $test" }
     }
+    if (!$RealSession) {
+        & $php (Join-Path $PSScriptRoot 'incident-http.php')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló incident-http.php' }
+    }
     if (!$RealSession -and $env:APPU_SALES_WORKSPACE_BROWSER_QA -eq '1') {
         & node (Join-Path $PSScriptRoot 'sales-workspace.browser.cjs')
         if ($LASTEXITCODE -ne 0) { throw 'Falló la homologación visual de Ventas.' }

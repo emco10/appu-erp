@@ -70,8 +70,14 @@ try {
     try { app_incident_change_status($db,$incident,1,'OPEN','Intento obsoleto',1); throw new RuntimeException('Se aceptó una revisión obsoleta.'); }
     catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
     app_incident_change_status($db,$incident,2,'OPEN','Reabierta para revisión',1);
+    app_incident_update_investigation($db,$incident,3,['suspected_cause'=>'Demora','corrective_action'=>'Reprogramar','rework_minutes'=>0],1);
+    app_incident_update_investigation($db,$incident,4,['suspected_cause'=>'Demora','corrective_action'=>'Reprogramar','rework_minutes'=>0],1);
     $events=$db->query('SELECT revision,previous_status,new_status FROM tbl_process_incident_event ORDER BY revision')->fetchAll();
-    if (count($events)!==3 || $events[1]['new_status']!=='RESOLVED' || $events[2]['previous_status']!=='RESOLVED') throw new RuntimeException('El historial de incidencia no conserva la resolución.');
+    if (count($events)!==4 || $events[1]['new_status']!=='RESOLVED' || $events[2]['previous_status']!=='RESOLVED') throw new RuntimeException('El historial de incidencia no conserva la resolución.');
+    $record=$db->query('SELECT suspected_cause,confirmed_cause,corrective_action,rework_minutes,revision FROM tbl_process_incident')->fetch();
+    if ($record['suspected_cause']!=='Demora' || $record['confirmed_cause']!=='' || (int)$record['rework_minutes']!==0 || (int)$record['revision']!==4) throw new RuntimeException('La investigación perdió distinciones o duplicó cambios.');
+    try { app_incident_update_investigation($db,$incident,3,[],1); throw new RuntimeException('Se aceptó una investigación obsoleta.'); }
+    catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
     $db->rollBack();
     if ((int)$db->query('SELECT COUNT(*) FROM tbl_process_incident_event')->fetchColumn()!==0) throw new RuntimeException('El rollback dejó historial parcial.');
     echo "PASS incident revision conflicts, audit history and transactional rollback\n";

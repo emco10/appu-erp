@@ -12,6 +12,7 @@ require_once __DIR__ . '/sales-orders.php';
 require_once __DIR__ . '/delivery-balances.php';
 require_once __DIR__ . '/delivery-otif.php';
 require_once __DIR__ . '/sales-net.php';
+require_once __DIR__ . '/incidents.php';
 require_once __DIR__ . '/../reporting.php';
 
 const APPU_REPORT_EXPORT_LIMIT = 5000;
@@ -97,6 +98,7 @@ function app_reporting_run(PDO $pdo, string $code, array $report, array $filters
             'R03' => app_reporting_sales_orders($pdo, $filters, $export),
             'R20' => app_reporting_delivery_otif($pdo, $filters, $export),
             'R21' => app_reporting_delivery_balances($pdo, $filters, $export),
+            'R22' => app_reporting_incidents($pdo, $filters, $export),
             'R08' => app_reporting_stock($pdo, $filters, $export, app_can('reports.cost.view')),
             'R09' => app_reporting_kardex($pdo, $filters, $export, app_can('reports.cost.view')),
             'R10' => app_reporting_inventory_count($pdo, $filters, $export, app_can('reports.cost.view')),

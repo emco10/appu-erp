@@ -102,6 +102,9 @@ function app_endpoint_permission(): ?string
     if ($directory === 'logistica' && $fileName === 'guias.php') {
         return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? 'logistics.view' : 'logistics.manage';
     }
+    if ($directory === 'logistica' && $fileName === 'incidencias.php') {
+        return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? 'logistics.view' : 'logistics.manage';
+    }
 
     if ($directory === 'gestion' && $fileName === 'configuracion.php') {
         return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? 'management.view' : 'management.manage';

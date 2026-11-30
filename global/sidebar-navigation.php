@@ -30,6 +30,7 @@ function app_sidebar_catalog(): array
             'm_ordenes_venta' => ['Órdenes de venta', 'clipboard-list', 'ventas/resumen-ordenes-venta'],
             'm_r20_otif' => ['Cumplimiento de entregas', 'chart-bar', 'reportes/analisis?report=R20'],
             'm_r21_deliveries' => ['Entregas parciales y saldos', 'chart-bar', 'reportes/analisis?report=R21'],
+            'm_r22_incidents' => ['Incidencias y reprocesos', 'exclamation-circle', 'reportes/analisis?report=R22'],
             'm_logistica_guias' => ['Entregas y guías de remisión', 'truck-loading', 'logistica/guias'],
             'm_facturacion' => ['Facturas de clientes', 'file-invoice', [
                 'm_registro_factura' => ['Registrar factura', 'file', 'facturacion/registro-factura'],
@@ -133,6 +134,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
                 'm_r03_orders' => $reportCode === 'R03',
                 'm_r20_otif' => $reportCode === 'R20',
                 'm_r21_deliveries' => $reportCode === 'R21',
+                'm_r22_incidents' => $reportCode === 'R22',
                 'm_r08_stock_report' => $reportCode === 'R08',
                 'm_kardex_report' => $reportCode === 'R09',
                 'm_r10_accuracy' => $reportCode === 'R10',

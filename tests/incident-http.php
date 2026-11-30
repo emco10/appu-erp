@@ -1,0 +1,42 @@
+<?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require __DIR__.'/../global/connection.php';
+require_once __DIR__.'/qa-http-client.php';
+if (DB !== 'db_appu_qa' || !in_array(strtolower(SERVER),['localhost','127.0.0.1','::1'],true)) throw new RuntimeException('Use db_appu_qa local.');
+$http = new AppQaHttpClient(getenv('APPU_QA_URL') ?: 'http://127.0.0.1:8765',DB);
+$key = 'INCIDENTQA_'.bin2hex(random_bytes(12)); $id = 0;
+$base = '/modules/logistica/incidencias.php';
+$input = ['action'=>'create','request_key'=>$key,'process'=>'LOGISTICA','stage'=>'ENTREGA','type'=>'RETRASO','symptom'=>'Entrega demorada en QA','occurred_at'=>'2000-01-01 12:00:00','severity'=>'MEDIUM'];
+try {
+    [$status,$body]=$http->request($base,$input);
+    if ($status!==200 || !($id=(int)($body['incident_id']??0))) throw new RuntimeException('Falló el alta de incidencia.');
+    [$status,$body]=$http->request($base,$input);
+    if ($status!==200 || (int)$body['incident_id']!==$id) throw new RuntimeException('El reintento no fue idempotente.');
+    $changed=$input; $changed['symptom']='Una solicitud distinta';
+    [$status]=$http->request($base,$changed);
+    if ($status!==409) throw new RuntimeException('Se aceptó reutilizar la clave con otros datos.');
+    $update=['action'=>'investigation','request_key'=>$key.'_update','id'=>$id,'revision'=>1,'suspected_cause'=>'Demora de transporte','confirmed_cause'=>'','corrective_action'=>'Reprogramación','evidence_description'=>'Revisión del registro','rework_minutes'=>'0'];
+    [$status]=$http->request($base,$update);
+    if ($status!==200) throw new RuntimeException('Falló la investigación.');
+    [$status,$body]=$http->request($base.'?id='.$id);
+    if ($status!==200 || (int)$body['incident']['revision']!==2 || (int)$body['incident']['rework_minutes']!==0 || count($body['events'])!==2) throw new RuntimeException('La consulta no conserva la investigación.');
+    $report='/modules/reportes/consulta.php?report=R22&date_from=2000-01-01&date_to=2000-01-01&process_code=LOGISTICA&type_code=RETRASO';
+    [$status,$reportBody]=$http->request($report);
+    $matches=array_values(array_filter($reportBody['rows']??[],static fn($row)=>(int)$row['id']===$id));
+    if ($status!==200 || count($matches)!==1 || isset($matches[0]['symptom']) || isset($matches[0]['suspected_cause'])) throw new RuntimeException('R22 no respeta el alcance o expone detalles.');
+    [$status,,$csv]=$http->request($report.'&format=csv');
+    if ($status!==200 || str_contains($csv,'Entrega demorada en QA') || str_contains($csv,'Demora de transporte')) throw new RuntimeException('R22 exportó información sensible.');
+    [$status]=$http->request($base,['action'=>'status','request_key'=>$key.'_stale','id'=>$id,'revision'=>1,'status'=>'RESOLVED','note'=>'Resuelto en QA']);
+    if ($status!==409) throw new RuntimeException('Se aceptó una revisión obsoleta.');
+    $invalid=$input; $invalid['request_key']=$key.'_invalid'; $invalid['type']='DESCONOCIDO';
+    [$status]=$http->request($base,$invalid);
+    if ($status!==422) throw new RuntimeException('Se aceptó una clasificación desconocida.');
+    echo "PASS incident HTTP creation, retries, classification, investigation and stale revision\n";
+} finally {
+    if ($id) {
+        $pdo->prepare('DELETE FROM tbl_process_incident_event WHERE incident_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?')->execute([$id]);
+    }
+    $pdo->prepare("DELETE FROM tbl_document_request WHERE request_key IN (?,?,?,?,?) AND operation IN ('incident_create','incident_investigation','incident_status')")
+        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_unused']);
+}

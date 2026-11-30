@@ -1,6 +1,20 @@
 <?php
 
 /** R22 foundation: callers must authorize, validate document access and own the transaction. */
+function app_incident_taxonomy(): array
+{
+    return [
+        'LOGISTICA' => [
+            'stages' => ['PREPARACION', 'DESPACHO', 'TRANSPORTE', 'ENTREGA', 'OTRA'],
+            'types' => ['RETRASO', 'DANO', 'FALTANTE', 'DOCUMENTACION', 'OTRA'],
+        ],
+        'VENTAS' => [
+            'stages' => ['SOLICITUD', 'COTIZACION', 'ORDEN', 'ENTREGA', 'OTRA'],
+            'types' => ['RETRASO', 'INFORMACION', 'DOCUMENTACION', 'OTRA'],
+        ],
+    ];
+}
+
 function app_incident_code(mixed $value): string
 {
     if (!is_string($value) || !preg_match('/^[A-Z][A-Z0-9_]{1,31}$/D', $value)) {
@@ -23,6 +37,11 @@ function app_incident_create(PDO $pdo, array $data, int $actor): int
     $process = app_incident_code($data['process'] ?? null);
     $stage = app_incident_code($data['stage'] ?? null);
     $type = app_incident_code($data['type'] ?? null);
+    $taxonomy = app_incident_taxonomy();
+    if (!isset($taxonomy[$process]) || !in_array($stage, $taxonomy[$process]['stages'], true)
+        || !in_array($type, $taxonomy[$process]['types'], true)) {
+        throw new InvalidArgumentException('Selecciona una clasificación de incidencia válida.');
+    }
     $symptom = app_incident_text($data['symptom'] ?? null, 5);
     $severity = $data['severity'] ?? null;
     if (!in_array($severity, ['LOW','MEDIUM','HIGH','CRITICAL'], true)) throw new InvalidArgumentException('La gravedad es inválida.');
@@ -44,6 +63,38 @@ function app_incident_create(PDO $pdo, array $data, int $actor): int
     $id = (int) $pdo->lastInsertId();
     $pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,new_status,actor_id) VALUES(?,1,'CREATED','OPEN',?)")->execute([$id,$actor]);
     return $id;
+}
+
+/** Store distinct investigation elements; never infer that a suspected cause is confirmed. */
+function app_incident_update_investigation(PDO $pdo, int $id, int $revision, array $input, int $actor): void
+{
+    if (!$pdo->inTransaction()) throw new LogicException('La incidencia requiere una transacción.');
+    $new = [];
+    foreach (['suspected_cause', 'confirmed_cause', 'corrective_action', 'evidence_description'] as $field) {
+        $new[$field] = app_incident_text($input[$field] ?? '');
+    }
+    $minutes = $input['rework_minutes'] ?? null;
+    if ($minutes === '') $minutes = null;
+    if ($minutes !== null && (!is_int($minutes) || $minutes < 0 || $minutes > 10000000)) {
+        throw new InvalidArgumentException('Los minutos de reproceso deben ser un entero no negativo.');
+    }
+    $new['rework_minutes'] = $minutes;
+    $q = $pdo->prepare('SELECT status,revision,suspected_cause,confirmed_cause,corrective_action,evidence_description,rework_minutes FROM tbl_process_incident WHERE id=? FOR UPDATE');
+    $q->execute([$id]);
+    $current = $q->fetch(PDO::FETCH_ASSOC);
+    if (!$current) throw new DomainException('La incidencia no existe.', 404);
+    if ((int)$current['revision'] !== $revision) throw new DomainException('La incidencia cambió; vuelve a consultar.', 409);
+    if ($current['status'] === 'CANCELLED') throw new DomainException('No se puede editar una incidencia anulada.', 409);
+    $old = [];
+    foreach (array_keys($new) as $field) $old[$field] = $current[$field];
+    if ($old['rework_minutes'] !== null) $old['rework_minutes'] = (int)$old['rework_minutes'];
+    if ($old === $new) return;
+    $next = $revision + 1;
+    $q = $pdo->prepare('UPDATE tbl_process_incident SET suspected_cause=?,confirmed_cause=?,corrective_action=?,evidence_description=?,rework_minutes=?,revision=? WHERE id=? AND revision=?');
+    $q->execute([$new['suspected_cause'],$new['confirmed_cause'],$new['corrective_action'],$new['evidence_description'],$minutes,$next,$id,$revision]);
+    if ($q->rowCount() !== 1) throw new DomainException('La incidencia cambió; vuelve a consultar.', 409);
+    $q = $pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,previous_status,new_status,previous_data,new_data,actor_id) VALUES(?,?,'INVESTIGATION_UPDATED',?,?,?,?,?)");
+    $q->execute([$id,$next,$current['status'],$current['status'],json_encode($old,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),json_encode($new,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$actor]);
 }
 
 function app_incident_change_status(PDO $pdo, int $id, int $revision, string $status, string $note, int $actor): void
