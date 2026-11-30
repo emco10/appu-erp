@@ -1,0 +1,5 @@
+# Revisión de salida JSON de incidencias
+
+El endpoint `modules/logistica/incidencias.php` devuelve JSON con tipo `application/json`, `nosniff` desde la capa compartida, sesión obligatoria, permisos de logística y auditoría y CSRF para escrituras. Las consultas y cambios por ID usan parámetros preparados; la entrada de texto se serializa como dato JSON y no como HTML. No existe todavía una interfaz consumidora de esta API: cualquier interfaz futura debe construir nodos con texto, no interpretar el contenido como HTML, y esa integración debe revisarse nuevamente.
+
+`tests/incident-http.php` verifica que una cadena con marcado hostil conserve su valor como JSON, que estén presentes las cabeceras de tipo y `nosniff`, y que la tabla y CSV del reporte omitan ese texto. `tests/session-auth-http.php` comprueba los permisos y CSRF mediante una sesión real local. Estas pruebas no garantizan que los usuarios dejen de ingresar secretos o datos personales en campos libres ni prueban la seguridad de consumidores externos. La función aún no está lista para producción: faltan interfaz, privacidad, cobertura y otras pruebas indicadas en `docs/reporting/07-incidentes-diseno.md`.
