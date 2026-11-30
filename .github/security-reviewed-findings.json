@@ -3364,13 +3364,13 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.tainted-filename",
       "path": "views/template/main.php",
-      "fingerprint": "6cb44792c55a85a3357fc2a68b7abdd3b0b4ba2ca47afbcae151d4f72e8ca161",
-      "source_sha256": "d9c7538f57f05790c11d7d00952a19e5696dca59e2121c7061098cc17584acdb",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "fingerprint": "6aba116318127ea872ed03a2e50b9c9a6d48536f52cf038856830d48853e4de2",
+      "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
+      "reviewed_commit": "46fe8f6c51ffafb14e50dd6163d9fe09d99a48e5",
       "scanner_version": "1.184.0",
       "id": "php-final-103",
       "disposition": "false_positive",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
+      "reviewer": "Codex exact-source review of R21 permissions",
       "reviewed_on": "2026-11-28",
       "rationale": "View route and script name pass restrictive character allowlists, realpath confines views, and the AJAX file lookup uses a fixed local application directory. app_base_path rawurlencodes URL path components before script src output.",
       "dependencies": [
@@ -3383,12 +3383,17 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
           "sha256": "c3df51e81c33ba9b3e9298d85b253a7923b8abfc781fccf7a851086d3f53654c",
           "description": "Committed loopback/fake-PDO regression validates SQL/array status rejection, raw document-ID parameter binding and JSON MIME/nosniff boundaries (85 assertions across 15 endpoints)."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "207ae13fd9e3b78a286518493cf135214560d9685214766a6c9955c89fce95bd",
+          "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
     },
@@ -10072,13 +10077,13 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.tainted-filename",
       "path": "views/template/main.php",
-      "fingerprint": "3c7e99acff94984091e91eb46bcfb10a69f2c617d2ba3fb261f284ec6c949847",
-      "source_sha256": "d9c7538f57f05790c11d7d00952a19e5696dca59e2121c7061098cc17584acdb",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "fingerprint": "beb3660e1dd6cbc71badfc205016411d40898ef9b139a3e8e982a7890c65c945",
+      "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
+      "reviewed_commit": "46fe8f6c51ffafb14e50dd6163d9fe09d99a48e5",
       "scanner_version": "1.184.0",
       "id": "php-visual-local-asset-sha256",
       "disposition": "false_positive",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
+      "reviewer": "Codex exact-source review of R21 permissions",
       "reviewed_on": "2026-11-28",
       "rationale": "hash_file reads only an existing local JavaScript asset under the fixed AJAX directory. The route and final script basename are restricted to alphanumeric characters and hyphens, and the .js extension is constant. Only twelve hexadecimal digest characters reach the escaped script URL.",
       "dependencies": [
@@ -10091,12 +10096,17 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
           "sha256": "c3df51e81c33ba9b3e9298d85b253a7923b8abfc781fccf7a851086d3f53654c",
           "description": "Committed loopback/fake-PDO regression validates SQL/array status rejection, raw document-ID parameter binding and JSON MIME/nosniff boundaries (85 assertions across 15 endpoints)."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "207ae13fd9e3b78a286518493cf135214560d9685214766a6c9955c89fce95bd",
+          "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
     },
@@ -10325,13 +10335,13 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/reportes/consulta.php",
-      "fingerprint": "7542e48bd5a457ab658e36d89f85beb099e436b7d5f29f5f8258eaaf702094b6",
-      "source_sha256": "8713eeef53d3fedc2dfc19f7cc77205b84f6f803f6f545ff818c0ca064960512",
-      "reviewed_commit": "7e8aa3771d50d92c6a5ae18a1d22653fabb8f16e",
+      "fingerprint": "ad3fe93598fdfbe35bce0a0ded618fc0a76a04ffb3253d2be5ad5b2382237135",
+      "source_sha256": "02fbc23f9b8bb7dd1da12142a2ccfd48cffb99adf5c69db58923e7a7d6883c1c",
+      "reviewed_commit": "46fe8f6c51ffafb14e50dd6163d9fe09d99a48e5",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-04",
       "disposition": "false_positive",
-      "reviewer": "Codex source and QA security review",
+      "reviewer": "Codex exact-source review of R21 permissions",
       "reviewed_on": "2026-11-29",
       "analysis_run": 46300456258,
       "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
@@ -10365,7 +10375,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10381,6 +10391,11 @@
           "path": "docs/security/reporting-json-review-20261129.md",
           "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
           "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "207ae13fd9e3b78a286518493cf135214560d9685214766a6c9955c89fce95bd",
+          "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
     },

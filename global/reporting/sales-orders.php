@@ -1,6 +1,22 @@
 <?php
 
-function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): array
+function app_reporting_sales_order_row(array $row): array
+{
+    $row['order']=$row['number'];
+    $row['order_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>'sales_order','id'=>$row['order_id']]);
+    $row['original_commitment']=$row['reserved']=null;
+    $row['delay_days']=(int)$row['overdue']===1
+        ? (new DateTimeImmutable($row['delivery_date']))->diff(new DateTimeImmutable('today',new DateTimeZone('America/Lima')))->days : null;
+    $row['delivered']=$row['pending']=null;
+    if ($row['evidence']==='Sin inconsistencias detectadas') {
+        $row['delivered']=$row['observed_qty'];
+        $row['pending']=max(0,(float)$row['item_quantity']-(float)$row['observed_qty']);
+    }
+    unset($row['observed_qty'],$row['overdue']);
+    return $row;
+}
+
+function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool $scopeOnly = false): array
 {
     $columns = [];
     foreach (['order'=>'Orden','issue_date'=>'Emisión','customer_name'=>'Cliente','status'=>'Estado comercial',
@@ -189,6 +205,7 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
     };
     $cte.=" ,selected_orders AS (SELECT * FROM order_states WHERE {$stateScope}),
         selected_lines AS (SELECT l.*,s.fulfillment_state,s.overdue FROM order_lines l JOIN selected_orders s ON s.order_id=l.order_id) ";
+    if ($scopeOnly) return ['sql'=>$cte,'params'=>$params];
     $statement=$pdo->prepare($cte."/* R03_SUMMARY */ SELECT line_stats.total,line_stats.exceptions,
         order_stats.orders,order_stats.open_orders,order_stats.partial_orders,order_stats.complete_orders,order_stats.overdue_orders
         FROM (SELECT COUNT(*) AS total,SUM(evidence<>'Sin inconsistencias detectadas') AS exceptions FROM selected_lines) line_stats
@@ -206,20 +223,7 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export): arr
         LEFT JOIN tbl_warehouse w ON w.id=l.warehouse_id{$stockJoin}
         ORDER BY {$sort} LIMIT {$size} OFFSET ".(($page-1)*$size));
     $statement->execute($params); $rows=$statement->fetchAll();
-    foreach ($rows as &$row) {
-        $row['order']=$row['number'];
-        $row['order_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>'sales_order','id'=>$row['order_id']]);
-        $row['original_commitment']=$row['reserved']=null;
-        $row['delay_days']=(int)$row['overdue']===1
-            ? (new DateTimeImmutable($row['delivery_date']))->diff(new DateTimeImmutable('today',new DateTimeZone('America/Lima')))->days : null;
-        $row['delivered']=$row['pending']=null;
-        if ($row['evidence']==='Sin inconsistencias detectadas') {
-            $row['delivered']=$row['observed_qty'];
-            $row['pending']=max(0,(float)$row['item_quantity']-(float)$row['observed_qty']);
-        }
-        unset($row['observed_qty'],$row['overdue']);
-    }
-    unset($row);
+    $rows=array_map('app_reporting_sales_order_row',$rows);
     $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'PARTIAL_COVERAGE':'NO_DATA'];
     $result['rows']=$rows;
     $result['kpis']=[

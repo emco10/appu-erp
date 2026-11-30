@@ -85,11 +85,13 @@ function app_reporting_catalog(): array
             'purpose'=>'Consulta el saldo por línea de orden y sus aplicaciones de salida relacionadas.',
             'source'=>'Órdenes, aplicaciones documentales, guías y movimientos de almacén',
             'definition'=>'Saldo verificable = cantidad solicitada menos salidas físicas trazables vigentes; las aplicaciones se muestran como referencias, no como prueba de recepción.',
-            'version'=>'0.1',
+            'version'=>'0.2',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
                 'q'=>['type'=>'text','label'=>'Orden o cliente'],
+                'grain'=>['type'=>'select','label'=>'Nivel de detalle','empty'=>'Saldo por línea',
+                    'options'=>['application'=>'Aplicaciones de salida']],
                 'warehouse_id'=>['type'=>'warehouse','label'=>'Almacén','empty'=>'Todos'],
                 'order_id'=>['type'=>'id','label'=>'Orden (ID)'],
                 'fulfillment'=>['type'=>'select','label'=>'Cumplimiento','empty'=>'Todos', 'options'=>[

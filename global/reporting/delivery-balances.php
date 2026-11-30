@@ -9,6 +9,9 @@ function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export)
     $result = app_reporting_sales_orders($pdo, $filters, $export);
     $result['columns'][] = ['key'=>'applications', 'label'=>'Aplicaciones de salida registradas'];
     $result['warnings'][] = 'Las referencias muestran aplicaciones activas y revertidas, no prueban por sí solas la recepción del cliente. La salida y el saldo se concilian con la misma regla del seguimiento de órdenes.';
+    if (($filters['grain'] ?? '') === 'application') {
+        return app_reporting_delivery_applications($pdo, $filters, $export, $result);
+    }
     $result['warnings'][] = 'Se muestran hasta 20 aplicaciones por línea; la ruta de trazabilidad permite investigar relaciones adicionales. Las relaciones históricas ausentes no pueden reconstruirse automáticamente.';
     if (!$result['rows']) return $result;
 
@@ -64,5 +67,76 @@ function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export)
         if ($refs['count']>count($refs['items'])) $row['applications'].='; +'.($refs['count']-count($refs['items'])).' adicionales';
     }
     unset($row);
+    return $result;
+}
+
+/** One row per line and recorded application; an unlinked line remains visible once. */
+function app_reporting_delivery_applications(PDO $pdo, array $filters, bool $export, array $result): array
+{
+    $result['columns'][]=['key'=>'application_document','label'=>'Documento de aplicación'];
+    $result['columns'][]=['key'=>'application_status','label'=>'Estado de aplicación'];
+    $result['columns'][]=['key'=>'application_quantity','label'=>'Cantidad aplicada','numeric'=>true];
+    $result['columns'][]=['key'=>'application_date','label'=>'Registro de aplicación'];
+    $result['warnings'][]='El solicitado, la salida y el saldo se repiten en cada aplicación de una misma línea; no los sumes entre filas. La cantidad aplicada es una referencia registrada y puede carecer de movimiento físico concordante.';
+    if (!$result['meta']['total_rows']) return $result;
+    $scope=app_reporting_sales_orders($pdo,$filters,false,true);
+    if (!isset($scope['sql'],$scope['params'])) return $result;
+    $cte=$scope['sql'].', related AS (
+        SELECT l.line_id AS order_line_id,a.id,a.target_type,a.target_id,a.quantity,a.status,a.created_at
+        FROM selected_lines l JOIN tbl_document_line_application a ON a.source_type=\'sales_order\'
+            AND a.source_id=l.order_id AND a.source_line_id=l.line_id AND a.stage=\'FULFILLMENT\'
+        UNION
+        SELECT l.line_id,a.id,a.target_type,a.target_id,a.quantity,a.status,a.created_at
+        FROM selected_lines l JOIN tbl_document_line_application bill ON bill.source_type=\'sales_order\'
+            AND bill.source_id=l.order_id AND bill.source_line_id=l.line_id AND bill.target_type=\'invoice\'
+            AND bill.stage=\'BILLING\' AND bill.status=\'ACTIVE\'
+        JOIN tbl_invoice i ON i.id=bill.target_id AND i.sales_order_id=l.order_id AND i.document_subtype=\'RESERVE\'
+        JOIN tbl_invoice_detail il ON il.id=bill.target_line_id AND il.invoice_id=i.id AND il.item_id=l.item_id
+        JOIN tbl_document_line_application a ON a.source_type=\'invoice\' AND a.source_id=i.id
+            AND a.source_line_id=il.id AND a.stage=\'FULFILLMENT\'
+    ) ';
+    $count=$pdo->prepare($cte.'SELECT COUNT(*) FROM selected_lines l LEFT JOIN related r ON r.order_line_id=l.line_id');
+    $count->execute($scope['params']);$total=(int)$count->fetchColumn();
+    [$page,$size]=app_reporting_page($filters,$total,$export);
+    $sort=$filters['sort']==='oldest'?'l.issue_date,l.order_id,l.line_id,r.created_at,r.id':'l.issue_date DESC,l.order_id DESC,l.line_id,r.created_at,r.id';
+    $inventory=app_can('inventory.view');
+    $stock=$inventory?',s.quantity-s.reserved_quantity AS available':'';
+    $stockJoin=$inventory?' LEFT JOIN tbl_warehouse_stock s ON s.warehouse_id=l.warehouse_id AND s.product_id=l.item_id':'';
+    $query=$pdo->prepare($cte."SELECT l.*,w.name AS warehouse{$stock},r.target_type,r.target_id,r.quantity AS application_quantity,
+        r.status AS raw_application_status,r.created_at AS application_date,g.number AS guide_number,
+        i.series AS invoice_series,i.number AS invoice_number,b.series AS receipt_series,b.number AS receipt_number
+        FROM selected_lines l LEFT JOIN related r ON r.order_line_id=l.line_id
+        LEFT JOIN tbl_warehouse w ON w.id=l.warehouse_id{$stockJoin}
+        LEFT JOIN tbl_remission_guide g ON r.target_type='remission_guide' AND g.id=r.target_id
+        LEFT JOIN tbl_invoice i ON r.target_type='invoice' AND i.id=r.target_id
+        LEFT JOIN tbl_receipt b ON r.target_type='receipt' AND b.id=r.target_id
+        ORDER BY {$sort} LIMIT {$size} OFFSET ".(($page-1)*$size));
+    $query->execute($scope['params']);$rows=$query->fetchAll();
+    foreach ($rows as &$row) {
+        $row=app_reporting_sales_order_row($row);
+        $row['application_document']=match ($row['target_type']) {
+            null=>'Sin aplicación registrada',
+            'remission_guide'=>$row['guide_number'] ? 'Guía '.$row['guide_number'] : 'Guía no encontrada #'.$row['target_id'],
+            'invoice'=>$row['invoice_number'] ? 'Factura '.$row['invoice_series'].'-'.$row['invoice_number'] : 'Factura no encontrada #'.$row['target_id'],
+            'receipt'=>$row['receipt_number'] ? 'Boleta '.$row['receipt_series'].'-'.$row['receipt_number'] : 'Boleta no encontrada #'.$row['target_id'],
+            default=>'Documento no reconocido #'.$row['target_id'],
+        };
+        $row['application_status']=match ($row['raw_application_status']) {
+            null=>null,'ACTIVE'=>'Activa','REVERSED'=>'Revertida',default=>'Estado desconocido',
+        };
+        $targetExists=match ($row['target_type']) {
+            'remission_guide'=>(bool)$row['guide_number'], 'invoice'=>(bool)$row['invoice_number'],
+            'receipt'=>(bool)$row['receipt_number'], default=>false,
+        };
+        if ($targetExists) {
+            $row['application_document_path']='/views/trazabilidad/flujo?'.http_build_query([
+                'type'=>$row['target_type'],'id'=>$row['target_id'],
+            ]);
+        }
+        unset($row['raw_application_status']);
+    }
+    unset($row);
+    $result['rows']=$rows;
+    $result['meta']['page']=$page;$result['meta']['page_size']=$size;$result['meta']['total_rows']=$total;
     return $result;
 }

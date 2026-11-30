@@ -122,7 +122,9 @@ Una nota elegible requiere origen factura o boleta vigente con estado fiscal reg
 
 R21 reutiliza la conciliación y filtros de R03 para obtener una fila por línea de orden; una salida de almacén no demuestra la recepción del cliente. En cada fila lista hasta 20 aplicaciones de cumplimiento, incluidas reversadas, y aclara que la referencia no es validación independiente de la salida. También busca aplicaciones de guías vinculadas por la línea de una factura de reserva. La ruta de trazabilidad permite investigar relaciones adicionales. Una factura generada desde una guía no se suma otra vez como salida. Se requieren simultáneamente permisos de reportería, ventas y logística; el CSV requiere además exportación. El compromiso original y la reserva por línea siguen como N/D si no existe evidencia.
 
-Esta versión aún no cumple toda la especificación R21: faltan una vista paginada al grano orden-línea–entrega, referencias históricas ausentes, dimensiones y gráficos de canal/cliente y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
+La opción «Aplicaciones de salida» pagina al grano línea–aplicación y conserva una fila para líneas sin aplicaciones. La cantidad aplicada no equivale automáticamente a salida física: el saldo sigue dependiendo de la conciliación. Solicitado, salida y saldo se repiten por cada aplicación y no deben sumarse entre filas. Los enlaces conducen a trazabilidad del documento identificado; las referencias ausentes quedan explícitas.
+
+Esta versión aún no cumple toda la especificación R21: faltan referencias históricas ausentes, dimensiones y gráficos de canal/cliente y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
 
 ## Investigación R03: cumplimiento y reserva
 

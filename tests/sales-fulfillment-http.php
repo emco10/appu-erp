@@ -35,6 +35,8 @@ try {
     };
     $r03=$report();flowAssert((float)$r03['delivered']===0.0 && (float)$r03['pending']===10.0,'R03 no muestra la orden confirmada pendiente.');
     $r21=$deliveryReport();flowAssert((float)$r21['pending']===10.0 && $r21['applications']==='Sin aplicaciones registradas','R21 no conserva saldo inicial.');
+    [$status,$detail]=$http->request('/modules/reportes/consulta.php?report=R21&grain=application&order_id='.$order);
+    flowAssert($status===200 && $detail['meta']['total_rows']===1 && $detail['rows'][0]['application_document']==='Sin aplicación registrada','R21 oculta líneas sin aplicaciones.');
     $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=DATE_SUB(CURDATE(),INTERVAL 1 DAY) WHERE id=?')->execute([$order]);
     $r03=$report();$metrics=array_column($reportData()['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Sin salida' && $r03['delay_days']===1
@@ -71,6 +73,8 @@ try {
         && $reportData('&fulfillment=uncertain')['meta']['total_rows']===1
         && $reportData('&fulfillment=overdue')['meta']['total_rows']===0,'R03 inventó un saldo o atraso sin movimiento trazable.');
     $r21=$deliveryReport();flowAssert($r21['delivered']===null && $r21['pending']===null && str_contains($r21['applications'],'activa'),'R21 trató una referencia no conciliada como salida válida.');
+    [$status,$detail]=$http->request('/modules/reportes/consulta.php?report=R21&grain=application&order_id='.$order);
+    flowAssert($status===200 && $detail['rows'][0]['delivered']===null && $detail['rows'][0]['pending']===null && (float)$detail['rows'][0]['application_quantity']===6.0,'R21 confundió aplicación con salida conciliada.');
     $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=CURDATE() WHERE id=?')->execute([$order]);
     $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=? WHERE id=?')->execute([$movement['document_line_id'],$movement['id']]);
     $q=$pdo->prepare("SELECT id FROM tbl_document_line_application WHERE source_type='sales_order' AND source_id=? AND target_type='remission_guide' AND target_id=? AND stage='FULFILLMENT'");
@@ -95,6 +99,10 @@ try {
     flowAssert($stock()===['quantity'=>0.0,'reserved_quantity'=>0.0,'inventory_value'=>0.0],'No concilia el flujo completo.');
     $r03=$report();flowAssert((float)$r03['delivered']===10.0 && (float)$r03['pending']===0.0,'R03 no concilia las dos salidas.');
     $r21=$deliveryReport();flowAssert((float)$r21['delivered']===10.0 && (float)$r21['pending']===0.0 && substr_count($r21['applications'],'Guía ')===2,'R21 no muestra las dos entregas.');
+    [$status,$detail]=$http->request('/modules/reportes/consulta.php?report=R21&grain=application&order_id='.$order.'&page_size=1&page=2');
+    flowAssert($status===200 && $detail['meta']['total_rows']===2 && $detail['meta']['page']===2 && count($detail['rows'])===1
+        && (float)$detail['rows'][0]['application_quantity']===4.0 && $detail['rows'][0]['application_status']==='Activa'
+        && str_contains($detail['rows'][0]['application_document_path'],'type=remission_guide'),'R21 no pagina aplicaciones al grano correcto.');
     $metrics=array_column($reportData()['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Completa' && $metrics['Órdenes completas verificables']['value']===1
         && $reportData('&fulfillment=complete')['meta']['total_rows']===1,'R03 no identifica la orden completa.');
@@ -112,6 +120,8 @@ try {
     flowAssert($stock()===['quantity'=>10.0,'reserved_quantity'=>10.0,'inventory_value'=>50.0],'La reversión no restauró físico/reserva/valor.');
     $r03=$report();flowAssert((float)$r03['delivered']===0.0 && (float)$r03['pending']===10.0,'R03 no excluyó salidas revertidas.');
     $r21=$deliveryReport();flowAssert((float)$r21['delivered']===0.0 && (float)$r21['pending']===10.0 && substr_count($r21['applications'],'revertida')===2,'R21 no muestra las reversiones.');
+    [$status,$detail]=$http->request('/modules/reportes/consulta.php?report=R21&grain=application&order_id='.$order);
+    flowAssert($status===200 && $detail['meta']['total_rows']===2 && count(array_filter($detail['rows'],fn($row)=>$row['application_status']==='Revertida'))===2,'R21 no muestra aplicaciones revertidas en detalle.');
     $pdo->prepare("INSERT INTO tbl_invoice(series,number,status,document_subtype,quotation_id,sales_order_id,customer_id,warehouse_id,ruc,name,address,reference,payment_days,date,delivery_date,currency,discount_rate,discount_value,total_sub,total_tax,total_net,seller_id,user_id)
         VALUES('QAR3',?,1,'RESERVE',0,?,?,?,?,?,'QA','',0,?,?,'PEN',0,0,100,18,118,?,?)")
         ->execute([$key,$order,$customer,$warehouse,'','QA',date('Y-m-d'),date('Y-m-d'),$user,$user]);
