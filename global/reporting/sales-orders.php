@@ -48,6 +48,11 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
     if ($filters['warehouse_id']) { $where.=' AND o.warehouse_id=?'; $params[]=$filters['warehouse_id']; }
     if ($filters['order_id']) { $where.=' AND o.id=?'; $params[]=$filters['order_id']; }
     if (!empty($filters['customer_id'])) { $where.=' AND o.customer_id=?'; $params[]=$filters['customer_id']; }
+    $channelValue="SELECT 1 FROM tbl_custom_field_value cv JOIN tbl_custom_field_definition cd ON cd.id=cv.field_definition_id
+        WHERE cd.entity='sales_order' AND cd.field_key='canal_venta' AND cv.entity='sales_order' AND cv.record_id=o.id";
+    if (($filters['channel_presence'] ?? '')==='assigned') $where.=" AND EXISTS ({$channelValue} AND TRIM(cv.field_value)<>'')";
+    if (($filters['channel_presence'] ?? '')==='unassigned') $where.=" AND NOT EXISTS ({$channelValue} AND TRIM(cv.field_value)<>'')";
+    if (($filters['channel'] ?? '')!=='') { $where.=" AND EXISTS ({$channelValue} AND TRIM(cv.field_value)=?)"; $params[]=$filters['channel']; }
     $cte="WITH orders_scope AS (SELECT o.* FROM tbl_sales_order o WHERE {$where}),
         targets AS (
             SELECT 'remission_guide' AS kind,g.id AS doc_id,d.id AS line_id,g.source_id AS order_id,

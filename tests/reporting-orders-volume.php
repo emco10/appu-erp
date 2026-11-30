@@ -84,6 +84,15 @@ try {
     if (!$accesses) throw new RuntimeException('EXPLAIN no mostró accesos a tablas.');
     $indexed=count(array_filter($accesses,static fn($row)=>$row['key']!==null));
     $full=count(array_filter($accesses,static fn($row)=>$row['access']==='ALL'));
+    $_SESSION['loggedInUser']=['USERID'=>$user,'ROLE_CODE'=>'admin','PERMISSIONS'=>[]];
+    $deliveryFilters=app_reporting_filters(['report'=>'R21','q'=>$key,'page_size'=>'100',
+        'product_id'=>(string)$products[0],'breakdown'=>'channel'],app_reporting_catalog()['R21']);
+    $start=microtime(true);$delivery=app_reporting_delivery_balances($pdo,$deliveryFilters,false);$deliveryMs=(microtime(true)-$start)*1000;
+    if ($delivery['meta']['total_rows']!==500 || count($delivery['rows'])!==100
+        || (float)$delivery['charts'][0]['series'][0]['value']!==500.0
+        || (float)$delivery['charts'][1]['series'][0]['value']!==100.0)
+        throw new RuntimeException('R21 no concilia cantidades por canal en la muestra de volumen.');
     echo sprintf("PASS R03 volume 500 orders, 1500 lines, 300 delivery applications and movements, first %.0f ms, second %.0f ms; real summary EXPLAIN available; local QA only\n",$firstMs,$secondMs);
     echo 'EXPLAIN: '.count($accesses).' table accesses, '.$indexed.' with selected key, '.$full." full scans (including derived tables); inspect production-scale plans before rollout\n";
+    echo sprintf("PASS R21 channel and SKU filter on same sample: 500 lines, 100 verified outputs, %.0f ms; local QA only\n",$deliveryMs);
 } finally { if ($pdo->inTransaction()) $pdo->rollBack(); }

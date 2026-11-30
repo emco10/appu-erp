@@ -6,7 +6,7 @@ require_once __DIR__.'/qa-http-client.php';
 if (!str_ends_with(DB,'_qa')) throw new RuntimeException('Use una base _qa.');
 $http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
 function flowAssert(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
-$key='QAFLOW-'.bin2hex(random_bytes(4));$order=$product=$field=null;$guides=[];$invoices=[];$receipts=[];$testFailed=false;
+$key='QAFLOW-'.bin2hex(random_bytes(4));$order=$product=$field=null;$channelId=0;$channelCreated=false;$guides=[];$invoices=[];$receipts=[];$testFailed=false;
 try {
     $user=(int)$pdo->query('SELECT id FROM tbl_user ORDER BY id LIMIT 1')->fetchColumn();
     [$status,$catalog]=$http->request('/modules/ventas/ordenes.php?catalog=1');$warehouse=(int)$catalog['warehouses'][0]['id'];$customer=(int)$catalog['customers'][0]['id'];
@@ -17,6 +17,20 @@ try {
     $stock=function()use($pdo,$warehouse,$product):array {$q=$pdo->prepare('SELECT quantity,reserved_quantity,inventory_value FROM tbl_warehouse_stock WHERE warehouse_id=? AND product_id=?');$q->execute([$warehouse,$product]);return array_map('floatval',$q->fetch());};
     $input=['action'=>'create_direct','customer_id'=>$customer,'warehouse_id'=>$warehouse,'delivery_date'=>date('Y-m-d'),'currency'=>'PEN','reference'=>$key,'details'=>json_encode([['product_id'=>$product,'quantity'=>10,'unit_price'=>10]])];
     [$status,$created]=$http->request('/modules/ventas/ordenes.php',$input);flowAssert($status===200,'No se creó la orden: '.json_encode($created));$order=(int)$created['order_id'];
+    [$status,$channelChart]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product.'&breakdown=channel');
+    flowAssert($status===200 && ($channelChart['charts'][0]['series'][0]['label']??'')==='Sin asignar'
+        && ($channelChart['charts'][0]['series'][0]['filter']['channel_presence']??'')==='unassigned', 'R21 perdió el canal sin asignar.');
+    $channelId=(int)$pdo->query("SELECT id FROM tbl_custom_field_definition WHERE entity='sales_order' AND field_key='canal_venta'")->fetchColumn();
+    if (!$channelId) {
+        $pdo->exec("INSERT INTO tbl_custom_field_definition(entity,field_key,label,field_type,required_status) VALUES('sales_order','canal_venta','Canal QA','text',0)");
+        $channelId=(int)$pdo->lastInsertId();$channelCreated=true;
+    }
+    $pdo->prepare("INSERT INTO tbl_custom_field_value(field_definition_id,entity,record_id,field_value) VALUES(?,'sales_order',?,'MARKETPLACE') ON DUPLICATE KEY UPDATE field_value=VALUES(field_value)")->execute([$channelId,$order]);
+    $pdo->prepare("UPDATE tbl_custom_field_value SET field_value='Sin asignar' WHERE field_definition_id=? AND entity='sales_order' AND record_id=?")->execute([$channelId,$order]);
+    [$status,$channelChart]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product.'&breakdown=channel');
+    flowAssert($status===200 && ($channelChart['charts'][0]['series'][0]['label']??'')==='Canal: Sin asignar'
+        && ($channelChart['charts'][0]['series'][0]['filter']['channel_presence']??'')==='assigned', 'Un canal literal se confundió con un dato no asignado.');
+    $pdo->prepare("UPDATE tbl_custom_field_value SET field_value='MARKETPLACE' WHERE field_definition_id=? AND entity='sales_order' AND record_id=?")->execute([$channelId,$order]);
     [$status,$confirmed]=$http->request('/modules/ventas/ordenes.php',['action'=>'confirm','order_id'=>$order]);flowAssert($status===200,'No se confirmó la orden: '.json_encode($confirmed));
     $reportData=function(string $extra='')use($http,$order):array {
         [$status,$data]=$http->request('/modules/reportes/consulta.php?report=R03&order_id='.$order.$extra);
@@ -59,6 +73,16 @@ try {
     [$status,$comparison]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product);
     flowAssert($status===200 && (float)$comparison['charts'][0]['series'][0]['value']===10.0
         && (float)$comparison['charts'][1]['series'][0]['value']===6.0,'R21 no compara el solicitado con la salida parcial.');
+    [$status,$channelChart]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&product_id='.$product.'&breakdown=channel');
+    flowAssert($status===200 && ($channelChart['charts'][0]['series'][0]['label']??'')==='Canal: MARKETPLACE'
+        && (float)$channelChart['charts'][0]['series'][0]['value']===10.0 && (float)$channelChart['charts'][1]['series'][0]['value']===6.0
+        && ($channelChart['charts'][0]['series'][0]['filter']['channel']??'')==='MARKETPLACE','R21 no compara el canal registrado.');
+    [$status,$filtered]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&channel_presence=assigned&channel=MARKETPLACE');
+    flowAssert($status===200 && $filtered['meta']['total_rows']===1,'El canal no filtra la orden registrada.');
+    [$status,$filtered]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&channel_presence=unassigned');
+    flowAssert($status===200 && $filtered['meta']['total_rows']===0,'El filtro Sin asignar incluye una orden con canal.');
+    [$status,$filtered]=$http->request('/modules/reportes/consulta.php?report=R21&order_id='.$order.'&channel='.rawurlencode("MARKETPLACE' OR 1=1 --"));
+    flowAssert($status===200 && $filtered['meta']['total_rows']===0,'El filtro de canal no trató texto SQL como dato.');
     $summary=$reportData();$metrics=array_column($summary['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Parcial' && $metrics['Órdenes parcialmente atendidas']['value']===1
         && $reportData('&fulfillment=partial')['meta']['total_rows']===1
@@ -190,6 +214,7 @@ finally {
     if($order){$pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);$pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);}
     if($product){foreach(['tbl_inventory_lot_application','tbl_warehouse_movement','tbl_product_lot','tbl_warehouse_stock'] as $table)$pdo->prepare('DELETE FROM '.$table.' WHERE product_id=?')->execute([$product]);$pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$product]);}
     if($field)$pdo->prepare('DELETE FROM tbl_custom_field_definition WHERE id=?')->execute([$field]);
+    if($channelCreated)$pdo->prepare('DELETE FROM tbl_custom_field_definition WHERE id=?')->execute([$channelId]);
     $pdo->commit();
 }
 exit($testFailed?1:0);

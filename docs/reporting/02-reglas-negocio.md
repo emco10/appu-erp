@@ -126,7 +126,9 @@ La opción «Aplicaciones de salida» pagina al grano línea–aplicación y con
 
 Al seleccionar un artículo se comparan cantidades solicitadas y salidas físicas verificadas de hasta diez clientes, usando la misma escala y sin sumar SKU diferentes. Solo se incluyen líneas conciliadas, órdenes no anuladas y clientes identificados; cada barra filtra por cliente y conserva el artículo. Los KPI de órdenes conservan la clasificación de la orden completa aun cuando el detalle se filtra por artículo.
 
-Esta versión aún no cumple toda la especificación R21: faltan referencias históricas ausentes, comparación por canal, análisis específico de atrasos y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
+La comparación por canal usa únicamente el campo personalizado `canal_venta` de la orden, sin inferirlo de otros documentos. Si no existe definición o valor, agrupa como «Sin asignar»; un valor registrado con ese mismo texto permanece distinguible. Los filtros y enlaces usan el código registrado; valores históricos demasiado largos o con caracteres de control se muestran sin enlace directo. La comparación conserva la restricción de un artículo y líneas conciliadas.
+
+Esta versión aún no cumple toda la especificación R21: faltan referencias históricas ausentes, análisis específico de atrasos y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
 
 ## Investigación R03: cumplimiento y reserva
 

@@ -49,6 +49,8 @@ const { chromium, expect } = require('@playwright/test');
       await page.goto('/views/reportes/analisis?report=R21');
       await expect(page.getByRole('heading', {name: 'Entregas parciales y saldos por atender', exact: true})).toBeVisible();
       await expect(page.locator('#appu-report-results')).toBeVisible();
+      await page.getByLabel('Comparar por').selectOption('channel');
+      await expect(page.getByLabel('Canal asignado')).toBeVisible();
       await page.getByLabel('Nivel de detalle').selectOption('application');
       await page.getByRole('button', {name: 'Consultar', exact: true}).click();
       await expect(page.getByRole('columnheader', {name: 'Documento de aplicación'})).toBeVisible();

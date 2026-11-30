@@ -11,9 +11,12 @@ function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export)
     $result['warnings'][] = 'Las referencias muestran aplicaciones activas y revertidas, no prueban por sí solas la recepción del cliente. La salida y el saldo se concilian con la misma regla del seguimiento de órdenes.';
     if (!empty($filters['product_id'])) {
         $result['warnings'][]='Con filtro de artículo, los estados y KPI de órdenes conservan la clasificación de la orden completa; el detalle y las cantidades se limitan al artículo seleccionado.';
-        if (!$export && $result['meta']['total_rows']) app_reporting_delivery_customer_charts($pdo,$filters,$result);
+        if (!$export && $result['meta']['total_rows']) {
+            if (($filters['breakdown'] ?? '')==='channel') app_reporting_delivery_channel_charts($pdo,$filters,$result);
+            else app_reporting_delivery_customer_charts($pdo,$filters,$result);
+        }
     } else {
-        $result['warnings'][]='Para comparar cantidades por cliente, indica un artículo; no se suman cantidades de SKU diferentes.';
+        $result['warnings'][]='Para comparar cantidades por cliente o canal, indica un artículo; no se suman cantidades de SKU diferentes.';
     }
     if (($filters['grain'] ?? '') === 'application') {
         return app_reporting_delivery_applications($pdo, $filters, $export, $result);
@@ -103,6 +106,42 @@ function app_reporting_delivery_customer_charts(PDO $pdo, array $filters, array 
         ['title'=>'Salida física verificada por cliente: artículo seleccionado','unit'=>'cantidad del artículo','maximum'=>$maximum,'series'=>$shipped],
     ];
     $result['warnings'][]='Comparación de hasta 10 clientes con líneas conciliadas; excluye órdenes anuladas, clientes no identificados y líneas sin evidencia suficiente. El gráfico no acredita recepción por el cliente.';
+}
+
+/** Use only the channel recorded on the order; missing values form their own group. */
+function app_reporting_delivery_channel_charts(PDO $pdo, array $filters, array &$result): void
+{
+    $scope=app_reporting_sales_orders($pdo,$filters,false,true);
+    if (!isset($scope['sql'],$scope['params'])) return;
+    $query=$pdo->prepare($scope['sql']."SELECT COALESCE(NULLIF(TRIM(cv.field_value),''),'') AS channel,
+        SUM(l.item_quantity) AS requested,SUM(l.observed_qty) AS shipped
+        FROM selected_lines l
+        LEFT JOIN tbl_custom_field_definition cd ON cd.entity='sales_order' AND cd.field_key='canal_venta'
+        LEFT JOIN tbl_custom_field_value cv ON cv.field_definition_id=cd.id AND cv.entity='sales_order' AND cv.record_id=l.order_id
+        WHERE l.evidence='Sin inconsistencias detectadas' AND l.status<>'Anulada'
+        GROUP BY COALESCE(NULLIF(TRIM(cv.field_value),''),'') ORDER BY requested DESC,channel LIMIT 10");
+    $query->execute($scope['params']);$channels=$query->fetchAll();
+    if (!$channels) {
+        $result['warnings'][]='No hay líneas conciliadas para comparar cantidades por canal.';
+        return;
+    }
+    $requested=[];$shipped=[];$maximum=1;$unfilterable=false;
+    foreach ($channels as $channel) {
+        $code=(string)$channel['channel'];
+        $maximum=max($maximum,(float)$channel['requested'],(float)$channel['shipped']);
+        $point=['label'=>$code===''?'Sin asignar':'Canal: '.$code];
+        if ($code==='' || (mb_strlen($code)<=100 && !preg_match('/[[:cntrl:]]/',$code))) {
+            $point['filter']=['channel_presence'=>$code===''?'unassigned':'assigned','channel'=>$code];
+        } else $unfilterable=true;
+        $requested[]=array_merge($point,['value'=>(float)$channel['requested']]);
+        $shipped[]=array_merge($point,['value'=>(float)$channel['shipped']]);
+    }
+    $result['charts']=[
+        ['title'=>'Solicitado por canal: artículo seleccionado','unit'=>'cantidad del artículo','maximum'=>$maximum,'series'=>$requested],
+        ['title'=>'Salida física verificada por canal: artículo seleccionado','unit'=>'cantidad del artículo','maximum'=>$maximum,'series'=>$shipped],
+    ];
+    $result['warnings'][]='Comparación de hasta 10 canales registrados actualmente en la orden, incluido Sin asignar; el valor puede haber cambiado. Excluye órdenes anuladas y líneas sin evidencia suficiente. No acredita recepción por el cliente.';
+    if ($unfilterable) $result['warnings'][]='Algún código de canal histórico no admite navegación directa por su longitud o caracteres; consulta esas órdenes desde la tabla.';
 }
 
 /** One row per line and recorded application; an unlinked line remains visible once. */
