@@ -42,6 +42,29 @@ function app_incident_document_access(?string $type): void
     }
 }
 
+/** Lookup metadata is a fixed adapter for the physical document catalog, never request SQL. */
+function app_incident_search_documents(PDO $pdo, mixed $type, mixed $term): array
+{
+    $fields = [
+        'quotation'=>['number','date'], 'sales_order'=>['number','issue_date'],
+        'remission_guide'=>['number','issue_date'], 'invoice'=>['series','date'],
+        'receipt'=>['series','date'], 'credit_note'=>['series','date'],
+        'purchase_request'=>['number','issue_date'], 'order'=>['number','issue_date'],
+        'purchase'=>['number','issue_date'], 'goods_receipt'=>['number','receipt_date'],
+        'incoming_payment'=>['payment_number','payment_date'], 'outgoing_payment'=>['payment_number','payment_date'],
+        'landed_cost'=>['number','cost_date'],
+    ];
+    if (!is_string($type) || !isset($fields[$type],app_document_flow_catalog()[$type])) throw new InvalidArgumentException('Selecciona un tipo documental válido.');
+    app_incident_document_access($type);
+    if (!is_string($term) || !mb_check_encoding($term,'UTF-8') || mb_strlen(trim($term))<2 || mb_strlen($term)>50 || preg_match('/[[:cntrl:]]/',$term)) throw new InvalidArgumentException('Busca con 2 a 50 caracteres.');
+    [$numberField,$dateField]=$fields[$type];
+    $number=$numberField==='series' ? "CONCAT_WS('-',NULLIF(series,''),number)" : $numberField;
+    $table=app_document_flow_catalog()[$type]['table'];
+    $q=$pdo->prepare("SELECT id,$number AS document_number,$dateField AS document_date FROM $table WHERE LOCATE(?, $number)>0 ORDER BY $dateField DESC,id DESC LIMIT 20");
+    $q->execute([trim($term)]);
+    return $q->fetchAll(PDO::FETCH_ASSOC);
+}
+
 function app_incident_validate_document(PDO $pdo, mixed $type, mixed $id): array
 {
     if ($type === '' || $type === null) $type=null;

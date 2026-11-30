@@ -81,6 +81,8 @@ try{
  authHttpAssert($status === 200 && in_array($user,array_map('intval',array_column($users['users'],'id')),true), 'La búsqueda autorizada no encontró el usuario activo.');
  [$status] = $request('/modules/logistica/incidencias.php?mode=assignees&q=x');
  authHttpAssert($status === 422, 'La búsqueda aceptó una consulta demasiado corta.');
+ [$status] = $request('/modules/logistica/incidencias.php?mode=documents&type=sales_order&q=qa');
+ authHttpAssert($status === 403, 'El buscador expuso documentos de ventas sin permiso.');
  $incidentCreate=['action'=>'create','request_key'=>$key.'_incident_create','process'=>'VENTAS','stage'=>'ORDEN','type'=>'RETRASO','symptom'=>'Incidencia QA','occurred_at'=>'2000-01-01 12:00:00','severity'=>'LOW','document_type'=>'sales_order','document_id'=>2147482801];
  [$status] = $request('/modules/logistica/incidencias.php',$incidentCreate);
  authHttpAssert($status === 403, 'Se vinculó un documento sin permiso del dominio.');
@@ -98,6 +100,8 @@ try{
  authHttpAssert($status === 403, 'La lectura de auditoría permitió modificar incidencias.');
  [$status] = $request('/modules/logistica/incidencias.php?mode=assignees&q=qa');
  authHttpAssert($status === 403, 'El buscador de responsables expuso usuarios a un perfil de solo lectura.');
+ [$status] = $request('/modules/logistica/incidencias.php?mode=documents&type=sales_order&q=qa');
+ authHttpAssert($status === 403, 'El buscador documental permitió acceso sin permisos de gestión.');
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.audit.view']);
  [$status] = $request('/modules/logistica/recepciones-cliente.php',['action'=>'create']);
  authHttpAssert($status === 403, 'A logistics reader could create a receipt confirmation.');

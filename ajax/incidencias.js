@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const detail = byId('incident-detail');
   const taxonomy = JSON.parse(root.dataset.taxonomy);
   const labels = {OPEN:'Abierta',IN_PROGRESS:'En curso',RESOLVED:'Resuelta',CANCELLED:'Anulada'};
-  let current = null, readSequence = 0, assigneeSequence = 0, busy = false;
+  let current = null, readSequence = 0, assigneeSequence = 0, documentSequence = 0, busy = false;
   const attempts = new Map();
   const notify = (text, error = false) => { message.textContent = text; message.classList.toggle('text-danger', error); };
   const pretty = code => ({LOGISTICA:'Logística',DANO:'Daño',DOCUMENTACION:'Documentación',INFORMACION:'Información',PREPARACION:'Preparación',COTIZACION:'Cotización',ORDEN:'Orden',OTRA:'Otra'}[code] || code.replace(/_/g,' ').toLowerCase());
@@ -23,6 +23,31 @@ document.addEventListener('DOMContentLoaded', () => {
       options('incident-stage',selected.stages); options('incident-type',selected.types);
     });
     byId('incident-occurred').value=root.dataset.now;
+    byId('incident-document-type').addEventListener('change',()=>{
+      ++documentSequence; const select=byId('incident-document-id'); select.replaceChildren();
+      const empty=document.createElement('option'); empty.value=''; empty.textContent='Sin documento'; select.append(empty);
+      byId('incident-document-search-message').textContent='';
+    });
+    const documentButton=byId('incident-document-search-button');
+    byId('incident-document-search').addEventListener('input',()=>{++documentSequence;});
+    byId('incident-document-search').addEventListener('keydown',event=>{if (event.key==='Enter') {event.preventDefault();documentButton.click();}});
+    documentButton.addEventListener('click',async()=>{
+      const type=byId('incident-document-type').value, query=byId('incident-document-search').value.trim(), status=byId('incident-document-search-message');
+      if (!type || query.length<2) {status.textContent='Selecciona el tipo e ingresa al menos dos caracteres.';return;}
+      const seq=++documentSequence; status.textContent='Buscando documentos…';
+      try {
+        const data=await request(endpoint+'?mode=documents&type='+encodeURIComponent(type)+'&q='+encodeURIComponent(query),{method:'GET',headers:{'Accept':'application/json'}});
+        if (seq!==documentSequence || type!==byId('incident-document-type').value) return;
+        const select=byId('incident-document-id'), previous=select.value, keep=Array.from(select.options).find(option=>option.value===previous);
+        select.replaceChildren(); const empty=document.createElement('option');empty.value='';empty.textContent='Seleccionar documento';select.append(empty);
+        if (previous && keep) select.append(keep);
+        for (const documentRow of data.documents) {
+          if (String(documentRow.id)===previous) continue;
+          const option=document.createElement('option');option.value=String(documentRow.id);option.textContent=documentRow.document_number+' · '+documentRow.document_date+' · ID '+documentRow.id;select.append(option);
+        }
+        select.value=previous; status.textContent=data.documents.length ? 'Selecciona el documento encontrado.' : 'No se encontraron documentos.';
+      } catch (error) {if (seq===documentSequence) status.textContent=error.message || 'No se pudo buscar documentos.';}
+    });
   }
   async function request(url, options) {
     const response = await fetch(url, options);
@@ -80,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function submit(form, action) {
     if (busy) return;
-    ++assigneeSequence;
+    ++assigneeSequence; ++documentSequence;
     const data=new URLSearchParams(new FormData(form)); data.set('action',action);
     if (action==='create') data.set('occurred_at',data.get('occurred_at').replace('T',' ').replace(/^(\d{4}-\d\d-\d\d \d\d:\d\d)$/, '$1:00'));
     else {
@@ -99,13 +124,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const result=await request(endpoint,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded','X-CSRF-Token':document.querySelector('meta[name="csrf-token"]').content},body:data.toString()});
       attempts.delete(form);
-      if (action==='create') { form.reset(); process.dispatchEvent(new Event('change')); byId('incident-occurred').value=root.dataset.now; byId('incident-id').value=result.incident_id; }
+      if (action==='create') { form.reset(); process.dispatchEvent(new Event('change')); byId('incident-document-type').dispatchEvent(new Event('change')); byId('incident-occurred').value=root.dataset.now; byId('incident-id').value=result.incident_id; }
       if (!await load(result.incident_id)) notify('La incidencia #'+result.incident_id+' se guardó, pero no pudo consultarse. Vuelve a buscarla.',true);
     } catch (error) { notify((error.message || 'No se pudo guardar.')+' Si la respuesta se interrumpió, reintenta sin modificar los datos.',true); }
     finally { busy=false; controls.forEach(control=>control.disabled=false); }
   }
   byId('incident-find').addEventListener('submit',event=>{event.preventDefault(); if (!busy) load(byId('incident-id').value);});
   const assigneeSearch=byId('incident-assignee-search-button');
+  if (assigneeSearch) byId('incident-assignee-search').addEventListener('input',()=>{++assigneeSequence;});
   if (assigneeSearch) byId('incident-assignee-search').addEventListener('keydown',event=>{ if (event.key==='Enter') { event.preventDefault(); assigneeSearch.click(); } });
   if (assigneeSearch) assigneeSearch.addEventListener('click',async()=>{
     const search=byId('incident-assignee-search').value.trim(), status=byId('incident-assignee-message');

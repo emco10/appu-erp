@@ -21,7 +21,11 @@ try {
         if (!$id) throw new InvalidArgumentException('Identificador o revisión inválida.');
         return (int)$id;
     };
-    if ($method === 'GET' && ($_GET['mode'] ?? '') === 'assignees') {
+    if ($method === 'GET' && ($_GET['mode'] ?? '') === 'documents') {
+        app_require_permission('logistics.manage');
+        app_require_permission('reports.audit.manage');
+        $result=['documents'=>app_incident_search_documents($pdo,$_GET['type']??null,$_GET['q']??null)];
+    } elseif ($method === 'GET' && ($_GET['mode'] ?? '') === 'assignees') {
         app_require_permission('logistics.manage');
         app_require_permission('reports.audit.manage');
         $search=$_GET['q']??'';

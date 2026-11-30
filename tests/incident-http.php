@@ -57,6 +57,15 @@ try {
     if (!$user || !$customer || !$warehouse) throw new RuntimeException('Faltan maestros para la prueba QA.');
     $pdo->prepare("INSERT INTO tbl_sales_order(number,status,customer_id,warehouse_id,issue_date,delivery_date,user_id) VALUES(?,'Pendiente',?,?,CURDATE(),CURDATE(),?)")->execute([substr($key,0,30),$customer,$warehouse,$user]);
     $orderId=(int)$pdo->lastInsertId();$linked['document_id']=$orderId;
+    foreach (['quotation','sales_order','remission_guide','invoice','receipt','credit_note','purchase_request','order','purchase','goods_receipt','incoming_payment','outgoing_payment','landed_cost'] as $type) {
+        [$status,$lookup]=$http->request($base.'?mode=documents&type='.rawurlencode($type).'&q='.rawurlencode(substr($key,0,25)));
+        if ($status!==200 || !isset($lookup['documents'])) throw new RuntimeException('Falló la búsqueda documental para '.$type.'.');
+        if ($type==='sales_order' && !in_array($orderId,array_map('intval',array_column($lookup['documents'],'id')),true)) throw new RuntimeException('No se encontró la orden QA por su número.');
+    }
+    [$status]=$http->request($base.'?mode=documents&type=sales_order&q=x');
+    if ($status!==422) throw new RuntimeException('Se aceptó una búsqueda documental demasiado corta.');
+    [$status]=$http->request($base.'?mode=documents&type='.rawurlencode('sales_order UNION SELECT').'&q=qa');
+    if ($status!==422) throw new RuntimeException('Se aceptó un tipo documental no válido.');
     [$status,$body]=$http->request($base,$linked);
     if ($status!==200 || !($linkedId=(int)($body['incident_id']??0))) throw new RuntimeException('No se vinculó la orden QA.');
     [$status,$body]=$http->request($base.'?id='.$linkedId);
