@@ -42,6 +42,33 @@ function app_incident_document_access(?string $type): void
     }
 }
 
+/** Batch existence checks by authorized type. A missing row does not imply why it is missing. */
+function app_incident_document_presence(PDO $pdo, array $references): array
+{
+    $catalog=app_document_flow_catalog();$groups=[];$found=[];$unavailable=[];
+    foreach ($references as $reference) {
+        $type=$reference['document_type']??null;$id=(int)($reference['document_id']??0);
+        if ($type===null) continue;
+        app_incident_document_access($type);
+        if ($id<1 || !isset($catalog[$type])) throw new InvalidArgumentException('Referencia documental inválida.');
+        $groups[$type][$id]=$id;
+    }
+    if (!$groups) return ['found'=>[],'unavailable'=>[]];
+    $tables=array_values(array_unique(array_map(static fn($type)=>$catalog[$type]['table'],array_keys($groups))));
+    $q=$pdo->prepare('SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('.implode(',',array_fill(0,count($tables),'?')).')');
+    $q->execute($tables);$available=array_fill_keys($q->fetchAll(PDO::FETCH_COLUMN),true);
+    foreach ($groups as $type=>$ids) {
+        $table=$catalog[$type]['table'];
+        if (!isset($available[$table])) { $unavailable[$type]=true; continue; }
+        foreach (array_chunk(array_values($ids),500) as $chunk) {
+            $q=$pdo->prepare('SELECT id FROM '.$table.' WHERE id IN ('.implode(',',array_fill(0,count($chunk),'?')).')');
+            $q->execute($chunk);
+            foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $id) $found[$type][(int)$id]=true;
+        }
+    }
+    return ['found'=>$found,'unavailable'=>$unavailable];
+}
+
 /** Lookup metadata is a fixed adapter for the physical document catalog, never request SQL. */
 function app_incident_search_documents(PDO $pdo, mixed $type, mixed $term): array
 {

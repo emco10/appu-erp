@@ -11,7 +11,7 @@ const {chromium,expect}=require('@playwright/test');
       page.on('pageerror',error=>errors.push(error.message));
       const hostile='<img src=x onerror=alert(1)>';
       const fixture={incident:{id:42,revision:1,process_code:'LOGISTICA',stage_code:'ENTREGA',type_code:'RETRASO',symptom:hostile,
-        severity:'MEDIUM',status:'OPEN',occurred_at:'2026-11-29 10:00:00',document_type:'sales_order',document_id:100,document_label:'Orden de venta',suspected_cause:hostile,confirmed_cause:'',corrective_action:'',evidence_description:'',rework_minutes:null},
+        severity:'MEDIUM',status:'OPEN',occurred_at:'2026-11-29 10:00:00',document_type:'sales_order',document_id:100,document_label:'Orden de venta',document_state:'PRESENT',suspected_cause:hostile,confirmed_cause:'',corrective_action:'',evidence_description:'',rework_minutes:null},
         events:[{event_type:'CREATED',created_at:'2026-11-29 10:00:00',new_status:'OPEN',note:hostile}]};
       await page.route('**/modules/logistica/incidencias.php**',async route=>{
         if(new URL(route.request().url()).searchParams.get('mode')==='documents') {
@@ -91,6 +91,10 @@ const {chromium,expect}=require('@playwright/test');
       await page.goto('/views/logistica/incidencias?id=42');
       await expect(page.locator('#incident-heading')).toContainText('#42');
       assert.equal(await page.locator('#incident-detail img,#incident-detail [onerror]').count(),0);
+      fixture.incident.document_state='MISSING';
+      await page.reload();
+      await expect(page.locator('#incident-document-link')).toContainText('no encontrado');
+      assert.equal(await page.locator('#incident-document-link').getAttribute('href'),null);
       assert.deepEqual(errors,[]);await page.close();
     }
   } finally {await browser.close();}

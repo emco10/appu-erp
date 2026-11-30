@@ -1,11 +1,12 @@
 <?php
+require_once __DIR__ . '/../process-incident.php';
 
 /** R22 aggregate excludes details and people; document-linked cases require domain permission. */
 function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
 {
     if (!app_can('logistics.view') || !app_can('reports.audit.view')) throw new AppReportingPermissionException('Se requieren permisos de logística y auditoría.');
     $columns=[];
-    foreach (['id'=>'ID','occurred_at'=>'Ocurrencia','process_code'=>'Proceso','stage_code'=>'Etapa','type_code'=>'Tipo','document'=>'Documento vinculado','severity'=>'Gravedad','status'=>'Estado','resolved_at'=>'Resolución','resolution_hours'=>'Horas hasta resolución'] as $key=>$label) {
+    foreach (['id'=>'ID','occurred_at'=>'Ocurrencia','process_code'=>'Proceso','stage_code'=>'Etapa','type_code'=>'Tipo','document'=>'Documento vinculado','document_state'=>'Referencia documental','severity'=>'Gravedad','status'=>'Estado','resolved_at'=>'Resolución','resolution_hours'=>'Horas hasta resolución'] as $key=>$label) {
         $columns[]=['key'=>$key,'label'=>$label,'numeric'=>$key==='resolution_hours'];
     }
     if (!$export) $columns[]=['key'=>'responsible_id','label'=>'Responsable (ID)','numeric'=>true];
@@ -33,11 +34,15 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     $q=$pdo->prepare("SELECT i.id,i.occurred_at,i.process_code,i.stage_code,i.type_code,i.document_type,i.document_id,i.responsible_id,i.severity,i.status,i.resolved_at,
         CASE WHEN i.status='RESOLVED' AND i.resolved_at>=i.occurred_at THEN ROUND(TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)/3600,2) ELSE NULL END resolution_hours".$where." ORDER BY $order LIMIT $size OFFSET ".(($page-1)*$size));
     $q->execute($params);$result['rows']=$q->fetchAll();
+    $presence=app_incident_document_presence($pdo,$result['rows']);
     foreach ($result['rows'] as &$row) {
+        $unverifiable=$row['document_type']!==null && isset($presence['unavailable'][$row['document_type']]);
+        $available=$row['document_type']!==null && isset($presence['found'][$row['document_type']][(int)$row['document_id']]);
         $row['document']=$row['document_type']!==null ? $catalog[$row['document_type']]['label'].' #'.(int)$row['document_id'] : null;
+        $row['document_state']=$row['document_type']===null ? 'Sin vínculo' : ($unverifiable ? 'No verificable' : ($available ? 'Encontrado' : 'No encontrado'));
         if (!$export) {
             $row['id_path']='/views/logistica/incidencias?id='.(int)$row['id'];
-            if ($row['document_type']!==null) $row['document_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>$row['document_type'],'id'=>(int)$row['document_id']]);
+            if ($available) $row['document_path']='/views/trazabilidad/flujo?'.http_build_query(['type'=>$row['document_type'],'id'=>(int)$row['document_id']]);
         }
         unset($row['document_type'],$row['document_id']);
         if ($export) unset($row['responsible_id']);

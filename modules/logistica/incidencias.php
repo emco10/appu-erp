@@ -39,6 +39,11 @@ try {
         if (!$incident) throw new DomainException('La incidencia no existe.',404);
         app_incident_document_access($incident['document_type']);
         $incident['document_label']=$incident['document_type']===null ? null : app_document_flow_catalog()[$incident['document_type']]['label'];
+        $incident['document_state']='NONE';
+        if ($incident['document_type']!==null) {
+            $presence=app_incident_document_presence($pdo,[$incident]);
+            $incident['document_state']=isset($presence['unavailable'][$incident['document_type']]) ? 'UNKNOWN' : (isset($presence['found'][$incident['document_type']][(int)$incident['document_id']]) ? 'PRESENT' : 'MISSING');
+        }
         $incident['responsible_name']=null;
         if ($incident['responsible_id']!==null && app_can('logistics.manage') && app_can('reports.audit.manage')) {
             $person=$pdo->prepare("SELECT CONCAT_WS(' ',e.name,e.last_name_1,e.last_name_2) AS name,u.username,u.active_status AS user_active,e.active_status AS employee_active FROM tbl_user u JOIN tbl_employee e ON e.id=u.employee_id WHERE u.id=?");

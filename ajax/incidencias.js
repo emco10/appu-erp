@@ -69,8 +69,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const documentPanel=byId('incident-document'), documentLink=byId('incident-document-link');
       documentPanel.hidden=!incident.document_type;
       if (incident.document_type) {
-        documentLink.textContent=(incident.document_label || 'Documento')+' #'+incident.document_id;
-        documentLink.href=root.dataset.base+'/views/trazabilidad/flujo?type='+encodeURIComponent(incident.document_type)+'&id='+encodeURIComponent(incident.document_id);
+        documentLink.textContent=(incident.document_label || 'Documento')+' #'+incident.document_id+(incident.document_state==='MISSING' ? ' (no encontrado)' : incident.document_state==='UNKNOWN' ? ' (no verificable)' : '');
+        if (incident.document_state==='PRESENT') documentLink.href=root.dataset.base+'/views/trazabilidad/flujo?type='+encodeURIComponent(incident.document_type)+'&id='+encodeURIComponent(incident.document_id);
+        else documentLink.removeAttribute('href');
       }
       const investigation=byId('incident-investigation');
       if (investigation) {

@@ -69,7 +69,18 @@ try {
     [$status,$body]=$http->request($base,$linked);
     if ($status!==200 || !($linkedId=(int)($body['incident_id']??0))) throw new RuntimeException('No se vinculó la orden QA.');
     [$status,$body]=$http->request($base.'?id='.$linkedId);
-    if ($status!==200 || $body['incident']['document_type']!=='sales_order' || (int)$body['incident']['document_id']!==$orderId) throw new RuntimeException('La referencia no se conservó.');
+    if ($status!==200 || $body['incident']['document_type']!=='sales_order' || (int)$body['incident']['document_id']!==$orderId || $body['incident']['document_state']!=='PRESENT') throw new RuntimeException('La referencia no se conservó o no se verificó.');
+    [$status,$reportBody]=$http->request($report);
+    $linkedRows=array_values(array_filter($reportBody['rows']??[],static fn($row)=>(int)$row['id']===$linkedId));
+    if ($status!==200 || count($linkedRows)!==1 || $linkedRows[0]['document_state']!=='Encontrado' || empty($linkedRows[0]['document_path'])) throw new RuntimeException('R22 no mostró la referencia disponible.');
+    $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$orderId]);$orderId=0;
+    [$status,$body]=$http->request($base.'?id='.$linkedId);
+    if ($status!==200 || $body['incident']['document_state']!=='MISSING' || count($body['events'])!==1) throw new RuntimeException('La referencia ausente ocultó la incidencia o su historial.');
+    [$status,$reportBody]=$http->request($report);
+    $linkedRows=array_values(array_filter($reportBody['rows']??[],static fn($row)=>(int)$row['id']===$linkedId));
+    if ($status!==200 || count($linkedRows)!==1 || $linkedRows[0]['document_state']!=='No encontrado' || isset($linkedRows[0]['document_path'])) throw new RuntimeException('R22 no identificó una referencia ausente.');
+    [$status,,$csv]=$http->request($report.'&format=csv');
+    if ($status!==200 || !str_contains($csv,'No encontrado')) throw new RuntimeException('El CSV no informa la referencia ausente.');
     echo "PASS incident HTTP creation, retries, classification, investigation and stale revision\n";
 } finally {
     if ($id) {

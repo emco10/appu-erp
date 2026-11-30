@@ -3,6 +3,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../global/config.php';
 require_once __DIR__ . '/../global/sales-commitment-history.php';
 require_once __DIR__ . '/../global/process-incident.php';
+require_once __DIR__ . '/../global/authorization.php';
 if (!str_ends_with(DB, '_qa') || !in_array(strtolower(SERVER), ['localhost','127.0.0.1','::1'], true)) {
     throw new RuntimeException('La prueba requiere una base QA local.');
 }
@@ -62,6 +63,9 @@ try {
          'tbl_demand_observation_cancellation','tbl_inventory_count','tbl_inventory_count_line','tbl_inventory_count_capture','tbl_sales_order_commitment_event',
          'tbl_delivery_receipt_confirmation','tbl_delivery_receipt_confirmation_line','tbl_process_incident','tbl_process_incident_event')")->fetchColumn();
     if ($count!==13) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
+    $_SESSION['loggedInUser']=['ROLE_CODE'=>'admin'];
+    $referenceCoverage=app_incident_document_presence($db,[['document_type'=>'invoice','document_id'=>1],['document_type'=>'sales_order','document_id'=>1]]);
+    if (empty($referenceCoverage['unavailable']['invoice']) || isset($referenceCoverage['unavailable']['sales_order']) || isset($referenceCoverage['found']['sales_order'][1])) throw new RuntimeException('No se distinguen tabla ausente y documento no encontrado.');
     if ((int)$db->query("SELECT COUNT(*) FROM tbl_permission WHERE code IN ('reports.audit.view','reports.audit.manage')")->fetchColumn()!==2)
         throw new RuntimeException('Faltan permisos de auditoría.');
     $db->exec('INSERT INTO tbl_employee(id) VALUES(1)');
