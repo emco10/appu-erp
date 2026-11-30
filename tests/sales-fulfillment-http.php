@@ -49,10 +49,21 @@ try {
         return $data['rows'][0];
     };
     $r03=$report();flowAssert((float)$r03['delivered']===0.0 && (float)$r03['pending']===10.0,'R03 no muestra la orden confirmada pendiente.');
+    [$status,$otif]=$http->request('/modules/reportes/consulta.php?report=R20&order_id='.$order);
+    $hasCommitment=(bool)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_sales_order_commitment_event'")->fetchColumn();
+    flowAssert($status===200 && $otif['meta']['total_rows']===1 && $otif['meta']['state']==='NOT_COMPUTABLE'
+        && $otif['rows'][0]['otif']===null && $otif['rows'][0]['first_receipt']===null
+        && ($hasCommitment ? $otif['rows'][0]['original_commitment']===date('Y-m-d') : $otif['rows'][0]['original_commitment']===null),
+        'R20 atribuyó recepción u omitió cobertura del compromiso.');
+    [$status,$known]=$http->request('/modules/reportes/consulta.php?report=R20&order_id='.$order.'&commitment_coverage=known');
+    flowAssert($status===200 && $known['meta']['total_rows']===($hasCommitment?1:0),'R20 no filtra la cobertura original.');
     $r21=$deliveryReport();flowAssert((float)$r21['pending']===10.0 && $r21['applications']==='Sin aplicaciones registradas','R21 no conserva saldo inicial.');
     [$status,$detail]=$http->request('/modules/reportes/consulta.php?report=R21&grain=application&order_id='.$order);
     flowAssert($status===200 && $detail['meta']['total_rows']===1 && $detail['rows'][0]['application_document']==='Sin aplicación registrada','R21 oculta líneas sin aplicaciones.');
     $pdo->prepare('UPDATE tbl_sales_order SET delivery_date=DATE_SUB(CURDATE(),INTERVAL 1 DAY) WHERE id=?')->execute([$order]);
+    [$status,$unknown]=$http->request('/modules/reportes/consulta.php?report=R20&order_id='.$order.'&commitment_coverage=unknown');
+    flowAssert($status===200 && $unknown['meta']['total_rows']===1 && $unknown['rows'][0]['original_commitment']===null,
+        'R20 aceptó un compromiso que no concuerda con la orden.');
     $r03=$report();$metrics=array_column($reportData()['kpis'],null,'label');
     flowAssert($r03['fulfillment_state']==='Sin salida' && $r03['delay_days']===1
         && $metrics['Vencidas según compromiso actual']['value']===1

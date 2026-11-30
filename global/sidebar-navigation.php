@@ -28,6 +28,7 @@ function app_sidebar_catalog(): array
                 'm_resumen_cotizacion' => ['Consultar ofertas', 'list', 'cotizacion/resumen-cotizaciones'],
             ]],
             'm_ordenes_venta' => ['Órdenes de venta', 'clipboard-list', 'ventas/resumen-ordenes-venta'],
+            'm_r20_otif' => ['Cumplimiento de entregas', 'chart-bar', 'reportes/analisis?report=R20'],
             'm_r21_deliveries' => ['Entregas parciales y saldos', 'chart-bar', 'reportes/analisis?report=R21'],
             'm_logistica_guias' => ['Entregas y guías de remisión', 'truck-loading', 'logistica/guias'],
             'm_facturacion' => ['Facturas de clientes', 'file-invoice', [
@@ -130,6 +131,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
                 'm_r01_sales' => $reportCode === 'R01',
                 'm_r02_quotations' => $reportCode === 'R02',
                 'm_r03_orders' => $reportCode === 'R03',
+                'm_r20_otif' => $reportCode === 'R20',
                 'm_r21_deliveries' => $reportCode === 'R21',
                 'm_r08_stock_report' => $reportCode === 'R08',
                 'm_kardex_report' => $reportCode === 'R09',

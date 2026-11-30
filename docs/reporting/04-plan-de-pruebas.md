@@ -114,6 +114,8 @@ La auditoría de R03 detectó que la facturación puede pasar una orden de `Conf
 
 ### R21: primera versión parcial de saldos y referencias
 
+Antes de completar OTIF, R20 expone cobertura por orden y mantiene N/D las fechas de recepción y el indicador. QA comprueba original capturado, ausencia de captura cuando difiere de la fecha vigente, filtro de cobertura, permisos por sesión y descarga, y diseño en escritorio/móvil. No prueba recepción real ni acredita cumplimiento histórico.
+
 La prueba de flujo HTTP en base QA comprueba una orden de 10, guía parcial de 6 sin facturar, facturación posterior sin duplicación, segunda guía de 4 y reversión de ambas. Verifica también que una aplicación sin movimiento concordante no produce saldo supuesto. La prueba transaccional de factura de reserva comprueba la referencia a la guía a través de la factura. La prueba con sesión real comprueba que R21 requiere Ventas y Logística y que descargar requiere exportación; la revisión detectó y corrigió la denegación tardía de la página antes de renderizar. Chromium comprobó la página y el ancho en 1366 y 390 píxeles. Las pruebas no acreditan cobertura histórica ni rendimiento de R21 con datos productivos.
 
 Archivos: `global/reporting/delivery-balances.php`, catálogo y despachador de reportería, menú, endpoint, plantilla de página y pruebas `sales-fulfillment-http.php`, `reserve-invoice-lifecycle.php`, `session-auth-http.php` y `reporting.browser.cjs`. Se reutiliza la regla R03; no se cambió el registro transaccional. La cobertura restante figura en la matriz y reglas de negocio.

@@ -118,6 +118,12 @@ Una nota elegible requiere origen factura o boleta vigente con estado fiscal reg
 - El importe parcial exige precio y descuento de la línea origen, aplicaciones activas y validación de moneda; descuentos de cabecera, cambios posteriores, ausencia de aplicaciones y conversiones directas precisan conciliación antes de sumar. Presentar N/D y cobertura cuando la evidencia no permita atribución.
 - El filtro de maduración debe documentar límite de ventana y zona horaria, separar cotizaciones aún inmaduras, y no añadir al numerador conversiones posteriores al límite si el indicador promete una ventana fija. Las fechas futuras o invertidas son excepciones, no tiempos negativos válidos.
 
+## R20: cobertura inicial, OTIF no medible
+
+La primera vista de R20 tiene una fila por orden e informa la cobertura del compromiso original y su fecha actual, los cambios registrados y el estado de salida física conciliada. La cantidad de cambios solo se muestra cuando la captura inicial está acreditada. Para datos históricos o divergentes el original y su historial de cambios quedan N/D. El indicador OTIF, la primera y la última recepción permanecen N/D: ninguna salida, guía o factura se interpreta como recepción. El despacho interno existente registra estado y hora sobre factura o boleta, pero aún no acredita la cantidad recibida por cada línea de orden.
+
+La vista es parcial: faltan captura y validación de recepción por línea, universo elegible, devoluciones, primera entrega, puntualidad, gráficos de cumplimiento y pruebas de volumen y concurrencia. El acceso requiere reportería, ventas y logística, y la descarga requiere exportación.
+
 ## R21: saldos y aplicaciones relacionadas, versión inicial
 
 R21 reutiliza la conciliación y filtros de R03 para obtener una fila por línea de orden; una salida de almacén no demuestra la recepción del cliente. En cada fila lista hasta 20 aplicaciones de cumplimiento, incluidas reversadas, y aclara que la referencia no es validación independiente de la salida. También busca aplicaciones de guías vinculadas por la línea de una factura de reserva. La ruta de trazabilidad permite investigar relaciones adicionales. Una factura generada desde una guía no se suma otra vez como salida. Se requieren simultáneamente permisos de reportería, ventas y logística; el CSV requiere además exportación. El compromiso original y la reserva por línea siguen como N/D si no existe evidencia.

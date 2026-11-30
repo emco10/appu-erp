@@ -40,11 +40,17 @@ try{
  authHttpAssert($status === 200, 'R01 did not accept sales and reporting permissions.');
  [$status] = $request('/modules/reportes/consulta.php?report=R21');
  authHttpAssert($status === 403, 'R21 exposed logistics references without logistics permission.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R20');
+ authHttpAssert($status === 403, 'R20 exposed logistics data without logistics permission.');
  [$status] = $request('/views/reportes/analisis?report=R21');
  authHttpAssert($status === 403, 'R21 page exposed without logistics permission (status '.$status.').');
  $grant->execute([$role, 'logistics.view']);
  [$status] = $request('/modules/reportes/consulta.php?report=R21');
  authHttpAssert($status === 200, 'R21 failed with sales, logistics and reporting permissions.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R20');
+ authHttpAssert($status === 200, 'R20 failed with sales, logistics and reporting permissions.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R20&format=csv');
+ authHttpAssert($status === 403, 'R20 exported without export permission.');
  [$status] = $request('/modules/reportes/consulta.php?report=R21&format=csv');
  authHttpAssert($status === 403, 'R21 exported without export permission.');
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'logistics.view']);
