@@ -3431,7 +3431,7 @@
       "path": "views/template/main.php",
       "fingerprint": "6aba116318127ea872ed03a2e50b9c9a6d48536f52cf038856830d48853e4de2",
       "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
-      "reviewed_commit": "06b62a95af67d72bc9580f59ea0c23eacff0cfdd",
+      "reviewed_commit": "1945bcfce4457f7614947ba8a4c986f226cd0df2",
       "scanner_version": "1.184.0",
       "id": "php-final-103",
       "disposition": "false_positive",
@@ -3448,7 +3448,7 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3457,7 +3457,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "0b083c363f94d16443de18e63b6411657cddad311470162d3522f37aa4ace20e",
+          "sha256": "341144c07e41645c8ce40215d53cc061fea51666180ecca31c61a4efa82bd950",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10144,7 +10144,7 @@
       "path": "views/template/main.php",
       "fingerprint": "beb3660e1dd6cbc71badfc205016411d40898ef9b139a3e8e982a7890c65c945",
       "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
-      "reviewed_commit": "06b62a95af67d72bc9580f59ea0c23eacff0cfdd",
+      "reviewed_commit": "1945bcfce4457f7614947ba8a4c986f226cd0df2",
       "scanner_version": "1.184.0",
       "id": "php-visual-local-asset-sha256",
       "disposition": "false_positive",
@@ -10161,7 +10161,7 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -10170,7 +10170,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "0b083c363f94d16443de18e63b6411657cddad311470162d3522f37aa4ace20e",
+          "sha256": "341144c07e41645c8ce40215d53cc061fea51666180ecca31c61a4efa82bd950",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10402,7 +10402,7 @@
       "path": "modules/reportes/consulta.php",
       "fingerprint": "ad3fe93598fdfbe35bce0a0ded618fc0a76a04ffb3253d2be5ad5b2382237135",
       "source_sha256": "02fbc23f9b8bb7dd1da12142a2ccfd48cffb99adf5c69db58923e7a7d6883c1c",
-      "reviewed_commit": "06b62a95af67d72bc9580f59ea0c23eacff0cfdd",
+      "reviewed_commit": "1945bcfce4457f7614947ba8a4c986f226cd0df2",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-04",
       "disposition": "false_positive",
@@ -10440,7 +10440,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA.",
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10459,7 +10459,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "0b083c363f94d16443de18e63b6411657cddad311470162d3522f37aa4ace20e",
+          "sha256": "341144c07e41645c8ce40215d53cc061fea51666180ecca31c61a4efa82bd950",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
