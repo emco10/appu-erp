@@ -13,7 +13,7 @@ try {
     if ($method==='GET') {
         $id=filter_var($_GET['guide_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>2147483647]]);
         if (!$id) throw new InvalidArgumentException('Indica una guía válida.');
-        $q=$pdo->prepare('SELECT id,number,status,source_type,source_id,issue_date FROM tbl_remission_guide WHERE id=?');$q->execute([$id]);$guide=$q->fetch();
+        $q=$pdo->prepare('SELECT id,number,status,source_type,source_id,issue_date,inventory_posted FROM tbl_remission_guide WHERE id=?');$q->execute([$id]);$guide=$q->fetch();
         if (!$guide) throw new DomainException('No existe la guía.',404);
         $q=$pdo->prepare("SELECT d.id,d.item_code,d.description,d.quantity,
             COALESCE((SELECT SUM(l.received_qty) FROM tbl_delivery_receipt_confirmation_line l

@@ -39,6 +39,10 @@ try {
         & node (Join-Path $PSScriptRoot 'reporting.browser.cjs')
         if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de reportería.' }
     }
+    if (!$RealSession -and $env:APPU_RECEIPT_BROWSER_QA -eq '1') {
+        & node (Join-Path $PSScriptRoot 'guide-receipts.browser.cjs')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de recepciones.' }
+    }
     Write-Host 'PASS HTTP QA suite'
 }
 finally {

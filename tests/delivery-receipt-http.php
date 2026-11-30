@@ -40,8 +40,13 @@ try {
     $path='/modules/logistica/recepciones-cliente.php';
     [$status,$snapshot]=$http->request($path.'?guide_id='.$guide);
     receiptHttpAssert($status===200 && (float)$snapshot['lines'][0]['received_qty']===0.0,'No se consultó la guía.');
-    $input=['action'=>'create','request_key'=>$key.'-create','guide_id'=>$guide,'received_date'=>$today,'lines'=>json_encode([['guide_line_id'=>$guideLine,'quantity'=>'4']]),'note'=>'Recepción QA'];
-    [$status,$created]=$http->request($path,$input);receiptHttpAssert($status===200 && ($created['confirmation_id']??0)>0,'No se registró la recepción: '.json_encode($created));
+    $hostile='<img src=x onerror=alert(1)>';
+    $input=['action'=>'create','request_key'=>$key.'-create','guide_id'=>$guide,'received_date'=>$today,'lines'=>json_encode([['guide_line_id'=>$guideLine,'quantity'=>'4']]),'note'=>$hostile];
+    [$status,$created,,$headers]=$http->request($path,$input);receiptHttpAssert($status===200 && ($created['confirmation_id']??0)>0,'No se registró la recepción: '.json_encode($created));
+    $headers=strtolower(implode("\n",$headers));
+    receiptHttpAssert(str_contains($headers,'content-type: application/json') && str_contains($headers,'x-content-type-options: nosniff'),'La API no protege el tipo JSON.');
+    [$status,$snapshot]=$http->request($path.'?guide_id='.$guide);
+    receiptHttpAssert($status===200 && $snapshot['confirmations'][0]['note']===$hostile,'La API no preservó el texto hostil como dato JSON.');
     [$status,$replay]=$http->request($path,$input);receiptHttpAssert($status===200 && $replay===$created,'El reintento duplicó la recepción.');
     $changed=$input;$changed['note']='Otro contenido';[$status]=$http->request($path,$changed);receiptHttpAssert($status===409,'Una clave aceptó datos distintos.');
     $over=$input;$over['request_key']=$key.'-over';$over['lines']=json_encode([['guide_line_id'=>$guideLine,'quantity'=>'7']]);
