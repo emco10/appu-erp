@@ -34,6 +34,11 @@ try {
     [$status,$body,,$headers]=$http->request('/modules/reportes/consulta.php?report=R11&q='.rawurlencode($key));
     jsonBoundary($status,$body,$headers,200);
     if (($body['rows'][0]['channel']??null)!==$payload) throw new RuntimeException('El canal no se preservó como dato JSON.');
+    $today=(new DateTimeImmutable('today',new DateTimeZone('America/Lima')))->format('Y-m-d');
+    [$sourceStatus,$source]=$http->request('/modules/reportes/consulta.php?report=R11&date_from='.$today.'&date_to='.$today);
+    [$seriesStatus,$series]=$http->request('/modules/reportes/consulta.php?report=R33&metric=KPI-I02&date_from='.$today.'&date_to='.$today);
+    if ($sourceStatus!==200 || $seriesStatus!==200 || $series['rows'][0]['numerator']!==$source['kpis'][2]['numerator']
+        || $series['rows'][0]['denominator']!==$source['kpis'][2]['denominator'] || $series['rows'][0]['value']!==$source['kpis'][2]['value']) throw new RuntimeException('La serie de faltantes no concilia con R11.');
     [$status,$body,,$headers]=$http->request('/modules/inventory/demand-observation.php',
         ['action'=>'cancel','id'=>$observation,'reason'=>$payload]);
     jsonBoundary($status,$body,$headers,200);

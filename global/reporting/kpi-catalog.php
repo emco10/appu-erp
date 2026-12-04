@@ -22,9 +22,64 @@ function app_reporting_kpi_authorized_versions(array $definitions, bool $all): a
     }));
 }
 
-/** The first R33 increment is a methodology catalog, not a historical measurement series. */
+function app_reporting_kpi_series_points(array $rows): array
+{
+    $points=[];$previous=null;
+    foreach ($rows as $index=>$row) {
+        if ($row['value']===null) continue;
+        $points[]=['label'=>$row['period_start'],'value'=>$row['value'],'numerator'=>$row['numerator'],
+            'evaluated_rows'=>$row['denominator'],'break_before'=>$previous!==null && $previous!==$index-1];
+        $previous=$index;
+    }
+    return $points;
+}
+
+/** Monthly series reuse the source report's aggregate in the caller's read snapshot. */
+function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
+{
+    if (!app_can('inventory.view')) throw new AppReportingPermissionException('No tienes permiso para este indicador.');
+    $id=$filters['metric'];
+    $definitions=app_reporting_kpi_authorized_versions(app_reporting_kpi_definitions(),false);
+    $definitions=array_values(array_filter($definitions, static fn(array $d): bool => $d['id']===$id
+        && ($filters['domain']==='' || $filters['domain']===$d['domain'])
+        && ($filters['q']==='' || mb_stripos($d['id'].' '.$d['name'].' '.$d['objective'],$filters['q'],0,'UTF-8')!==false)));
+    $labels=['period_start'=>'Desde','period_end'=>'Hasta','value'=>'Valor (%)','numerator'=>'Numerador',
+        'denominator'=>'Denominador','state'=>'Estado','source'=>'Reporte fuente','definition_version'=>'Versión metodológica'];
+    $columns=[];foreach ($labels as $key=>$label) $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['value','numerator','denominator'],true)];
+    $warnings=['Valores observados dentro del universo registrado; no son metas, simulaciones ni cobertura de toda la operación.',
+        'Los períodos siguen el calendario de Lima; el primero y el último pueden ser parciales. La consulta refleja el estado actual de las fuentes, no un cierre histórico inmutable.',
+        'La ficha corresponde a la última versión registrada, aún sin vigencia aprobada; el filtro de versiones solo afecta las fichas metodológicas.'];
+    if ($id==='KPI-I01') $warnings[]='R10 usa el corte de sesiones cerradas y líneas efectivamente contadas.';
+    if ($id==='KPI-I02') $warnings[]='R11 usa solo demanda evaluada y registrada; las observaciones anuladas se excluyen cuando existe su fuente.';
+    $rows=[];$unavailable=false;
+    if ($definitions) {
+        $definition=$definitions[0];$source=$id==='KPI-I01'?'R10':'R11';
+        $date=new DateTimeImmutable($filters['date_from']);$end=new DateTimeImmutable($filters['date_to']);
+        while ($date<=$end) {
+            $periodEnd=$date->modify('last day of this month');if ($periodEnd>$end) $periodEnd=$end;
+            $startText=$date->format('Y-m-d');$endText=$periodEnd->format('Y-m-d');
+            $sourceFilters=app_reporting_filters(['date_from'=>$startText,'date_to'=>$endText,'page_size'=>'1'],app_reporting_catalog()[$source]);
+            $measurement=$id==='KPI-I01' ? app_reporting_inventory_count($pdo,$sourceFilters,false,false,true) : app_reporting_demand($pdo,$sourceFilters,false,true);
+            $kpi=$measurement['kpis'][0]??null;$hasSource=$measurement['meta']['state']!=='NOT_COMPUTABLE';
+            $unavailable=$unavailable || !$hasSource;
+            $value=$kpi['value']??null;$numerator=$hasSource?(int)($kpi['numerator']??0):null;$denominator=$hasSource?(int)($kpi['denominator']??0):null;
+            $rows[]=['period_start'=>$startText,'period_end'=>$endText,'value'=>$value,'numerator'=>$numerator,'denominator'=>$denominator,
+                'state'=>!$hasSource?'Fuente no disponible':($value===null?'Sin datos':'Medido'),'source'=>$source,'definition_version'=>$definition['version']];
+            $date=$periodEnd->modify('+1 day');
+        }
+    }
+    $points=app_reporting_kpi_series_points($rows);$measured=count($points);
+    $total=count($rows);[$page,$size]=app_reporting_page($filters,$total,$export);
+    $charts=$points && !$export ? [['title'=>'Serie mensual observada · '.$id,'unit'=>'%','kind'=>'line','continuous'=>true,'series'=>$points]] : [];
+    return ['meta'=>['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,
+        'state'=>!$total?'NO_DATA':($unavailable?'NOT_COMPUTABLE':($measured?'PARTIAL_COVERAGE':'NO_DATA'))],
+        'columns'=>$columns,'rows'=>array_slice($rows,($page-1)*$size,$size),'charts'=>$charts,'kpis'=>[],'warnings'=>$warnings];
+}
+
+/** The catalog and measured series are separate views of R33. */
 function app_reporting_kpi_catalog(PDO $pdo, array $filters, bool $export): array
 {
+    if ($filters['metric']!=='') return app_reporting_kpi_series($pdo,$filters,$export);
     $definitions=app_reporting_kpi_authorized_versions(app_reporting_kpi_definitions(),$filters['versions']==='all');
     $definitions=array_values(array_filter($definitions, static function (array $definition) use ($filters): bool {
         if ($filters['domain']!=='' && $definition['domain']!==$filters['domain']) return false;
@@ -50,7 +105,7 @@ function app_reporting_kpi_catalog(PDO $pdo, array $filters, bool $export): arra
     return [
         'meta'=>['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'PARTIAL_COVERAGE':'NO_DATA'],
         'columns'=>$columns,'rows'=>$rows,'charts'=>[],'kpis'=>[],
-        'warnings'=>['Catálogo metodológico preliminar; no muestra valores observados, series, simulaciones ni metas.',
+        'warnings'=>['Catálogo metodológico preliminar; esta vista no muestra valores observados, simulaciones ni metas. Selecciona una serie en el filtro Vista.',
             'Responsable, periodicidad, vigencia y metas no se han aprobado y aparecen sin dato. Las definiciones no prueban cobertura operativa.',
             'El acceso y la exportación incluyen únicamente indicadores de dominios autorizados. Los reportes relacionados pueden tener condiciones adicionales.'],
     ];

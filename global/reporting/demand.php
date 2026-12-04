@@ -1,6 +1,6 @@
 <?php
 
-function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
+function app_reporting_demand(PDO $pdo, array $filters, bool $export, bool $metricsOnly = false): array
 {
     $columns = [];
     foreach (['created_at'=>'Fecha','id'=>'ID','product_code'=>'SKU','product_name'=>'Artículo','warehouse'=>'Almacén',
@@ -39,6 +39,17 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
     $stats=$statement->fetch();
     $total=(int)$stats['total'];
     $shortages=(int)$stats['shortages'];
+    $kpis=[
+        ['label'=>'Demandas evaluadas','value'=>$total ?: null,'unit'=>'líneas','sample_size'=>$total],
+        ['label'=>'Demandas con faltante','value'=>$total ? $shortages : null,'unit'=>'líneas','sample_size'=>$total],
+        ['label'=>'Tasa de faltantes','value'=>$total ? round(100*$shortages/$total,2) : null,
+            'unit'=>'%','numerator'=>$shortages,'denominator'=>$total,'sample_size'=>$total],
+    ];
+    if ($metricsOnly) {
+        $result['meta']['state']=$total?'READY':'NO_DATA';
+        $result['kpis']=[$kpis[2]];
+        return $result;
+    }
     [$page,$size]=app_reporting_page($filters,$total,$export);
     $order=$filters['sort']==='oldest' ? 'd.created_at,d.id' : 'd.created_at DESC,d.id DESC';
     $statement=$pdo->prepare("SELECT d.id,d.created_at,d.product_id,p.code AS product_code,p.name AS product_name,
@@ -61,12 +72,7 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export): array
     $result['rows']=$rows;
     $result['warnings']=$warnings;
     $result['can_cancel']=$cancelTable && !$export && app_can('inventory.manage');
-    $result['kpis']=[
-        ['label'=>'Demandas evaluadas','value'=>$total ?: null,'unit'=>'líneas','sample_size'=>$total],
-        ['label'=>'Demandas con faltante','value'=>$total ? $shortages : null,'unit'=>'líneas','sample_size'=>$total],
-        ['label'=>'Tasa de faltantes','value'=>$total ? round(100*$shortages/$total,2) : null,
-            'unit'=>'%','numerator'=>$shortages,'denominator'=>$total,'sample_size'=>$total],
-    ];
+    $result['kpis']=$kpis;
     $groups=$pdo->prepare('SELECT p.unit_value AS unit,SUM(d.shortage_qty) AS shortage,COUNT(*) AS sample'
         .$scope.' GROUP BY p.unit_value ORDER BY p.unit_value');
     $groups->execute($params);

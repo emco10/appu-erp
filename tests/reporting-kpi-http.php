@@ -20,6 +20,12 @@ $savedUser=$_SESSION['loggedInUser']??null;$_SESSION['loggedInUser']=['ROLE_CODE
 $new['permissions'][]='reports.cost.view';
 if (app_reporting_kpi_authorized_versions([$old,$new],false)!==[] || app_reporting_kpi_authorized_versions([$old,$new],true)!==[$old]) throw new RuntimeException('Una versión antigua apareció como vigente cuando la nueva fue restringida.');
 if ($savedUser===null) unset($_SESSION['loggedInUser']); else $_SESSION['loggedInUser']=$savedUser;
+$points=app_reporting_kpi_series_points([
+    ['period_start'=>'2000-01-01','value'=>0,'numerator'=>0,'denominator'=>2],
+    ['period_start'=>'2000-02-01','value'=>null,'numerator'=>0,'denominator'=>0],
+    ['period_start'=>'2000-03-01','value'=>50,'numerator'=>1,'denominator'=>2],
+]);
+if (count($points)!==2 || $points[0]['value']!==0 || !$points[1]['break_before']) throw new RuntimeException('La serie confundió cero y N/D o conectó un intervalo sin medición.');
 $http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
 $url='/modules/reportes/consulta.php?report=R33';
 [$status,$report]=$http->request($url.'&page_size=5');
@@ -36,4 +42,12 @@ if ($status!==200 || $none['meta']['state']!=='NO_DATA' || $none['meta']['total_
 if ($status!==422) throw new RuntimeException('Se aceptó una versión no admitida.');
 [$status,,$csv]=$http->request($url.'&q=KPI-I01&format=csv');
 if ($status!==200 || !str_contains($csv,'KPI-I01') || !str_contains($csv,'Denominador') || str_contains($csv,'KPI-V01')) throw new RuntimeException('La exportación metodológica no preserva el filtro.');
+[$status,$emptySeries]=$http->request($url.'&metric=KPI-I01&date_from=1984-01-15&date_to=1984-03-04');
+if ($status!==200 || count($emptySeries['rows'])!==3 || $emptySeries['rows'][0]['period_start']!=='1984-01-15'
+    || $emptySeries['rows'][1]['period_end']!=='1984-02-29' || $emptySeries['rows'][2]['period_end']!=='1984-03-04'
+    || $emptySeries['rows'][0]['value']!==null || $emptySeries['rows'][0]['denominator']!==0 || $emptySeries['charts']!==[]) throw new RuntimeException('Los meses parciales o sin datos de la serie son incorrectos.');
+[$status,,$csv]=$http->request($url.'&metric=KPI-I01&date_from=1984-01-15&date_to=1984-03-04&format=csv');
+if ($status!==200 || !str_contains($csv,'1984-02-29') || !str_contains($csv,'Denominador')) throw new RuntimeException('El CSV no contiene los períodos de la serie.');
+[$status]=$http->request($url.'&metric=KPI-I01&date_from=2020-01-01&date_to=2022-01-01');
+if ($status!==422) throw new RuntimeException('La serie aceptó más de un año.');
 echo "PASS R33 versioned methodology, pagination, filters, empty state and CSV\n";

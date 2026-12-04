@@ -26,6 +26,8 @@ try{
  authHttpAssert($status === 403, 'KPI catalog exposed without reporting permission.');
  $grant = $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id) SELECT ?,id FROM tbl_permission WHERE code=?');
  $grant->execute([$role, 'reports.view']);
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-I01');
+ authHttpAssert($status===403, 'KPI series exposed inventory measurements without inventory permission.');
  [$status,$kpiCatalog] = $request('/modules/reportes/consulta.php?report=R33');
  authHttpAssert($status === 200 && $kpiCatalog['meta']['total_rows']===0, 'KPI catalog exposed domain definitions without domain permission.');
  [$status] = $request($report);
@@ -163,6 +165,8 @@ try{
  authHttpAssert($status === 403, 'R03 exported without export permission.');
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'sales.view']);
  $grant->execute([$role, 'inventory.view']);
+ [$status,$inventorySeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-I01&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && count($inventorySeries['rows'])===1, 'KPI series denied authorized inventory profile.');
  [$status] = $request('/modules/inventory/counts.php',['action'=>'create','warehouse_id'=>1]);
  authHttpAssert($status === 403, 'Read-only inventory profile can create a physical count.');
  [$status] = $request('/modules/inventory/demand-observation.php',['action'=>'cancel','id'=>1,'reason'=>'Prueba QA'],false);

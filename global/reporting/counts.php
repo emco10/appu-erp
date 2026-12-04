@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/../inventory-count.php';
 
-function app_reporting_inventory_count(PDO $pdo, array $filters, bool $export, bool $costAllowed): array
+function app_reporting_inventory_count(PDO $pdo, array $filters, bool $export, bool $costAllowed, bool $metricsOnly = false): array
 {
     $columns = [];
     foreach (['count_id'=>'Conteo','warehouse'=>'Almacén','cutoff_at'=>'Corte','product_code'=>'SKU','lot_number'=>'Lote','unit'=>'Unidad',
@@ -43,6 +43,17 @@ function app_reporting_inventory_count(PDO $pdo, array $filters, bool $export, b
     $summary->execute($params);
     $stats = $summary->fetch();
     [$total,$captured,$matched] = array_map('intval',array_values($stats));
+    $kpis = [
+        ['label'=>'Exactitud', 'value'=>$captured ? round(100*$matched/$captured,2) : null,'unit'=>'%',
+            'numerator'=>$matched,'denominator'=>$captured],
+        ['label'=>'Completitud', 'value'=>$total ? round(100*$captured/$total,2) : null,'unit'=>'%',
+            'numerator'=>$captured,'denominator'=>$total],
+    ];
+    if ($metricsOnly) {
+        $result['meta']['state']=$captured?'READY':'NO_DATA';
+        $result['kpis']=[$kpis[0]];
+        return $result;
+    }
     [$page,$size] = app_reporting_page($filters,$total,$export);
     $value = $costAllowed ? ", CASE WHEN c.currency IS NOT NULL THEN ROUND(({$difference})*l.snapshot_unit_cost,4) END AS difference_value,c.currency" : '';
     $order = $filters['sort'] === 'largest' ? "ABS({$difference}) DESC,c.id DESC,l.id" : 'c.cutoff_at DESC,c.id DESC,l.id';
@@ -57,12 +68,6 @@ function app_reporting_inventory_count(PDO $pdo, array $filters, bool $export, b
     }
     unset($row);
 
-    $kpis = [
-        ['label'=>'Exactitud', 'value'=>$captured ? round(100*$matched/$captured,2) : null,'unit'=>'%',
-            'numerator'=>$matched,'denominator'=>$captured],
-        ['label'=>'Completitud', 'value'=>$total ? round(100*$captured/$total,2) : null,'unit'=>'%',
-            'numerator'=>$captured,'denominator'=>$total],
-    ];
     $groups = $pdo->prepare("SELECT l.unit,SUM(ABS({$difference})) AS absolute_difference,COUNT(l.counted_qty) AS captured"
         . $scope . ' GROUP BY l.unit HAVING COUNT(l.counted_qty)>0 ORDER BY l.unit');
     $groups->execute($params);

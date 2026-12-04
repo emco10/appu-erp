@@ -85,6 +85,13 @@ try {
         && (float)$metrics['kpis'][1]['value']===75.0,'El reporte mezcla cancelados o denominadores.');
     count_check(count($metrics['charts'])===2 && (float)$metrics['kpis'][3]['value']===8.004,
         'El ajuste posterior altero la diferencia valorizada del corte.');
+    $today=(new DateTimeImmutable('today',new DateTimeZone('America/Lima')))->format('Y-m-d');
+    [$sourceStatus,$source]=$http->request('/modules/reportes/consulta.php?report=R10&date_from='.$today.'&date_to='.$today);
+    [$seriesStatus,$series]=$http->request('/modules/reportes/consulta.php?report=R33&metric=KPI-I01&date_from='.$today.'&date_to='.$today);
+    count_check($sourceStatus===200 && $seriesStatus===200 && count($series['rows'])===1
+        && $series['rows'][0]['numerator']===$source['kpis'][0]['numerator']
+        && $series['rows'][0]['denominator']===$source['kpis'][0]['denominator']
+        && $series['rows'][0]['value']===$source['kpis'][0]['value'], 'La serie de exactitud no concilia con R10.');
     [$status, , $csv] = $http->request($report.'&format=csv');
     count_check($status===200 && str_contains($csv,$key.'-0'),'Fallo el CSV de conteos.');
     $event=$pdo->prepare('SELECT COUNT(*) FROM tbl_inventory_count_capture WHERE line_id=?');

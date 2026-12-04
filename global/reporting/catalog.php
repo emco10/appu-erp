@@ -19,10 +19,15 @@ function app_reporting_catalog(): array
     return [
         'R33' => [
             'title'=>'Catálogo de indicadores de procesos', 'group'=>'Gestión y auditoría', 'permission'=>'reports.view',
-            'purpose'=>'Consulta definiciones preliminares y disponibilidad de indicadores de tus dominios autorizados.',
+            'purpose'=>'Consulta fichas preliminares y series disponibles de indicadores de tus dominios autorizados.',
             'source'=>'Registro metodológico versionado de indicadores',
-            'definition'=>'Fichas metodológicas; no representa valores medidos ni metas aprobadas.', 'version'=>'0.1',
+            'definition'=>'Fichas metodológicas y series mensuales observadas disponibles; no contiene metas aprobadas.', 'version'=>'0.2',
             'filters'=>[
+                'metric'=>['type'=>'select','label'=>'Vista','empty'=>'Fichas metodológicas','options'=>[
+                    'KPI-I01'=>'Serie: exactitud de conteo','KPI-I02'=>'Serie: demanda con faltante'],
+                    'option_permissions'=>['KPI-I01'=>'inventory.view','KPI-I02'=>'inventory.view']],
+                'date_from'=>['type'=>'date','label'=>'Serie desde','offset'=>'-89 days'],
+                'date_to'=>['type'=>'date','label'=>'Serie hasta','offset'=>'today'],
                 'q'=>['type'=>'text','label'=>'Indicador u objetivo'],
                 'domain'=>['type'=>'select','label'=>'Dimensión','empty'=>'Todas','options'=>[
                     'Ventas'=>'Ventas','Inventario'=>'Inventario','Logística'=>'Logística','Compras'=>'Compras','Gestión'=>'Gestión']],
