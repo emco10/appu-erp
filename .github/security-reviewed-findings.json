@@ -10213,7 +10213,7 @@
       "path": "modules/inventory/counts.php",
       "fingerprint": "ebe5eef29ef14d5b24d9499f7078aec92404ff5bf977602901fdcf01016d6e97",
       "source_sha256": "cf320be01b9999419dd50f1822d0add347658aa172463417346342cb1edcd062",
-      "reviewed_commit": "da53e78a13616a61ffcd5abfb75dad02393c6ff7",
+      "reviewed_commit": "99a5c3f619a764b26f94489d5d325167d4469ad3",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-01",
       "disposition": "false_positive",
@@ -10236,7 +10236,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10276,7 +10276,7 @@
       "path": "modules/inventory/demand-observation.php",
       "fingerprint": "4f2e423afc7f82dc2251867bd9e3c37b54197cfe35bb5e002657d0cb7281fb5e",
       "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
-      "reviewed_commit": "da53e78a13616a61ffcd5abfb75dad02393c6ff7",
+      "reviewed_commit": "99a5c3f619a764b26f94489d5d325167d4469ad3",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-02",
       "disposition": "false_positive",
@@ -10299,7 +10299,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10339,7 +10339,7 @@
       "path": "modules/inventory/demand-observation.php",
       "fingerprint": "4367b9648e995233779a02e1eb132e06875ada2080dcbdd0e32f800ba42f4e8b",
       "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
-      "reviewed_commit": "da53e78a13616a61ffcd5abfb75dad02393c6ff7",
+      "reviewed_commit": "99a5c3f619a764b26f94489d5d325167d4469ad3",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-03",
       "disposition": "false_positive",
@@ -10362,7 +10362,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10402,7 +10402,7 @@
       "path": "modules/reportes/consulta.php",
       "fingerprint": "ad3fe93598fdfbe35bce0a0ded618fc0a76a04ffb3253d2be5ad5b2382237135",
       "source_sha256": "02fbc23f9b8bb7dd1da12142a2ccfd48cffb99adf5c69db58923e7a7d6883c1c",
-      "reviewed_commit": "a347b6d6f462fb00fa348c5cf8fe943406bedd1e",
+      "reviewed_commit": "99a5c3f619a764b26f94489d5d325167d4469ad3",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-04",
       "disposition": "false_positive",
@@ -10425,7 +10425,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10461,6 +10461,11 @@
           "path": "tests/session-auth-http.php",
           "sha256": "153962591f2b71006127a51ab29dae44e0e46e79fb652ddce8529c1ae732a2e3",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
+        },
+        {
+          "path": "tests/reporting.browser.cjs",
+          "sha256": "96fb12c8c7249919bc38f70b6517930a3f43f9dd252c8bcfbf0b354b90017205",
+          "description": "Chromium checks the KPI sample, drilldown and responsive report view."
         }
       ]
     },
@@ -10470,7 +10475,7 @@
       "path": "modules/reportes/seguimiento-calidad.php",
       "fingerprint": "e33c7459e57d26a5507fb176b27f743169e0e9bac051a42d18254a0ac476baa6",
       "source_sha256": "de750b88384461b5ac09c28d305bb790d861b56b0353bf71de02b434d6551773",
-      "reviewed_commit": "da53e78a13616a61ffcd5abfb75dad02393c6ff7",
+      "reviewed_commit": "99a5c3f619a764b26f94489d5d325167d4469ad3",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-05",
       "disposition": "false_positive",
@@ -10493,7 +10498,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "4b3f87a4eac7996821d98aaa41db768a8d9d0911f98485184186a86b9f644597"
+          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10601,7 +10606,7 @@
       "path": "modules/logistica/incidencias.php",
       "fingerprint": "bcd99e9ba32f1fde084ffc4ce536bbc7c6cd1e5f8d116abdc8072c123b327fdb",
       "source_sha256": "a369ade674569e86e20e63a7088842ff8e0000b15c6711967edba89c64baec82",
-      "reviewed_commit": "a347b6d6f462fb00fa348c5cf8fe943406bedd1e",
+      "reviewed_commit": "99a5c3f619a764b26f94489d5d325167d4469ad3",
       "scanner_version": "1.184.0",
       "id": "incident-json-20261130-01",
       "disposition": "false_positive",
@@ -10645,7 +10650,7 @@
         },
         {
           "path": "global/reporting/incidents.php",
-          "sha256": "7575fe68294de1cc89e3e352943d4088bc27a6471f97cfe0557102d6be195d20"
+          "sha256": "5e7b05eb434dff0befd9a90d0887801addf6f999a3501a7bc8a816c8d2affece"
         }
       ],
       "evidence": [
@@ -10673,6 +10678,11 @@
           "path": "tests/reporting-migration-order.php",
           "sha256": "359ff6a69dc852b943af1d96263a76c5eca298a634ee11d614f483cb4033a99b",
           "description": "Isolated QA checks missing source table versus missing referenced document."
+        },
+        {
+          "path": "tests/reporting-incidents-http.php",
+          "sha256": "0b7c8a1f7369a6638111f9c891fcf5de94ba0308797e6c01c5894504fc8bc5eb",
+          "description": "QA checks scoped incident metrics, duration filters, CSV universe and missing data."
         }
       ]
     }
