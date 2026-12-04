@@ -12,14 +12,20 @@ function app_reporting_kpi_select_versions(array $definitions, bool $all): array
     return array_values($latest);
 }
 
-/** The first R33 increment is a methodology catalog, not a historical measurement series. */
-function app_reporting_kpi_catalog(PDO $pdo, array $filters, bool $export): array
+function app_reporting_kpi_authorized_versions(array $definitions, bool $all): array
 {
-    $definitions = array_values(array_filter(app_reporting_kpi_definitions(), static function (array $definition): bool {
+    // A restricted newer version must not make an older one look current.
+    $definitions=app_reporting_kpi_select_versions($definitions,$all);
+    return array_values(array_filter($definitions, static function (array $definition): bool {
         foreach ($definition['permissions'] as $permission) if (!app_can($permission)) return false;
         return true;
     }));
-    $definitions=app_reporting_kpi_select_versions($definitions,$filters['versions']==='all');
+}
+
+/** The first R33 increment is a methodology catalog, not a historical measurement series. */
+function app_reporting_kpi_catalog(PDO $pdo, array $filters, bool $export): array
+{
+    $definitions=app_reporting_kpi_authorized_versions(app_reporting_kpi_definitions(),$filters['versions']==='all');
     $definitions=array_values(array_filter($definitions, static function (array $definition) use ($filters): bool {
         if ($filters['domain']!=='' && $definition['domain']!==$filters['domain']) return false;
         return $filters['q']==='' || mb_stripos($definition['id'].' '.$definition['name'].' '.$definition['objective'], $filters['q'], 0, 'UTF-8')!==false;

@@ -16,6 +16,10 @@ foreach ($frozen as $key=>$digest) if (!isset($seen[$key]) || !hash_equals($dige
 $old=app_reporting_kpi_definitions()[0];$new=$old;$new['version']='0.2';$new['formula']='Fórmula hipotética de prueba';
 $history=app_reporting_kpi_select_versions([$old,$new],true);$current=app_reporting_kpi_select_versions([$old,$new],false);
 if (count($history)!==2 || $history[0]!==$old || count($current)!==1 || $current[0]!==$new) throw new RuntimeException('El cambio de versión reescribió el histórico o no seleccionó la última.');
+$savedUser=$_SESSION['loggedInUser']??null;$_SESSION['loggedInUser']=['ROLE_CODE'=>'qa','PERMISSIONS'=>['sales.view']];
+$new['permissions'][]='reports.cost.view';
+if (app_reporting_kpi_authorized_versions([$old,$new],false)!==[] || app_reporting_kpi_authorized_versions([$old,$new],true)!==[$old]) throw new RuntimeException('Una versión antigua apareció como vigente cuando la nueva fue restringida.');
+if ($savedUser===null) unset($_SESSION['loggedInUser']); else $_SESSION['loggedInUser']=$savedUser;
 $http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
 $url='/modules/reportes/consulta.php?report=R33';
 [$status,$report]=$http->request($url.'&page_size=5');

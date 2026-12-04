@@ -4,4 +4,6 @@ El primer incremento de R33 consulta las once definiciones KPI-V01 a KPI-G02 sol
 
 Las definiciones son registros de código versionados, no una tabla transaccional. Una versión nueva se agrega con el mismo ID y número nuevo; la selección de versión actual conserva los registros anteriores. `tests/fixtures/kpi-definition-fingerprints.json` fija la huella de cada definición incluida para detectar cambios o eliminaciones accidentales. Actualizar la huella de una versión existente requiere una revisión explícita; no es una garantía criptográfica de inmutabilidad ni sustituye un flujo de aprobación. Las fechas de vigencia aún no están aprobadas y no se infieren de la fecha del commit.
 
+La versión más reciente se determina antes de aplicar permisos. Si esa versión no es accesible, la anterior no se presenta como si fuera la actual; al consultar todas las versiones se muestran solo las autorizadas.
+
 El catálogo es **parcial**: faltan series históricas y servicios compartidos reconciliados para las métricas, gestión autorizada y auditada de versiones/metas, vigencia y propietarios aprobados, exportación de ficha en los otros formatos, pruebas representativas de rendimiento y aceptación. Una ficha no implica que el KPI sea medible ni demuestra cobertura operativa. No hay datos simulados o metas por defecto y este incremento no modifica procesos de negocio.
