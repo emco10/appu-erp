@@ -22,8 +22,12 @@ try{
  [$status]=$request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL'],false);authHttpAssert($status===419,'Una lectura POST sin CSRF no fue rechazada.');[$status]=$request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL']);authHttpAssert($status===200,'No consulta con permiso y CSRF válido.');
  [$status] = $request($report);
  authHttpAssert($status === 403, 'Report exposed without base permission.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R33');
+ authHttpAssert($status === 403, 'KPI catalog exposed without reporting permission.');
  $grant = $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id) SELECT ?,id FROM tbl_permission WHERE code=?');
  $grant->execute([$role, 'reports.view']);
+ [$status,$kpiCatalog] = $request('/modules/reportes/consulta.php?report=R33');
+ authHttpAssert($status === 200 && $kpiCatalog['meta']['total_rows']===0, 'KPI catalog exposed domain definitions without domain permission.');
  [$status] = $request($report);
  authHttpAssert($status === 403, 'Report exposed without inventory permission.');
  [$status] = $request('/views/reportes/analisis?report=R08');
@@ -33,6 +37,11 @@ try{
  [$status] = $request('/modules/reportes/consulta.php?report=R01');
  authHttpAssert($status === 403, 'R01 exposed sales data without sales permission.');
  $grant->execute([$role, 'sales.view']);
+ [$status,$kpiCatalog] = $request('/modules/reportes/consulta.php?report=R33');
+ $kpiIds=array_column($kpiCatalog['rows'],'id');
+ authHttpAssert($status===200 && in_array('KPI-V01',$kpiIds,true) && in_array('KPI-V02',$kpiIds,true) && !in_array('KPI-V04',$kpiIds,true) && !in_array('KPI-I01',$kpiIds,true) && !in_array('KPI-G02',$kpiIds,true), 'KPI catalog failed to enforce domain and combined permissions.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R33&format=csv');
+ authHttpAssert($status===403, 'KPI methodology exported without permission.');
  [$status,$salesReport] = $request('/modules/reportes/consulta.php?report=R03');
  authHttpAssert($status === 200 && !in_array('available',array_column($salesReport['columns'],'key'),true),
     'R03 failed or exposed warehouse availability without inventory permission.');
@@ -121,6 +130,8 @@ try{
  authHttpAssert($status===200 && count($costKpis)===1 && (string)$costKpis[0]['value']==='12.34' && $costKpis[0]['unit']==='USD','El perfil autorizado no consulta el costo correcto.');
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.cost.view']);
  $grant->execute([$role,'reports.export']);
+ [$status,,$kpiCsv]=$request('/modules/reportes/consulta.php?report=R33&format=csv');
+ authHttpAssert($status===200 && str_contains($kpiCsv,'KPI-V01') && !str_contains($kpiCsv,'KPI-I01'), 'La exportación de fichas no respetó los dominios autorizados.');
  [$status,,$incidentCsv]=$request($scopedReport.'&format=csv');
  authHttpAssert($status===200 && !str_contains($incidentCsv,'12.34') && !str_contains($incidentCsv,'Costo de reproceso'), 'El CSV expuso costos sin permiso o no respondio correctamente.');
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.export']);

@@ -6,6 +6,7 @@ function app_sidebar_catalog(): array
     return [
         'm_inicio' => ['Inicio', 'tachometer-alt', 'home'],
         'm_gestion' => ['Gestión', 'sliders-h', [
+            'm_r33_kpi_catalog' => ['Indicadores de procesos', 'chart-line', 'reportes/analisis?report=R33'],
             'm_r31_quality_report' => ['Calidad e integridad', 'tasks', 'reportes/analisis?report=R31'],
             'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
             'm_gestion_general' => ['Configuración general', 'cog', 'gestion/index'],
@@ -142,6 +143,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
                 'm_r11_demand' => $reportCode === 'R11',
                 'm_r30_trace_report' => $reportCode === 'R30',
                 'm_r31_quality_report' => $reportCode === 'R31',
+                'm_r33_kpi_catalog' => $reportCode === 'R33',
                 'm_report_catalog' => $reportCode === '',
                 default => true,
             }];

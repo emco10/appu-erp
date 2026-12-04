@@ -17,6 +17,19 @@ function app_reporting_movement_types(): array
 function app_reporting_catalog(): array
 {
     return [
+        'R33' => [
+            'title'=>'Catálogo de indicadores de procesos', 'group'=>'Gestión y auditoría', 'permission'=>'reports.view',
+            'purpose'=>'Consulta definiciones preliminares y disponibilidad de indicadores de tus dominios autorizados.',
+            'source'=>'Registro metodológico versionado de indicadores',
+            'definition'=>'Fichas metodológicas; no representa valores medidos ni metas aprobadas.', 'version'=>'0.1',
+            'filters'=>[
+                'q'=>['type'=>'text','label'=>'Indicador u objetivo'],
+                'domain'=>['type'=>'select','label'=>'Dimensión','empty'=>'Todas','options'=>[
+                    'Ventas'=>'Ventas','Inventario'=>'Inventario','Logística'=>'Logística','Compras'=>'Compras','Gestión'=>'Gestión']],
+                'versions'=>['type'=>'select','label'=>'Versiones','empty'=>'Última versión', 'options'=>['all'=>'Todas las versiones']],
+            ],
+            'sorts'=>['indicator'=>'Indicador'], 'table_title'=>'Fichas metodológicas',
+        ],
         'R01' => [
             'title'=>'Ventas netas y facturación por período','group'=>'Ventas','permission'=>'sales.view',
             'purpose'=>'Consulta bases netas conciliadas de comprobantes y notas de crédito por moneda.',

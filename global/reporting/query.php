@@ -13,6 +13,7 @@ require_once __DIR__ . '/delivery-balances.php';
 require_once __DIR__ . '/delivery-otif.php';
 require_once __DIR__ . '/sales-net.php';
 require_once __DIR__ . '/incidents.php';
+require_once __DIR__ . '/kpi-catalog.php';
 require_once __DIR__ . '/../reporting.php';
 
 const APPU_REPORT_EXPORT_LIMIT = 5000;
@@ -93,6 +94,7 @@ function app_reporting_run(PDO $pdo, string $code, array $report, array $filters
     try {
         $cutoff = new DateTimeImmutable((string) $pdo->query('SELECT NOW(6)')->fetchColumn(), new DateTimeZone('America/Lima'));
         $data = match ($code) {
+            'R33' => app_reporting_kpi_catalog($pdo, $filters, $export),
             'R01' => app_reporting_sales_net($pdo, $filters, $export),
             'R02' => app_reporting_quotations($pdo, $filters, $export),
             'R03' => app_reporting_sales_orders($pdo, $filters, $export),
