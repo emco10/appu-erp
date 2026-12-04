@@ -36,7 +36,7 @@ try {
     $first='20261128_create_reporting_quality_tracking.sql';
     $expected=['20261128_create_reporting_quality_tracking.sql','20261129_create_demand_observations.sql',
         '20261129_create_inventory_counts.sql','20261129_z_create_demand_cancellations.sql','20261129_zz_create_sales_commitment_events.sql',
-        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql','20261130_z_incident_assignments.sql','20261203_incident_reference_changes.sql'];
+        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql','20261130_z_incident_assignments.sql','20261203_incident_reference_changes.sql','20261203_z_incident_rework_cost.sql'];
     $pending=[];
     $insert=$db->prepare('INSERT INTO appu_schema_migrations(version,checksum,baseline) VALUES(?,?,1)');
     foreach ($files as $file) {
@@ -56,7 +56,7 @@ try {
         return $out;
     };
     $out=$run('--apply');
-    if (!str_contains($out,'applied=9')) throw new RuntimeException('El migrador no aplicó las nueve migraciones esperadas.');
+    if (!str_contains($out,'applied=10')) throw new RuntimeException('El migrador no aplicó las diez migraciones esperadas.');
     if (!str_contains($run('--apply'),'applied=0')) throw new RuntimeException('La segunda ejecución no fue idempotente.');
     $count=(int)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN
         ('tbl_reporting_quality_case','tbl_reporting_quality_event','tbl_reporting_quality_snapshot','tbl_demand_observation',
@@ -113,6 +113,22 @@ try {
     $unexpected[0]['previous_data']='{"document_type":null,"document_id":1}';
     $clean=app_incident_redact_reference_events($unexpected);
     if (empty($clean[0]['reference_redacted'])) throw new RuntimeException('Una referencia histórica inválida quedó visible.');
+    app_incident_set_rework_cost($db,$incident,8,'0','PEN',1);
+    app_incident_set_rework_cost($db,$incident,9,'0.00','PEN',1);
+    app_incident_set_rework_cost($db,$incident,9,'12.34','USD',1);
+    try { app_incident_set_rework_cost($db,$incident,9,'3','PEN',1); throw new RuntimeException('Se aceptó un costo obsoleto.'); }
+    catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
+    try { app_incident_set_rework_cost($db,$incident,10,'1.234','PEN',1); throw new RuntimeException('Se aceptó precisión monetaria inválida.'); }
+    catch (InvalidArgumentException $e) { /* No change. */ }
+    try { app_incident_set_rework_cost($db,$incident,10,'1','',1); throw new RuntimeException('Se aceptó costo sin moneda.'); }
+    catch (InvalidArgumentException $e) { /* No change. */ }
+    app_incident_set_rework_cost($db,$incident,10,'','',1);
+    $costEvents=$db->query("SELECT event_type,note,previous_data,new_data FROM tbl_process_incident_event WHERE event_type='COST_CHANGED' ORDER BY revision")->fetchAll();
+    if (count($costEvents)!==3 || json_decode($costEvents[0]['new_data'],true)['amount']!=='0.00' || json_decode($costEvents[2]['new_data'],true)['amount']!==null) throw new RuntimeException('Costo cero, sin medición o historial incorrectos.');
+    $_SESSION['loggedInUser']=['ROLE_CODE'=>'restricted','PERMISSIONS'=>[]];
+    $costHidden=app_incident_redact_reference_events($costEvents);
+    if (empty($costHidden[0]['cost_redacted']) || $costHidden[0]['new_data']!==null) throw new RuntimeException('El historial expuso costos sin permiso.');
+    $_SESSION['loggedInUser']=['ROLE_CODE'=>'admin'];
     $db->rollBack();
     if ((int)$db->query('SELECT COUNT(*) FROM tbl_process_incident_event')->fetchColumn()!==0) throw new RuntimeException('El rollback dejó historial parcial.');
     echo "PASS incident revision conflicts, audit history and transactional rollback\n";

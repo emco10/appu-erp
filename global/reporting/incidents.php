@@ -5,11 +5,16 @@ require_once __DIR__ . '/../process-incident.php';
 function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
 {
     if (!app_can('logistics.view') || !app_can('reports.audit.view')) throw new AppReportingPermissionException('Se requieren permisos de logística y auditoría.');
+    $canCost=app_can('reports.cost.view');
     $columns=[];
     foreach (['id'=>'ID','occurred_at'=>'Ocurrencia','process_code'=>'Proceso','stage_code'=>'Etapa','type_code'=>'Tipo','document'=>'Documento vinculado','document_state'=>'Referencia documental','severity'=>'Gravedad','status'=>'Estado','resolved_at'=>'Resolución','resolution_hours'=>'Horas hasta resolución'] as $key=>$label) {
         $columns[]=['key'=>$key,'label'=>$label,'numeric'=>$key==='resolution_hours'];
     }
     if (!$export) $columns[]=['key'=>'responsible_id','label'=>'Responsable (ID)','numeric'=>true];
+    if ($canCost) {
+        $columns[]=['key'=>'rework_cost','label'=>'Costo de reproceso declarado','numeric'=>true];
+        $columns[]=['key'=>'rework_currency','label'=>'Moneda del costo','numeric'=>false];
+    }
     $result=['meta'=>['page'=>1,'page_size'=>$filters['page_size'],'total_rows'=>0,'currency'=>null,'state'=>'NOT_COMPUTABLE'],
         'columns'=>$columns,'rows'=>[],'charts'=>[],'kpis'=>[], 'warnings'=>[
             'Incluye incidencias registradas sin documento y aquellas vinculadas a tipos de documento autorizados para tu perfil. No representa todos los eventos del proceso.',
@@ -17,6 +22,7 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
             'La mediana y el percentil 90 usan solo resoluciones actuales con fechas válidas y no invertidas. El percentil usa rango más cercano; la cobertura se calcula sobre incidencias resueltas del filtro.',
             'Se omiten descripciones y evidencia; el ID del responsable solo aparece en pantalla. El CSV conserva identificadores de incidencias y documentos. No se calcula tasa ni Pareto sin cobertura validada.',
         ]];
+    if ($canCost) $result['warnings'][]='El costo de reproceso es una medición declarada, en su moneda original; no se convierten ni suman monedas distintas.';
     $exists=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_process_incident'")->fetchColumn();
     if (!$exists) { $result['warnings'][]='La captura de incidencias requiere la migración correspondiente.'; return $result; }
     $catalog=app_document_flow_visible_catalog();
@@ -40,7 +46,8 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     $durations->execute($params);$durationStats=$durations->fetch();$durationCount=(int)$durationStats['sample'];$resolved=(int)$stats['resolved_count'];
     [$page,$size]=app_reporting_page($filters,$total,$export);
     $order=$filters['sort']==='oldest'?'i.occurred_at,i.id':'i.occurred_at DESC,i.id DESC';
-    $q=$pdo->prepare("SELECT i.id,i.occurred_at,i.process_code,i.stage_code,i.type_code,i.document_type,i.document_id,i.responsible_id,i.severity,i.status,i.resolved_at,
+    $costSelect=$canCost ? ',i.rework_cost,i.rework_currency' : '';
+    $q=$pdo->prepare("SELECT i.id,i.occurred_at,i.process_code,i.stage_code,i.type_code,i.document_type,i.document_id,i.responsible_id,i.severity,i.status,i.resolved_at$costSelect,
         CASE WHEN i.status='RESOLVED' AND i.resolved_at>=i.occurred_at THEN ROUND(TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)/3600,2) ELSE NULL END resolution_hours".$where." ORDER BY $order LIMIT $size OFFSET ".(($page-1)*$size));
     $q->execute($params);$result['rows']=$q->fetchAll();
     $presence=app_incident_document_presence($pdo,$result['rows']);

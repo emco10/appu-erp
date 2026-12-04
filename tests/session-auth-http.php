@@ -78,14 +78,20 @@ try{
  authHttpAssert($status === 200 && !in_array($incidentId,array_map('intval',array_column($incidentReport['rows'],'id')),true), 'El reporte expuso una incidencia de otro dominio.');
  $pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,previous_status,new_status,note,previous_data,new_data,actor_id) VALUES(?,2,'REFERENCE_CHANGED','OPEN','OPEN','Referencia sensible',?,?,?)")
     ->execute([$incidentId,json_encode(['document_type'=>'sales_order','document_id'=>2147482801]),json_encode(['document_type'=>null,'document_id'=>null]),$user]);
- $pdo->prepare('UPDATE tbl_process_incident SET document_type=NULL,document_id=NULL,revision=2 WHERE id=?')->execute([$incidentId]);
+ $pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,previous_status,new_status,previous_data,new_data,actor_id) VALUES(?,3,'COST_CHANGED','OPEN','OPEN',?,?,?)")
+    ->execute([$incidentId,json_encode(['amount'=>null,'currency'=>null]),json_encode(['amount'=>'12.34','currency'=>'USD']),$user]);
+ $pdo->prepare("UPDATE tbl_process_incident SET document_type=NULL,document_id=NULL,rework_cost=12.34,rework_currency='USD',revision=3 WHERE id=?")->execute([$incidentId]);
  [$status,$redactedIncident]=$request('/modules/logistica/incidencias.php?id='.$incidentId);
  $event=$redactedIncident['events'][0]??[];
  authHttpAssert($status===200 && !empty($event['reference_redacted']) && $event['previous_data']===null && $event['new_data']===null && $event['note']==='', 'El historial expuso una referencia cuyo permiso fue revocado.');
+ $costEvent=$redactedIncident['events'][1]??[];
+ authHttpAssert(!isset($redactedIncident['incident']['rework_cost']) && !empty($costEvent['cost_redacted']) && $costEvent['new_data']===null, 'El detalle o historial expuso costos sin permiso.');
  $pdo->prepare("UPDATE tbl_process_incident SET document_type='sales_order',document_id=2147482801 WHERE id=?")->execute([$incidentId]);
  $grant->execute([$role,'logistics.manage']);$grant->execute([$role,'reports.audit.manage']);
- [$status]=$request('/modules/logistica/incidencias.php',['action'=>'reference','request_key'=>$key.'_reference','id'=>$incidentId,'revision'=>2,'document_type'=>'','document_id'=>'','reason'=>'Retiro no permitido']);
+ [$status]=$request('/modules/logistica/incidencias.php',['action'=>'reference','request_key'=>$key.'_reference','id'=>$incidentId,'revision'=>3,'document_type'=>'','document_id'=>'','reason'=>'Retiro no permitido']);
  authHttpAssert($status===403, 'La corrección permitió modificar una referencia anterior sin acceso.');
+ [$status]=$request('/modules/logistica/incidencias.php',['action'=>'cost','request_key'=>$key.'_cost','id'=>$incidentId,'revision'=>3,'amount'=>'12.34','currency'=>'USD']);
+ authHttpAssert($status===403, 'Se modificó un costo sin el permiso de costos.');
  [$status,$users] = $request('/modules/logistica/incidencias.php?mode=assignees&q='.rawurlencode($key));
  authHttpAssert($status === 200 && in_array($user,array_map('intval',array_column($users['users'],'id')),true), 'La búsqueda autorizada no encontró el usuario activo.');
  [$status] = $request('/modules/logistica/incidencias.php?mode=assignees&q=x');
@@ -101,6 +107,11 @@ try{
  authHttpAssert($status === 200 && $incidentDetail['incident']['responsible_name']===null, 'La consulta mostró un nombre no autorizado o negó el documento permitido.');
  [$status,$incidentReport] = $request($scopedReport);
  authHttpAssert($status === 200 && in_array($incidentId,array_map('intval',array_column($incidentReport['rows'],'id')),true), 'El reporte ocultó una referencia autorizada.');
+ authHttpAssert(!in_array('rework_cost',array_column($incidentReport['columns'],'key'),true) && !in_array('rework_currency',array_column($incidentReport['columns'],'key'),true), 'El reporte expuso columnas de costos sin permiso.');
+ $grant->execute([$role,'reports.export']);
+ [$status,,$incidentCsv]=$request($scopedReport.'&format=csv');
+ authHttpAssert($status===200 && !str_contains($incidentCsv,'12.34') && !str_contains($incidentCsv,'Costo de reproceso'), 'El CSV expuso costos sin permiso o no respondi? correctamente.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.export']);
  $pdo->prepare("INSERT INTO tbl_process_incident(process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,severity,created_by) VALUES('VENTAS','ORDEN','RETRASO','QA tipo desconocido','2000-01-01 12:00:00','SALES_ORDER',2147482801,'LOW',?)")->execute([$user]);
  $incidentUpper=(int)$pdo->lastInsertId();
  [$status,$incidentReport] = $request($scopedReport);

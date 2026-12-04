@@ -139,7 +139,7 @@ function app_reporting_catalog(): array
             'purpose'=>'Consulta incidencias registradas, estados y tiempos de resolución disponibles.',
             'source'=>'Incidencias de proceso registradas, con referencias autorizadas',
             'definition'=>'Conteos por ocurrencia declarada; mediana y percentil 90 de horas corridas hasta la resolución actual, con cobertura.',
-            'version'=>'0.5',
+            'version'=>'0.6',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],

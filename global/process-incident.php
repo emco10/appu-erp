@@ -134,6 +134,10 @@ function app_incident_change_reference(PDO $pdo, int $id, int $revision, mixed $
 function app_incident_redact_reference_events(array $events): array
 {
     foreach ($events as &$event) {
+        if (($event['event_type']??null)==='COST_CHANGED' && !app_can('reports.cost.view')) {
+            $event['previous_data']=null; $event['new_data']=null; $event['note']=''; $event['cost_redacted']=true;
+            continue;
+        }
         if (($event['event_type']??null)!=='REFERENCE_CHANGED') continue;
         $visible=true;
         foreach (['previous_data','new_data'] as $field) {
@@ -148,6 +152,33 @@ function app_incident_redact_reference_events(array $events): array
     }
     unset($event);
     return $events;
+}
+
+/** An absent measurement differs from zero; decimal input is never parsed as float. */
+function app_incident_set_rework_cost(PDO $pdo, int $id, int $revision, mixed $amount, mixed $currency, int $actor): void
+{
+    if (!$pdo->inTransaction()) throw new LogicException('La incidencia requiere una transacción.');
+    if (!app_can('reports.cost.view')) throw new DomainException('No tienes permiso para gestionar costos.',403);
+    if ($amount==='' || $amount===null) $amount=null;
+    if ($currency==='' || $currency===null) $currency=null;
+    if (($amount===null)!==($currency===null)) throw new InvalidArgumentException('Indica tanto el costo como su moneda, o deja ambos vacíos.');
+    if ($amount!==null) {
+        if (!is_string($amount) || !preg_match('/^(\d{1,10})(?:\.(\d{1,2}))?$/D',$amount,$match)) throw new InvalidArgumentException('El costo debe ser un importe no negativo con hasta dos decimales.');
+        if (!is_string($currency) || !in_array($currency,['PEN','USD','EUR'],true)) throw new InvalidArgumentException('Selecciona una moneda admitida.');
+        $amount=(ltrim($match[1],'0') ?: '0').'.'.str_pad($match[2]??'',2,'0');
+    }
+    $q=$pdo->prepare('SELECT status,revision,rework_cost,rework_currency FROM tbl_process_incident WHERE id=? FOR UPDATE');
+    $q->execute([$id]);$current=$q->fetch(PDO::FETCH_ASSOC);
+    if (!$current) throw new DomainException('La incidencia no existe.',404);
+    if ((int)$current['revision']!==$revision) throw new DomainException('La incidencia cambió; vuelve a consultar.',409);
+    if ($current['status']==='CANCELLED') throw new DomainException('No se puede modificar una incidencia anulada.',409);
+    if ($current['rework_cost']===$amount && $current['rework_currency']===$currency) return;
+    $next=$revision+1;
+    $q=$pdo->prepare('UPDATE tbl_process_incident SET rework_cost=?,rework_currency=?,revision=? WHERE id=? AND revision=?');
+    $q->execute([$amount,$currency,$next,$id,$revision]);
+    if ($q->rowCount()!==1) throw new DomainException('La incidencia cambió; vuelve a consultar.',409);
+    $q=$pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,previous_status,new_status,previous_data,new_data,actor_id) VALUES(?,?,'COST_CHANGED',?,?,?,?,?)");
+    $q->execute([$id,$next,$current['status'],$current['status'],json_encode(['amount'=>$current['rework_cost'],'currency'=>$current['rework_currency']],JSON_THROW_ON_ERROR),json_encode(['amount'=>$amount,'currency'=>$currency],JSON_THROW_ON_ERROR),$actor]);
 }
 
 function app_incident_create(PDO $pdo, array $data, int $actor): int

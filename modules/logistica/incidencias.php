@@ -34,7 +34,8 @@ try {
         $query->execute([trim($search),trim($search)]);$result=['users'=>$query->fetchAll()];
     } elseif ($method === 'GET') {
         $id = $positive($_GET['id'] ?? null);
-        $q = $pdo->prepare('SELECT id,process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,responsible_id,severity,status,resolved_at,created_at,created_by,revision,suspected_cause,confirmed_cause,corrective_action,evidence_description,rework_minutes FROM tbl_process_incident WHERE id=?');
+        $costColumns=app_can('reports.cost.view') ? ',rework_cost,rework_currency' : '';
+        $q = $pdo->prepare('SELECT id,process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,responsible_id,severity,status,resolved_at,created_at,created_by,revision,suspected_cause,confirmed_cause,corrective_action,evidence_description,rework_minutes'.$costColumns.' FROM tbl_process_incident WHERE id=?');
         $q->execute([$id]); $incident = $q->fetch();
         if (!$incident) throw new DomainException('La incidencia no existe.',404);
         app_incident_document_access($incident['document_type']);
@@ -54,13 +55,15 @@ try {
         $q->execute([$id]); $result = ['incident'=>$incident,'events'=>app_incident_redact_reference_events($q->fetchAll())];
     } else {
         $action = $_POST['action'] ?? '';
-        if (!in_array($action, ['create','status','investigation','assignment','reference'], true) || !is_string($_POST['request_key'] ?? null) || $_POST['request_key'] === '') throw new InvalidArgumentException('Indica una acción y una identificación de solicitud válidas.');
+        if (!in_array($action, ['create','status','investigation','assignment','reference','cost'], true) || !is_string($_POST['request_key'] ?? null) || $_POST['request_key'] === '') throw new InvalidArgumentException('Indica una acción y una identificación de solicitud válidas.');
+        if ($action==='cost') app_require_permission('reports.cost.view');
         $allowed = match ($action) {
             'create'=>['action','request_key','process','stage','type','symptom','occurred_at','severity','document_type','document_id'],
             'status'=>['action','request_key','id','revision','status','note'],
             'investigation'=>['action','request_key','id','revision','suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes'],
             'assignment'=>['action','request_key','id','revision','responsible_id'],
             'reference'=>['action','request_key','id','revision','document_type','document_id','reason'],
+            'cost'=>['action','request_key','id','revision','amount','currency'],
         };
         if (array_diff(array_keys($_POST), $allowed)) throw new InvalidArgumentException('La solicitud contiene campos no admitidos.');
         $actor = (int)$_SESSION['loggedInUser']['USERID'];
@@ -86,6 +89,8 @@ try {
                 } elseif ($action === 'reference') {
                     if (!is_string($_POST['reason']??null)) throw new InvalidArgumentException('Indica el motivo del cambio.');
                     app_incident_change_reference($pdo,$id,$revision,$_POST['document_type']??null,$_POST['document_id']??null,$_POST['reason'],$actor);
+                } elseif ($action === 'cost') {
+                    app_incident_set_rework_cost($pdo,$id,$revision,$_POST['amount']??null,$_POST['currency']??null,$actor);
                 } elseif ($action === 'assignment') {
                     $responsible=$_POST['responsible_id']??'';
                     if ($responsible!=='') $responsible=$positive($responsible); else $responsible=null;

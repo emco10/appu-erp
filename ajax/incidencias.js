@@ -83,6 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (investigation) {
         for (const key of ['suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes']) investigation.elements[key].value=incident[key] ?? '';
         investigation.hidden=incident.status==='CANCELLED';
+        const costForm=byId('incident-cost');
+        if (costForm) { costForm.hidden=incident.status==='CANCELLED'; costForm.elements.amount.value=incident.rework_cost ?? ''; costForm.elements.currency.value=incident.rework_currency ?? ''; }
         byId('incident-reference-panel').hidden=incident.status==='CANCELLED';
         byId('incident-reference').reset(); byId('incident-reference-picker').hidden=true;
         byId('incident-reference-document-type').dispatchEvent(new Event('change'));
@@ -99,6 +101,8 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const status of transitions[incident.status] || []) { const option=document.createElement('option'); option.value=status; option.textContent=labels[status]; statusSelect.append(option); }
       } else {
         byId('incident-investigation-readonly').textContent=['Causa sospechada: '+(incident.suspected_cause||'Sin registrar'), 'Causa confirmada: '+(incident.confirmed_cause||'Sin registrar'), 'Acción: '+(incident.corrective_action||'Sin registrar'), 'Evidencia: '+(incident.evidence_description||'Sin registrar'), 'Minutos de reproceso: '+(incident.rework_minutes ?? 'Sin medir')].join(' · ');
+        const costDisplay=byId('incident-cost-readonly');
+        if (costDisplay) costDisplay.textContent='Costo medido: '+(incident.rework_cost===null || incident.rework_cost===undefined ? 'Sin medir' : incident.rework_cost+' '+incident.rework_currency);
       }
       const events=byId('incident-events'); events.replaceChildren();
       for (const event of data.events) {
@@ -116,6 +120,9 @@ document.addEventListener('DOMContentLoaded', () => {
               assignment='Documento: '+reference(before)+' → '+reference(after);
             } catch { assignment='Cambio de referencia no verificable'; }
           }
+        }
+        if (event.event_type==='COST_CHANGED') {
+          assignment=event.cost_redacted ? 'Costo con acceso restringido' : 'Costo medido actualizado';
         }
         row.textContent=[event.created_at, event.event_type, assignment || (event.previous_status ? (labels[event.previous_status]||event.previous_status)+' → '+(labels[event.new_status]||event.new_status) : (labels[event.new_status]||event.new_status)), event.actor_id ? 'Usuario #'+event.actor_id : '', event.note || ''].filter(Boolean).join(' · ');
         events.append(row);
@@ -176,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
       select.value=selected; status.textContent=data.users.length ? 'Selecciona un usuario de los resultados.' : 'No se encontraron usuarios activos.';
     } catch (error) { if (seq===assigneeSequence) status.textContent=error.message || 'No se pudo buscar usuarios.'; }
   });
-  for (const [id,action] of [['incident-create','create'],['incident-investigation','investigation'],['incident-change-status','status'],['incident-assignment','assignment'],['incident-reference','reference']]) {
+  for (const [id,action] of [['incident-create','create'],['incident-investigation','investigation'],['incident-change-status','status'],['incident-assignment','assignment'],['incident-reference','reference'],['incident-cost','cost']]) {
     const form=byId(id); if (form) form.addEventListener('submit',event=>{event.preventDefault();submit(form,action);});
   }
   const initialId=new URLSearchParams(window.location.search).get('id');

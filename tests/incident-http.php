@@ -44,6 +44,24 @@ try {
     $unassign=['action'=>'assignment','request_key'=>$key.'_unassign','id'=>$id,'revision'=>3,'responsible_id'=>''];
     [$status]=$http->request($base,$unassign);
     if ($status!==200) throw new RuntimeException('No se pudo retirar la asignación.');
+    $cost=['action'=>'cost','request_key'=>$key.'_cost','id'=>$id,'revision'=>4,'amount'=>'0','currency'=>'USD'];
+    [$status]=$http->request($base,$cost);
+    if ($status!==200) throw new RuntimeException('No se registró costo cero medido.');
+    [$status]=$http->request($base,$cost);
+    if ($status!==200) throw new RuntimeException('El reintento de costo no fue idempotente.');
+    [$status,$body]=$http->request($base.'?id='.$id);
+    if ($status!==200 || $body['incident']['rework_cost']!=='0.00' || $body['incident']['rework_currency']!=='USD' || (int)$body['incident']['revision']!==5) throw new RuntimeException('El costo cero se confundió con ausencia de medición.');
+    [$status,$costReport]=$http->request($report);
+    $costRows=array_values(array_filter($costReport['rows']??[],static fn($row)=>(int)$row['id']===$id));
+    if ($status!==200 || ($costRows[0]['rework_cost']??null)!=='0.00' || ($costRows[0]['rework_currency']??null)!=='USD') throw new RuntimeException('El reporte no preservó importe y moneda.');
+    $cost2=['action'=>'cost','request_key'=>$key.'_cost2','id'=>$id,'revision'=>5,'amount'=>'12.34','currency'=>'PEN'];
+    [$status]=$http->request($base,$cost2);
+    if ($status!==200) throw new RuntimeException('No se actualizó el costo medido.');
+    $clearCost=['action'=>'cost','request_key'=>$key.'_costclear','id'=>$id,'revision'=>6,'amount'=>'','currency'=>''];
+    [$status]=$http->request($base,$clearCost);
+    if ($status!==200) throw new RuntimeException('No se pudo retirar la medición.');
+    [$status,$body]=$http->request($base.'?id='.$id);
+    if ($status!==200 || $body['incident']['rework_cost']!==null || $body['incident']['rework_currency']!==null) throw new RuntimeException('No se conservó la ausencia de medición.');
     [$status]=$http->request($base,['action'=>'status','request_key'=>$key.'_stale','id'=>$id,'revision'=>1,'status'=>'RESOLVED','note'=>'Resuelto en QA']);
     if ($status!==409) throw new RuntimeException('Se aceptó una revisión obsoleta.');
     $invalid=$input; $invalid['request_key']=$key.'_invalid'; $invalid['type']='DESCONOCIDO';
@@ -107,6 +125,6 @@ try {
         $pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?')->execute([$linkedId]);
     }
     if ($orderId) $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$orderId]);
-    $pdo->prepare("DELETE FROM tbl_document_request WHERE request_key IN (?,?,?,?,?,?,?,?,?,?) AND operation IN ('incident_create','incident_investigation','incident_status','incident_assignment','incident_reference')")
-        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_linked',$key.'_assign',$key.'_unassign',$key.'_ref',$key.'_detach',$key.'_restore']);
+    $pdo->prepare("DELETE FROM tbl_document_request WHERE request_key IN (?,?,?,?,?,?,?,?,?,?,?,?,?) AND operation IN ('incident_create','incident_investigation','incident_status','incident_assignment','incident_reference','incident_cost')")
+        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_linked',$key.'_assign',$key.'_unassign',$key.'_ref',$key.'_detach',$key.'_restore',$key.'_cost',$key.'_cost2',$key.'_costclear']);
 }

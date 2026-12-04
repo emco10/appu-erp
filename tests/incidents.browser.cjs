@@ -11,7 +11,7 @@ const {chromium,expect}=require('@playwright/test');
       page.on('pageerror',error=>errors.push(error.message));
       const hostile='<img src=x onerror=alert(1)>';
       const fixture={incident:{id:42,revision:1,process_code:'LOGISTICA',stage_code:'ENTREGA',type_code:'RETRASO',symptom:hostile,
-        severity:'MEDIUM',status:'OPEN',occurred_at:'2026-11-29 10:00:00',document_type:'sales_order',document_id:100,document_label:'Orden de venta',document_state:'PRESENT',suspected_cause:hostile,confirmed_cause:'',corrective_action:'',evidence_description:'',rework_minutes:null},
+        severity:'MEDIUM',status:'OPEN',occurred_at:'2026-11-29 10:00:00',document_type:'sales_order',document_id:100,document_label:'Orden de venta',document_state:'PRESENT',suspected_cause:hostile,confirmed_cause:'',corrective_action:'',evidence_description:'',rework_minutes:null,rework_cost:'0.00',rework_currency:'USD'},
         events:[{event_type:'CREATED',created_at:'2026-11-29 10:00:00',new_status:'OPEN',note:hostile}]};
       await page.route('**/modules/logistica/incidencias.php**',async route=>{
         if(new URL(route.request().url()).searchParams.get('mode')==='documents') {
@@ -106,6 +106,16 @@ const {chromium,expect}=require('@playwright/test');
       await expect.poll(()=>posts.length).toBe(7);
       assert.equal(posts[6].body.get('action'),'reference');
       assert.equal(posts[6].body.get('document_type'),'sales_order');assert.equal(posts[6].body.get('document_id'),'100');
+      await expect(page.locator('#incident-message')).toContainText('Incidencia consultada');
+      await expect(page.getByLabel('Importe medido')).toHaveValue('0.00');
+      await expect(page.getByLabel('Moneda del costo')).toHaveValue('USD');
+      await page.getByLabel('Importe medido').fill('12.34');
+      await page.getByLabel('Moneda del costo').selectOption('PEN');
+      await page.getByRole('button',{name:'Guardar costo medido'}).click();
+      await expect.poll(()=>posts.length).toBe(8);
+      assert.equal(posts[7].body.get('action'),'cost');
+      assert.equal(posts[7].body.get('amount'),'12.34');
+      assert.equal(posts[7].body.get('currency'),'PEN');
       await expect(page.locator('#incident-message')).toContainText('Incidencia consultada');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       await page.goto('/views/logistica/incidencias?id=42');

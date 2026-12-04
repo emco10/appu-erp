@@ -63,12 +63,19 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
      <div class="form-group"><label for="incident-rework">Minutos de reproceso medidos</label><input id="incident-rework" name="rework_minutes" type="number" min="0" max="10000000" step="1" class="form-control"><small>Déjalo vacío si no se midió.</small></div>
      <button type="submit" class="btn btn-primary">Guardar investigación</button>
     </form><hr>
+    <?php if (app_can('reports.cost.view')): ?>
+    <form id="incident-cost"><h3 class="h6">Costo de reproceso medido</h3>
+     <div class="form-row"><div class="col-md-5 form-group"><label for="incident-cost-amount">Importe medido</label><input id="incident-cost-amount" name="amount" type="text" inputmode="decimal" maxlength="13" pattern="[0-9]{1,10}(\.[0-9]{1,2})?" class="form-control"><small>Usa punto decimal; vacío significa no medido.</small></div>
+     <div class="col-md-4 form-group"><label for="incident-cost-currency">Moneda del costo</label><select id="incident-cost-currency" name="currency" class="form-control"><option value="">Sin moneda</option><option value="PEN">PEN</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div></div>
+     <button type="submit" class="btn btn-outline-primary">Guardar costo medido</button>
+    </form><hr>
+    <?php endif; ?>
     <form id="incident-change-status"><h3 class="h6">Cambiar estado</h3><div class="form-row">
      <div class="col-md-4 form-group"><label for="incident-new-status">Nuevo estado</label><select id="incident-new-status" name="status" class="form-control" required><option value="">Seleccionar</option><option value="OPEN">Abierta</option><option value="IN_PROGRESS">En curso</option><option value="RESOLVED">Resuelta</option><option value="CANCELLED">Anulada</option></select></div>
      <div class="col-md-8 form-group"><label for="incident-note">Motivo del cambio</label><input id="incident-note" name="note" minlength="5" maxlength="500" class="form-control" required></div></div>
      <button type="submit" class="btn btn-outline-primary">Actualizar estado</button>
     </form>
-    <?php else: ?><h3 class="h6">Investigación</h3><p id="incident-investigation-readonly"></p><?php endif; ?>
+    <?php else: ?><h3 class="h6">Investigación</h3><p id="incident-investigation-readonly"></p><?php if (app_can('reports.cost.view')): ?><p id="incident-cost-readonly"></p><?php endif; ?><?php endif; ?>
     <hr><h3 class="h6">Historial registrado</h3><ul id="incident-events" class="pl-3"></ul>
    </div>
   </section>
