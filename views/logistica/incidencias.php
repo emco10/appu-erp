@@ -38,6 +38,19 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
    <div class="card-header"><h2 class="h5 mb-0" id="incident-heading"></h2></div><div class="card-body">
     <p id="incident-summary"></p><p id="incident-symptom-display"></p><p id="incident-responsible-display"></p><p id="incident-document" hidden><a id="incident-document-link"></a></p>
     <?php if ($incidentCanManage): ?>
+    <details id="incident-reference-panel" class="mb-3"><summary>Corregir documento vinculado</summary>
+     <form id="incident-reference" class="pt-3">
+      <div class="form-group"><label for="incident-reference-mode">Acción sobre el vínculo</label><select id="incident-reference-mode" class="form-control" required><option value="">Seleccionar acción</option><option value="replace">Vincular otro documento</option><option value="remove">Retirar vínculo</option></select></div>
+      <div id="incident-reference-picker" hidden>
+       <div class="form-row"><div class="col-md-4 form-group"><label for="incident-reference-document-type">Tipo del nuevo documento</label><select id="incident-reference-document-type" name="document_type" class="form-control"><option value="">Seleccionar tipo</option><?php foreach (app_document_flow_visible_catalog() as $type=>$config): ?><option value="<?= e($type) ?>"><?= e($config['label']) ?></option><?php endforeach; ?></select></div>
+       <div class="col-md-5 form-group"><label for="incident-reference-document-search">Número del nuevo documento</label><input id="incident-reference-document-search" type="search" maxlength="50" class="form-control"></div><div class="col-md-auto form-group align-self-center"><button id="incident-reference-document-search-button" type="button" class="btn btn-outline-secondary">Buscar nuevo documento</button></div></div>
+       <p id="incident-reference-document-search-message" role="status" aria-live="polite"></p>
+       <div class="form-group"><label for="incident-reference-document-id">Nuevo documento encontrado</label><select id="incident-reference-document-id" name="document_id" class="form-control"><option value="">Seleccionar documento</option></select></div>
+      </div>
+      <div class="form-group"><label for="incident-reference-reason">Motivo de la corrección</label><input id="incident-reference-reason" name="reason" minlength="5" maxlength="500" class="form-control" required></div>
+      <button type="submit" class="btn btn-outline-primary">Guardar corrección</button>
+     </form>
+    </details>
     <form id="incident-assignment"><h3 class="h6">Responsable</h3>
      <div class="form-row align-items-end"><div class="col-md-6 form-group"><label for="incident-assignee-search">Buscar usuario por nombre o usuario</label><input id="incident-assignee-search" type="search" maxlength="50" class="form-control"><small>Ingresa al menos dos caracteres.</small></div><div class="col-md-auto form-group"><button id="incident-assignee-search-button" type="button" class="btn btn-outline-secondary">Buscar usuario</button></div></div>
      <p id="incident-assignee-message" role="status" aria-live="polite"></p>

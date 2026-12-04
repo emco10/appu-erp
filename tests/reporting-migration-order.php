@@ -36,7 +36,7 @@ try {
     $first='20261128_create_reporting_quality_tracking.sql';
     $expected=['20261128_create_reporting_quality_tracking.sql','20261129_create_demand_observations.sql',
         '20261129_create_inventory_counts.sql','20261129_z_create_demand_cancellations.sql','20261129_zz_create_sales_commitment_events.sql',
-        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql','20261130_z_incident_assignments.sql'];
+        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql','20261130_z_incident_assignments.sql','20261203_incident_reference_changes.sql'];
     $pending=[];
     $insert=$db->prepare('INSERT INTO appu_schema_migrations(version,checksum,baseline) VALUES(?,?,1)');
     foreach ($files as $file) {
@@ -56,7 +56,7 @@ try {
         return $out;
     };
     $out=$run('--apply');
-    if (!str_contains($out,'applied=8')) throw new RuntimeException('El migrador no aplicó las ocho migraciones esperadas.');
+    if (!str_contains($out,'applied=9')) throw new RuntimeException('El migrador no aplicó las nueve migraciones esperadas.');
     if (!str_contains($run('--apply'),'applied=0')) throw new RuntimeException('La segunda ejecución no fue idempotente.');
     $count=(int)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN
         ('tbl_reporting_quality_case','tbl_reporting_quality_event','tbl_reporting_quality_snapshot','tbl_demand_observation',
@@ -96,6 +96,23 @@ try {
     catch (InvalidArgumentException $e) { /* No change or audit event. */ }
     $history=$db->query("SELECT previous_data,new_data FROM tbl_process_incident_event WHERE event_type='ASSIGNMENT_CHANGED' ORDER BY revision")->fetchAll();
     if (count($history)!==2 || json_decode($history[0]['new_data'],true)['responsible_id']!==1 || json_decode($history[1]['new_data'],true)['responsible_id']!==null) throw new RuntimeException('La asignación no conserva cambios de responsable.');
+    $db->exec('INSERT INTO tbl_sales_order(id) VALUES(1)');
+    app_incident_change_reference($db,$incident,6,'sales_order',1,'Enlace verificado',1);
+    try { app_incident_change_reference($db,$incident,6,null,null,'Intento obsoleto',1); throw new RuntimeException('Se aceptó referencia obsoleta.'); }
+    catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
+    app_incident_change_reference($db,$incident,7,null,null,'Retiro verificado',1);
+    $referenceEvents=$db->query("SELECT event_type,note,previous_data,new_data FROM tbl_process_incident_event WHERE event_type='REFERENCE_CHANGED' ORDER BY revision")->fetchAll();
+    if (count($referenceEvents)!==2 || json_decode($referenceEvents[0]['new_data'],true)['document_id']!==1) throw new RuntimeException('No se conservó la referencia histórica.');
+    $_SESSION['loggedInUser']=['ROLE_CODE'=>'restricted','PERMISSIONS'=>[]];
+    $redacted=app_incident_redact_reference_events($referenceEvents);
+    if (empty($redacted[0]['reference_redacted']) || $redacted[0]['previous_data']!==null || $redacted[0]['new_data']!==null || $redacted[0]['note']!=='') throw new RuntimeException('El historial expuso una referencia restringida.');
+    $_SESSION['loggedInUser']=['ROLE_CODE'=>'admin'];
+    $unexpected=[['event_type'=>'REFERENCE_CHANGED','note'=>'QA','previous_data'=>'{"document_type":null,"document_id":null,"extra":"secreto"}','new_data'=>'{"document_type":"sales_order","document_id":1}']];
+    $clean=app_incident_redact_reference_events($unexpected);
+    if (str_contains($clean[0]['previous_data'],'secreto')) throw new RuntimeException('El historial expuso campos inesperados.');
+    $unexpected[0]['previous_data']='{"document_type":null,"document_id":1}';
+    $clean=app_incident_redact_reference_events($unexpected);
+    if (empty($clean[0]['reference_redacted'])) throw new RuntimeException('Una referencia histórica inválida quedó visible.');
     $db->rollBack();
     if ((int)$db->query('SELECT COUNT(*) FROM tbl_process_incident_event')->fetchColumn()!==0) throw new RuntimeException('El rollback dejó historial parcial.');
     echo "PASS incident revision conflicts, audit history and transactional rollback\n";

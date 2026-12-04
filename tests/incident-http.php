@@ -73,14 +73,29 @@ try {
     [$status,$reportBody]=$http->request($report);
     $linkedRows=array_values(array_filter($reportBody['rows']??[],static fn($row)=>(int)$row['id']===$linkedId));
     if ($status!==200 || count($linkedRows)!==1 || $linkedRows[0]['document_state']!=='Encontrado' || empty($linkedRows[0]['document_path'])) throw new RuntimeException('R22 no mostró la referencia disponible.');
+    $detach=['action'=>'reference','request_key'=>$key.'_detach','id'=>$linkedId,'revision'=>1,'document_type'=>'','document_id'=>'','reason'=>'Revisar vinculación'];
+    [$status]=$http->request($base,$detach);
+    if ($status!==200) throw new RuntimeException('No se pudo retirar la referencia para corregirla.');
+    $restore=['action'=>'reference','request_key'=>$key.'_restore','id'=>$linkedId,'revision'=>2,'document_type'=>'sales_order','document_id'=>$orderId,'reason'=>'Vincular documento comprobado'];
+    [$status]=$http->request($base,$restore);
+    if ($status!==200) throw new RuntimeException('No se pudo vincular el documento comprobado.');
+    [$status,$body]=$http->request($base.'?id='.$linkedId);
+    if ($status!==200 || $body['incident']['document_state']!=='PRESENT' || (int)$body['incident']['revision']!==3 || count($body['events'])!==3) throw new RuntimeException('La referencia corregida no conservó su historial.');
     $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$orderId]);$orderId=0;
     [$status,$body]=$http->request($base.'?id='.$linkedId);
-    if ($status!==200 || $body['incident']['document_state']!=='MISSING' || count($body['events'])!==1) throw new RuntimeException('La referencia ausente ocultó la incidencia o su historial.');
+    if ($status!==200 || $body['incident']['document_state']!=='MISSING' || count($body['events'])!==3) throw new RuntimeException('La referencia ausente ocultó la incidencia o su historial.');
     [$status,$reportBody]=$http->request($report);
     $linkedRows=array_values(array_filter($reportBody['rows']??[],static fn($row)=>(int)$row['id']===$linkedId));
     if ($status!==200 || count($linkedRows)!==1 || $linkedRows[0]['document_state']!=='No encontrado' || isset($linkedRows[0]['document_path'])) throw new RuntimeException('R22 no identificó una referencia ausente.');
     [$status,,$csv]=$http->request($report.'&format=csv');
     if ($status!==200 || !str_contains($csv,'No encontrado')) throw new RuntimeException('El CSV no informa la referencia ausente.');
+    $correction=['action'=>'reference','request_key'=>$key.'_ref','id'=>$linkedId,'revision'=>3,'document_type'=>'','document_id'=>'','reason'=>'Retirar referencia no encontrada'];
+    [$status]=$http->request($base,$correction);
+    if ($status!==200) throw new RuntimeException('No se pudo retirar la referencia ausente.');
+    [$status]=$http->request($base,$correction);
+    if ($status!==200) throw new RuntimeException('El reintento de corrección no fue idempotente.');
+    [$status,$body]=$http->request($base.'?id='.$linkedId);
+    if ($status!==200 || $body['incident']['document_state']!=='NONE' || (int)$body['incident']['revision']!==4 || count($body['events'])!==4 || $body['events'][3]['event_type']!=='REFERENCE_CHANGED') throw new RuntimeException('La corrección no conservó el historial esperado.');
     echo "PASS incident HTTP creation, retries, classification, investigation and stale revision\n";
 } finally {
     if ($id) {
@@ -92,6 +107,6 @@ try {
         $pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?')->execute([$linkedId]);
     }
     if ($orderId) $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$orderId]);
-    $pdo->prepare("DELETE FROM tbl_document_request WHERE request_key IN (?,?,?,?,?,?,?) AND operation IN ('incident_create','incident_investigation','incident_status','incident_assignment')")
-        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_linked',$key.'_assign',$key.'_unassign']);
+    $pdo->prepare("DELETE FROM tbl_document_request WHERE request_key IN (?,?,?,?,?,?,?,?,?,?) AND operation IN ('incident_create','incident_investigation','incident_status','incident_assignment','incident_reference')")
+        ->execute([$key,$key.'_update',$key.'_stale',$key.'_invalid',$key.'_linked',$key.'_assign',$key.'_unassign',$key.'_ref',$key.'_detach',$key.'_restore']);
 }

@@ -76,7 +76,16 @@ try{
  $scopedReport='/modules/reportes/consulta.php?report=R22&date_from=2000-01-01&date_to=2000-01-01';
  [$status,$incidentReport] = $request($scopedReport);
  authHttpAssert($status === 200 && !in_array($incidentId,array_map('intval',array_column($incidentReport['rows'],'id')),true), 'El reporte expuso una incidencia de otro dominio.');
+ $pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,previous_status,new_status,note,previous_data,new_data,actor_id) VALUES(?,2,'REFERENCE_CHANGED','OPEN','OPEN','Referencia sensible',?,?,?)")
+    ->execute([$incidentId,json_encode(['document_type'=>'sales_order','document_id'=>2147482801]),json_encode(['document_type'=>null,'document_id'=>null]),$user]);
+ $pdo->prepare('UPDATE tbl_process_incident SET document_type=NULL,document_id=NULL,revision=2 WHERE id=?')->execute([$incidentId]);
+ [$status,$redactedIncident]=$request('/modules/logistica/incidencias.php?id='.$incidentId);
+ $event=$redactedIncident['events'][0]??[];
+ authHttpAssert($status===200 && !empty($event['reference_redacted']) && $event['previous_data']===null && $event['new_data']===null && $event['note']==='', 'El historial expuso una referencia cuyo permiso fue revocado.');
+ $pdo->prepare("UPDATE tbl_process_incident SET document_type='sales_order',document_id=2147482801 WHERE id=?")->execute([$incidentId]);
  $grant->execute([$role,'logistics.manage']);$grant->execute([$role,'reports.audit.manage']);
+ [$status]=$request('/modules/logistica/incidencias.php',['action'=>'reference','request_key'=>$key.'_reference','id'=>$incidentId,'revision'=>2,'document_type'=>'','document_id'=>'','reason'=>'Retiro no permitido']);
+ authHttpAssert($status===403, 'La corrección permitió modificar una referencia anterior sin acceso.');
  [$status,$users] = $request('/modules/logistica/incidencias.php?mode=assignees&q='.rawurlencode($key));
  authHttpAssert($status === 200 && in_array($user,array_map('intval',array_column($users['users'],'id')),true), 'La búsqueda autorizada no encontró el usuario activo.');
  [$status] = $request('/modules/logistica/incidencias.php?mode=assignees&q=x');
@@ -184,5 +193,5 @@ try{
  [$status]=$request('/modules/gestion/configuracion.php');authHttpAssert($status===403,'El permiso revocado sigue activo en la sesión.');$pdo->prepare('UPDATE tbl_user SET active_status=0 WHERE id=?')->execute([$user]);[$status]=$request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL']);authHttpAssert($status===401,'La sesión del usuario desactivado mantiene acceso.');
  echo "PASS HTTP real login CSRF live permission grant/revoke and inactive session invalidation\n";
 }catch(Throwable $error){fwrite(STDERR,'FAIL session auth HTTP: '.$error->getMessage().PHP_EOL);$failed=true;}
-finally{foreach($flowIds as $flowId)$pdo->prepare('DELETE FROM tbl_document_flow WHERE id=?')->execute([$flowId]);foreach([$incidentId,$incidentUpper] as $caseId)if($caseId)$pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?')->execute([$caseId]);if($user)$pdo->prepare('DELETE FROM tbl_user WHERE id=?')->execute([$user]);if($employee)$pdo->prepare('DELETE FROM tbl_employee WHERE id=?')->execute([$employee]);if($role){$pdo->prepare('DELETE FROM tbl_role_permission WHERE role_id=?')->execute([$role]);$pdo->prepare('DELETE FROM tbl_role WHERE id=?')->execute([$role]);}}
+finally{foreach($flowIds as $flowId)$pdo->prepare('DELETE FROM tbl_document_flow WHERE id=?')->execute([$flowId]);foreach([$incidentId,$incidentUpper] as $caseId)if($caseId){$pdo->prepare('DELETE FROM tbl_process_incident_event WHERE incident_id=?')->execute([$caseId]);$pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?')->execute([$caseId]);}if($user)$pdo->prepare('DELETE FROM tbl_user WHERE id=?')->execute([$user]);if($employee)$pdo->prepare('DELETE FROM tbl_employee WHERE id=?')->execute([$employee]);if($role){$pdo->prepare('DELETE FROM tbl_role_permission WHERE role_id=?')->execute([$role]);$pdo->prepare('DELETE FROM tbl_role WHERE id=?')->execute([$role]);}}
 exit($failed?1:0);

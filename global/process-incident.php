@@ -108,6 +108,48 @@ function app_incident_validate_document(PDO $pdo, mixed $type, mixed $id): array
     return [$type,(int)$id];
 }
 
+/** Reference changes preserve both endpoints in a versioned audit event. */
+function app_incident_change_reference(PDO $pdo, int $id, int $revision, mixed $type, mixed $documentId, string $reason, int $actor): void
+{
+    if (!$pdo->inTransaction()) throw new LogicException('La incidencia requiere una transacción.');
+    $reason=app_incident_text($reason,5);
+    $q=$pdo->prepare('SELECT status,revision,document_type,document_id FROM tbl_process_incident WHERE id=? FOR UPDATE');
+    $q->execute([$id]);$current=$q->fetch(PDO::FETCH_ASSOC);
+    if (!$current) throw new DomainException('La incidencia no existe.',404);
+    if ((int)$current['revision']!==$revision) throw new DomainException('La incidencia cambió; vuelve a consultar.',409);
+    if ($current['status']==='CANCELLED') throw new DomainException('No se puede modificar una incidencia anulada.',409);
+    app_incident_document_access($current['document_type']);
+    [$newType,$newId]=app_incident_validate_document($pdo,$type,$documentId);
+    $oldId=$current['document_id']===null ? null : (int)$current['document_id'];
+    if ($current['document_type']===$newType && $oldId===$newId) return;
+    $next=$revision+1;
+    $q=$pdo->prepare('UPDATE tbl_process_incident SET document_type=?,document_id=?,revision=? WHERE id=? AND revision=?');
+    $q->execute([$newType,$newId,$next,$id,$revision]);
+    if ($q->rowCount()!==1) throw new DomainException('La incidencia cambió; vuelve a consultar.',409);
+    $q=$pdo->prepare("INSERT INTO tbl_process_incident_event(incident_id,revision,event_type,previous_status,new_status,note,previous_data,new_data,actor_id) VALUES(?,?,'REFERENCE_CHANGED',?,?,?,?,?,?)");
+    $q->execute([$id,$next,$current['status'],$current['status'],$reason,json_encode(['document_type'=>$current['document_type'],'document_id'=>$oldId],JSON_THROW_ON_ERROR),json_encode(['document_type'=>$newType,'document_id'=>$newId],JSON_THROW_ON_ERROR),$actor]);
+}
+
+/** An event can outlive the user's permission to read either referenced document. */
+function app_incident_redact_reference_events(array $events): array
+{
+    foreach ($events as &$event) {
+        if (($event['event_type']??null)!=='REFERENCE_CHANGED') continue;
+        $visible=true;
+        foreach (['previous_data','new_data'] as $field) {
+            $value=json_decode((string)($event[$field]??''),true);
+            if (!is_array($value) || !array_key_exists('document_type',$value) || !array_key_exists('document_id',$value)) { $visible=false; break; }
+            $type=$value['document_type'];$id=$value['document_id'];
+            if (($type===null && $id!==null) || ($type!==null && (!is_int($id) || $id<1))) { $visible=false; break; }
+            if ($type!==null && (!is_string($type) || !isset(app_document_flow_catalog()[$type]) || !app_can(app_document_flow_catalog()[$type]['permission']))) { $visible=false; break; }
+            $event[$field]=json_encode(['document_type'=>$type,'document_id'=>$id],JSON_THROW_ON_ERROR);
+        }
+        if (!$visible) { $event['previous_data']=null; $event['new_data']=null; $event['note']=''; $event['reference_redacted']=true; }
+    }
+    unset($event);
+    return $events;
+}
+
 function app_incident_create(PDO $pdo, array $data, int $actor): int
 {
     if (!$pdo->inTransaction()) throw new LogicException('La incidencia requiere una transacción.');

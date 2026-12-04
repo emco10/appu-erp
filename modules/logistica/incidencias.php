@@ -51,15 +51,16 @@ try {
             if ($identity) $incident['responsible_name']=$identity['name'].' (@'.$identity['username'].')'.((int)$identity['user_active'] && (int)$identity['employee_active'] ? '' : ' (inactivo)');
         }
         $q = $pdo->prepare('SELECT revision,event_type,previous_status,new_status,note,previous_data,new_data,actor_id,created_at FROM tbl_process_incident_event WHERE incident_id=? ORDER BY revision');
-        $q->execute([$id]); $result = ['incident'=>$incident,'events'=>$q->fetchAll()];
+        $q->execute([$id]); $result = ['incident'=>$incident,'events'=>app_incident_redact_reference_events($q->fetchAll())];
     } else {
         $action = $_POST['action'] ?? '';
-        if (!in_array($action, ['create','status','investigation','assignment'], true) || !is_string($_POST['request_key'] ?? null) || $_POST['request_key'] === '') throw new InvalidArgumentException('Indica una acción y una identificación de solicitud válidas.');
+        if (!in_array($action, ['create','status','investigation','assignment','reference'], true) || !is_string($_POST['request_key'] ?? null) || $_POST['request_key'] === '') throw new InvalidArgumentException('Indica una acción y una identificación de solicitud válidas.');
         $allowed = match ($action) {
             'create'=>['action','request_key','process','stage','type','symptom','occurred_at','severity','document_type','document_id'],
             'status'=>['action','request_key','id','revision','status','note'],
             'investigation'=>['action','request_key','id','revision','suspected_cause','confirmed_cause','corrective_action','evidence_description','rework_minutes'],
             'assignment'=>['action','request_key','id','revision','responsible_id'],
+            'reference'=>['action','request_key','id','revision','document_type','document_id','reason'],
         };
         if (array_diff(array_keys($_POST), $allowed)) throw new InvalidArgumentException('La solicitud contiene campos no admitidos.');
         $actor = (int)$_SESSION['loggedInUser']['USERID'];
@@ -72,6 +73,7 @@ try {
             if (!$reference) throw new DomainException('La incidencia no existe.',404);
             app_incident_document_access($reference['document_type']);
         }
+        if ($action === 'reference') app_incident_validate_document($pdo,$_POST['document_type']??null,$_POST['document_id']??null);
         $operation = 'incident_'.$action;
         $result = app_document_request_start($pdo,$operation,$_POST,$actor);
         if (!$result) {
@@ -81,6 +83,9 @@ try {
                 if ($action === 'status') {
                     if (!is_string($_POST['status'] ?? null) || !is_string($_POST['note'] ?? null)) throw new InvalidArgumentException('Indica el estado y motivo.');
                     app_incident_change_status($pdo,$id,$revision,$_POST['status'],$_POST['note'],$actor);
+                } elseif ($action === 'reference') {
+                    if (!is_string($_POST['reason']??null)) throw new InvalidArgumentException('Indica el motivo del cambio.');
+                    app_incident_change_reference($pdo,$id,$revision,$_POST['document_type']??null,$_POST['document_id']??null,$_POST['reason'],$actor);
                 } elseif ($action === 'assignment') {
                     $responsible=$_POST['responsible_id']??'';
                     if ($responsible!=='') $responsible=$positive($responsible); else $responsible=null;
