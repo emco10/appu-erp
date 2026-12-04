@@ -14,6 +14,7 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
         'columns'=>$columns,'rows'=>[],'charts'=>[],'kpis'=>[], 'warnings'=>[
             'Incluye incidencias registradas sin documento y aquellas vinculadas a tipos de documento autorizados para tu perfil. No representa todos los eventos del proceso.',
             'Las horas son corridas desde la ocurrencia declarada hasta la resolución actual. Las incidencias reabiertas no tienen tiempo de resolución actual.',
+            'La mediana y el percentil 90 usan solo resoluciones actuales con fechas válidas y no invertidas. El percentil usa rango más cercano; la cobertura se calcula sobre incidencias resueltas del filtro.',
             'Se omiten descripciones y evidencia; el ID del responsable solo aparece en pantalla. El CSV conserva identificadores de incidencias y documentos. No se calcula tasa ni Pareto sin cobertura validada.',
         ]];
     $exists=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_process_incident'")->fetchColumn();
@@ -27,8 +28,16 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     foreach (['status','process_code','stage_code','type_code'] as $field) {
         if ($filters[$field]!=='') { $where.=" AND i.$field=?"; $params[]=$filters[$field]; }
     }
-    $q=$pdo->prepare("SELECT COUNT(*) total, SUM(status IN ('OPEN','IN_PROGRESS')) open_count, SUM(status='RESOLVED') resolved_count, SUM(status='CANCELLED') cancelled_count".$where);
+    $validDuration="(i.status='RESOLVED' AND TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)>=0)";
+    if ($filters['resolution_coverage']==='valid') $where.=' AND '.$validDuration;
+    elseif ($filters['resolution_coverage']==='invalid') $where.=" AND i.status='RESOLVED' AND COALESCE(TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)>=0,0)=0";
+    $q=$pdo->prepare("SELECT COUNT(*) total, SUM(status='OPEN') open_count, SUM(status='IN_PROGRESS') progress_count, SUM(status='RESOLVED') resolved_count, SUM(status='CANCELLED') cancelled_count".$where);
     $q->execute($params);$stats=$q->fetch();$total=(int)$stats['total'];
+    $seconds='TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)';
+    $durations=$pdo->prepare("SELECT COUNT(*) sample, AVG(CASE WHEN row_position IN (FLOOR((population_count+1)/2),FLOOR((population_count+2)/2)) THEN duration_seconds END)/3600 AS median_hours,
+        MAX(CASE WHEN row_position=CEIL(population_count*0.9) THEN duration_seconds END)/3600 AS p90_hours
+        FROM (SELECT $seconds AS duration_seconds,ROW_NUMBER() OVER (ORDER BY $seconds,i.id) AS row_position,COUNT(*) OVER () AS population_count".$where.' AND '.$validDuration.') durations');
+    $durations->execute($params);$durationStats=$durations->fetch();$durationCount=(int)$durationStats['sample'];$resolved=(int)$stats['resolved_count'];
     [$page,$size]=app_reporting_page($filters,$total,$export);
     $order=$filters['sort']==='oldest'?'i.occurred_at,i.id':'i.occurred_at DESC,i.id DESC';
     $q=$pdo->prepare("SELECT i.id,i.occurred_at,i.process_code,i.stage_code,i.type_code,i.document_type,i.document_id,i.responsible_id,i.severity,i.status,i.resolved_at,
@@ -49,12 +58,20 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     }
     unset($row);
     $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'READY':'NO_DATA'];
-    foreach (['open_count'=>'Abiertas o en curso','resolved_count'=>'Resueltas','cancelled_count'=>'Anuladas'] as $key=>$label) {
-        $result['kpis'][]=['label'=>$label,'value'=>$total?(int)$stats[$key]:null,'unit'=>'incidencias','sample_size'=>$total];
+    foreach (['open_count'=>['Abiertas','OPEN'],'progress_count'=>['En curso','IN_PROGRESS'],'resolved_count'=>['Resueltas','RESOLVED'],'cancelled_count'=>['Anuladas','CANCELLED']] as $key=>[$label,$status]) {
+        $result['kpis'][]=['label'=>$label,'value'=>$total?(int)$stats[$key]:null,'unit'=>'incidencias','sample_size'=>$total,'filter'=>['status'=>$status]];
     }
+    $durationFilter=['status'=>'RESOLVED','resolution_coverage'=>'valid'];
+    $result['kpis'][]=['label'=>'Mediana de resolución','value'=>$durationCount?round((float)$durationStats['median_hours'],2):null,'unit'=>'horas','sample_size'=>$durationCount,'filter'=>$durationFilter];
+    $result['kpis'][]=['label'=>'Percentil 90 de resolución','value'=>$durationCount?round((float)$durationStats['p90_hours'],2):null,'unit'=>'horas','sample_size'=>$durationCount,'filter'=>$durationFilter];
+    $result['kpis'][]=['label'=>'Cobertura de duración','value'=>$resolved?round(100*$durationCount/$resolved,2):null,'unit'=>'%','numerator'=>$durationCount,'denominator'=>$resolved,'sample_size'=>$resolved,'filter'=>$durationFilter];
     if (!$export && $total) {
-        $q=$pdo->prepare('SELECT i.type_code label, COUNT(*) value'.$where.' GROUP BY i.type_code ORDER BY value DESC,label');$q->execute($params);
-        $result['charts'][]=['title'=>'Incidencias registradas por tipo','unit'=>'incidencias','series'=>$q->fetchAll()];
+        foreach (['type_code'=>'Incidencias registradas por tipo','stage_code'=>'Incidencias registradas por etapa'] as $field=>$title) {
+            $q=$pdo->prepare('SELECT i.'.$field.' label, COUNT(*) value'.$where.' GROUP BY i.'.$field.' ORDER BY value DESC,label');$q->execute($params);
+            $series=$q->fetchAll();$options=app_reporting_catalog()['R22']['filters'][$field]['options'];
+            foreach ($series as &$point) if (isset($options[$point['label']])) $point['filter']=[$field=>$point['label']];
+            unset($point);$result['charts'][]=['title'=>$title,'unit'=>'incidencias','series'=>$series];
+        }
     }
     return $result;
 }

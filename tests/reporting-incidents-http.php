@@ -1,0 +1,49 @@
+<?php
+if (PHP_SAPI!=='cli') { http_response_code(404); exit; }
+require __DIR__.'/../global/connection.php';
+require_once __DIR__.'/qa-http-client.php';
+if (DB!=='db_appu_qa' || !in_array(strtolower(SERVER),['localhost','127.0.0.1','::1'],true)) throw new RuntimeException('Use db_appu_qa local.');
+$http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
+$actor=(int)$pdo->query('SELECT id FROM tbl_user ORDER BY id LIMIT 1')->fetchColumn();
+if (!$actor) throw new RuntimeException('Falta usuario QA.');
+$ids=[];
+try {
+    $insert=$pdo->prepare("INSERT INTO tbl_process_incident(process_code,stage_code,type_code,symptom,occurred_at,severity,status,resolved_at,created_by) VALUES('LOGISTICA','PREPARACION','RETRASO','Muestra QA','1984-05-15 10:00:00','LOW',?,?,?)");
+    foreach ([['RESOLVED','1984-05-15 11:00:00'],['RESOLVED','1984-05-15 13:00:00'],['RESOLVED','1984-05-15 15:00:00'],['RESOLVED','1984-05-15 09:00:00'],['OPEN',null],['CANCELLED',null]] as [$state,$resolved]) {
+        $insert->execute([$state,$resolved,$actor]);$ids[]=(int)$pdo->lastInsertId();
+    }
+    $path='/modules/reportes/consulta.php?report=R22&date_from=1984-05-15&date_to=1984-05-15&stage_code=PREPARACION&page_size=1';
+    [$status,$report]=$http->request($path);
+    if ($status!==200 || (int)$report['meta']['total_rows']!==6 || count($report['rows'])!==1) throw new RuntimeException('R22 no preservó el universo paginado.');
+    $kpis=array_column($report['kpis'],null,'label');
+    if ((float)$kpis['Mediana de resolución']['value']!==3.0 || (float)$kpis['Percentil 90 de resolución']['value']!==5.0 || (int)$kpis['Mediana de resolución']['sample_size']!==3) throw new RuntimeException('La mediana, p90 o muestra no coinciden.');
+    $coverage=$kpis['Cobertura de duración'];
+    if ((float)$coverage['value']!==75.0 || (int)$coverage['numerator']!==3 || (int)$coverage['denominator']!==4) throw new RuntimeException('La cobertura no refleja la resolución inválida.');
+    if (($kpis['Mediana de resolución']['filter']['resolution_coverage']??null)!=='valid') throw new RuntimeException('La tarjeta no enlaza a las duraciones evaluadas.');
+    [$status,,$csv]=$http->request($path.'&format=csv');
+    $stream=fopen('php://temp','w+');fwrite($stream,$csv);rewind($stream);$seenHeader=false;$exportRows=0;
+    while (($line=fgetcsv($stream,0,';','"',''))!==false) {
+        if ($seenHeader) $exportRows++;
+        elseif (($line[0]??'')==='ID' && in_array('Ocurrencia',$line,true)) $seenHeader=true;
+    }
+    fclose($stream);
+    if ($status!==200 || !$seenHeader || $exportRows!==6) throw new RuntimeException('El CSV no conserva el universo completo del filtro.');
+    [$status,$valid]=$http->request($path.'&status=RESOLVED&resolution_coverage=valid&page_size=50');
+    if ($status!==200 || (int)$valid['meta']['total_rows']!==3) throw new RuntimeException('El filtro de duración válida no concilia.');
+    [$status,$invalid]=$http->request($path.'&resolution_coverage=invalid');
+    if ($status!==200 || (int)$invalid['meta']['total_rows']!==1 || $invalid['kpis'][4]['value']!==null) throw new RuntimeException('La duración inválida se presentó como medida.');
+    [$status]=$http->request($path.'&resolution_coverage=desconocida');
+    if ($status!==422) throw new RuntimeException('El reporte aceptó un filtro de cobertura inválido.');
+    [$status,$empty]=$http->request('/modules/reportes/consulta.php?report=R22&date_from=1985-05-15&date_to=1985-05-15');
+    $emptyKpis=array_column($empty['kpis']??[],null,'label');
+    if ($status!==200 || ($emptyKpis['Mediana de resolución']['value']??'missing')!=='missing' || $emptyKpis['Mediana de resolución']['sample_size']!==0 || $emptyKpis['Cobertura de duración']['value']!==null) throw new RuntimeException('El universo vacío no se mostró como N/D.');
+    $charts=array_column($report['charts'],null,'title');
+    if (($charts['Incidencias registradas por etapa']['series'][0]['filter']['stage_code']??null)!=='PREPARACION') throw new RuntimeException('El gráfico no enlaza al detalle de etapa.');
+    $insert->execute(['RESOLVED','1984-05-15 17:00:00',$actor]);$ids[]=(int)$pdo->lastInsertId();
+    [$status,$even]=$http->request($path);
+    $evenKpis=array_column($even['kpis']??[],null,'label');
+    if ($status!==200 || (float)$evenKpis['Mediana de resolución']['value']!==4.0 || (float)$evenKpis['Percentil 90 de resolución']['value']!==7.0 || (float)$evenKpis['Cobertura de duración']['value']!==80.0) throw new RuntimeException('La mediana con muestra par o su cobertura no coinciden.');
+    echo "PASS R22 median, p90, valid coverage, drilldown and empty universe\n";
+} finally {
+    if ($ids) { $delete=$pdo->prepare('DELETE FROM tbl_process_incident WHERE id=?');foreach ($ids as $id) $delete->execute([$id]); }
+}

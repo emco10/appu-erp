@@ -23,6 +23,17 @@ const { chromium, expect } = require('@playwright/test');
       await expect(page.locator('#appu-report-results')).toBeVisible();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
+      await page.goto('/views/reportes/analisis?report=R22');
+      await expect(page.getByRole('heading', {name: 'Incidencias y reprocesos', exact: true})).toBeVisible();
+      await expect(page.locator('#appu-report-kpis')).toContainText('Muestra:');
+      const durationRequest=page.waitForResponse(response=>{
+        const url=new URL(response.url());return url.pathname.endsWith('/modules/reportes/consulta.php') && url.searchParams.get('report')==='R22' && url.searchParams.get('resolution_coverage')==='valid';
+      });
+      await page.getByRole('button',{name:'Mediana de resolución'}).click();
+      await durationRequest;
+      await expect(page.getByLabel('Duración de resolución')).toHaveValue('valid');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+      assert.deepEqual(errors, []);
       await page.goto('/views/reportes/analisis?report=R01');
       await expect(page.getByRole('heading', {name: 'Ventas netas y facturación por período', exact: true})).toBeVisible();
       await page.getByLabel('Moneda original').selectOption('PEN');

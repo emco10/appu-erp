@@ -134,6 +134,11 @@ $(function () {
         })
         : $('<div>').text(kpi.label);
       card.find('.card-body').append(label, $('<strong>').text(kpi.value === null ? 'N/D' : kpi.value + ' ' + kpi.unit));
+      if (kpi.numerator !== null && kpi.numerator !== undefined && kpi.denominator !== null && kpi.denominator !== undefined) {
+        card.find('.card-body').append($('<small class="d-block text-muted">').text(kpi.numerator + ' de ' + kpi.denominator));
+      } else if (Number.isInteger(Number(kpi.sample_size)) && kpi.sample_size !== null && kpi.sample_size !== undefined) {
+        card.find('.card-body').append($('<small class="d-block text-muted">').text('Muestra: ' + kpi.sample_size));
+      }
       cards.append(card);
     });
 
