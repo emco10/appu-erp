@@ -10606,7 +10606,7 @@
       "path": "modules/logistica/incidencias.php",
       "fingerprint": "bcd99e9ba32f1fde084ffc4ce536bbc7c6cd1e5f8d116abdc8072c123b327fdb",
       "source_sha256": "a369ade674569e86e20e63a7088842ff8e0000b15c6711967edba89c64baec82",
-      "reviewed_commit": "99a5c3f619a764b26f94489d5d325167d4469ad3",
+      "reviewed_commit": "acb437bec6ba953716f2effe90d31c931efe2964",
       "scanner_version": "1.184.0",
       "id": "incident-json-20261130-01",
       "disposition": "false_positive",
@@ -10650,7 +10650,7 @@
         },
         {
           "path": "global/reporting/incidents.php",
-          "sha256": "5e7b05eb434dff0befd9a90d0887801addf6f999a3501a7bc8a816c8d2affece"
+          "sha256": "b6024e756b476ea393665945fcca3d451abd696573851828aeca71e6d2991d87"
         }
       ],
       "evidence": [
@@ -10681,7 +10681,7 @@
         },
         {
           "path": "tests/reporting-incidents-http.php",
-          "sha256": "0b7c8a1f7369a6638111f9c891fcf5de94ba0308797e6c01c5894504fc8bc5eb",
+          "sha256": "d1de858ace56e314f175165deb0f3e938b5e000059488f9e074876fdab36d7d0",
           "description": "QA checks scoped incident metrics, duration filters, CSV universe and missing data."
         }
       ]
