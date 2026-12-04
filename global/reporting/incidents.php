@@ -57,7 +57,8 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
         if ($export) unset($row['responsible_id']);
     }
     unset($row);
-    $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$total?'READY':'NO_DATA'];
+    $state=$total===0 ? 'NO_DATA' : ($durationCount<$resolved ? 'PARTIAL_COVERAGE' : 'READY');
+    $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$state];
     foreach (['open_count'=>['Abiertas','OPEN'],'progress_count'=>['En curso','IN_PROGRESS'],'resolved_count'=>['Resueltas','RESOLVED'],'cancelled_count'=>['Anuladas','CANCELLED']] as $key=>[$label,$status]) {
         $result['kpis'][]=['label'=>$label,'value'=>$total?(int)$stats[$key]:null,'unit'=>'incidencias','sample_size'=>$total,'filter'=>['status'=>$status]];
     }

@@ -14,7 +14,7 @@ try {
     }
     $path='/modules/reportes/consulta.php?report=R22&date_from=1984-05-15&date_to=1984-05-15&stage_code=PREPARACION&page_size=1';
     [$status,$report]=$http->request($path);
-    if ($status!==200 || (int)$report['meta']['total_rows']!==6 || count($report['rows'])!==1) throw new RuntimeException('R22 no preservó el universo paginado.');
+    if ($status!==200 || (int)$report['meta']['total_rows']!==6 || count($report['rows'])!==1 || $report['meta']['state']!=='PARTIAL_COVERAGE') throw new RuntimeException('R22 no preservó el universo paginado y la cobertura.');
     $kpis=array_column($report['kpis'],null,'label');
     if ((float)$kpis['Mediana de resolución']['value']!==3.0 || (float)$kpis['Percentil 90 de resolución']['value']!==5.0 || (int)$kpis['Mediana de resolución']['sample_size']!==3) throw new RuntimeException('La mediana, p90 o muestra no coinciden.');
     $coverage=$kpis['Cobertura de duración'];
@@ -29,7 +29,7 @@ try {
     fclose($stream);
     if ($status!==200 || !$seenHeader || $exportRows!==6) throw new RuntimeException('El CSV no conserva el universo completo del filtro.');
     [$status,$valid]=$http->request($path.'&status=RESOLVED&resolution_coverage=valid&page_size=50');
-    if ($status!==200 || (int)$valid['meta']['total_rows']!==3) throw new RuntimeException('El filtro de duración válida no concilia.');
+    if ($status!==200 || (int)$valid['meta']['total_rows']!==3 || $valid['meta']['state']!=='READY') throw new RuntimeException('El filtro de duración válida no concilia.');
     [$status,$invalid]=$http->request($path.'&resolution_coverage=invalid');
     if ($status!==200 || (int)$invalid['meta']['total_rows']!==1 || $invalid['kpis'][4]['value']!==null) throw new RuntimeException('La duración inválida se presentó como medida.');
     [$status]=$http->request($path.'&resolution_coverage=desconocida');
