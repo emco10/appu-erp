@@ -3431,7 +3431,7 @@
       "path": "views/template/main.php",
       "fingerprint": "6aba116318127ea872ed03a2e50b9c9a6d48536f52cf038856830d48853e4de2",
       "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
-      "reviewed_commit": "0b274ea0a0e052f1e63379c4c75d79a64ed0a4fe",
+      "reviewed_commit": "a347b6d6f462fb00fa348c5cf8fe943406bedd1e",
       "scanner_version": "1.184.0",
       "id": "php-final-103",
       "disposition": "false_positive",
@@ -3457,7 +3457,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "94f061534213181e788080176f17e6fd02e73b9c20dd8f8eed16834d230f5586",
+          "sha256": "153962591f2b71006127a51ab29dae44e0e46e79fb652ddce8529c1ae732a2e3",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10144,7 +10144,7 @@
       "path": "views/template/main.php",
       "fingerprint": "beb3660e1dd6cbc71badfc205016411d40898ef9b139a3e8e982a7890c65c945",
       "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
-      "reviewed_commit": "0b274ea0a0e052f1e63379c4c75d79a64ed0a4fe",
+      "reviewed_commit": "a347b6d6f462fb00fa348c5cf8fe943406bedd1e",
       "scanner_version": "1.184.0",
       "id": "php-visual-local-asset-sha256",
       "disposition": "false_positive",
@@ -10170,7 +10170,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "94f061534213181e788080176f17e6fd02e73b9c20dd8f8eed16834d230f5586",
+          "sha256": "153962591f2b71006127a51ab29dae44e0e46e79fb652ddce8529c1ae732a2e3",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10402,7 +10402,7 @@
       "path": "modules/reportes/consulta.php",
       "fingerprint": "ad3fe93598fdfbe35bce0a0ded618fc0a76a04ffb3253d2be5ad5b2382237135",
       "source_sha256": "02fbc23f9b8bb7dd1da12142a2ccfd48cffb99adf5c69db58923e7a7d6883c1c",
-      "reviewed_commit": "0b274ea0a0e052f1e63379c4c75d79a64ed0a4fe",
+      "reviewed_commit": "a347b6d6f462fb00fa348c5cf8fe943406bedd1e",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-04",
       "disposition": "false_positive",
@@ -10459,7 +10459,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "94f061534213181e788080176f17e6fd02e73b9c20dd8f8eed16834d230f5586",
+          "sha256": "153962591f2b71006127a51ab29dae44e0e46e79fb652ddce8529c1ae732a2e3",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10533,7 +10533,7 @@
       "path": "modules/logistica/recepciones-cliente.php",
       "fingerprint": "800acd10d33e5cacac58471deb32dbd699368189348eddc32300c69cd7be1df9",
       "source_sha256": "2a4dbb871f4c27774e029a46d08b46bebfa910b8de5c65a54663d40592a4359d",
-      "reviewed_commit": "0b274ea0a0e052f1e63379c4c75d79a64ed0a4fe",
+      "reviewed_commit": "a347b6d6f462fb00fa348c5cf8fe943406bedd1e",
       "scanner_version": "1.184.0",
       "id": "delivery-receipt-json-20261129-01",
       "disposition": "false_positive",
@@ -10585,7 +10585,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "94f061534213181e788080176f17e6fd02e73b9c20dd8f8eed16834d230f5586",
+          "sha256": "153962591f2b71006127a51ab29dae44e0e46e79fb652ddce8529c1ae732a2e3",
           "description": "Real-session QA checks read and write permissions and CSRF."
         },
         {
@@ -10599,17 +10599,17 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/logistica/incidencias.php",
-      "fingerprint": "0aa94d8f9bfe8b798c806096496a7b25de1d69206a5189fb8bc693f9e3a1fe9f",
-      "source_sha256": "ba518527f198bc165a4c458a135e855bbd1fc69dd60ac20ff1246dd3c2384676",
-      "reviewed_commit": "1c99e3e91c070d9e0997a19d88b5211bfd493f0d",
+      "fingerprint": "bcd99e9ba32f1fde084ffc4ce536bbc7c6cd1e5f8d116abdc8072c123b327fdb",
+      "source_sha256": "a369ade674569e86e20e63a7088842ff8e0000b15c6711967edba89c64baec82",
+      "reviewed_commit": "a347b6d6f462fb00fa348c5cf8fe943406bedd1e",
       "scanner_version": "1.184.0",
       "id": "incident-json-20261130-01",
       "disposition": "false_positive",
       "reviewer": "Codex exact-source security review",
       "reviewed_on": "2026-11-30",
-      "analysis_run": 46374914896,
+      "analysis_run": 47267618494,
       "rationale": "The identified sink serializes JSON with application/json and nosniff; the current first-party consumer constructs nodes and inserts returned values as text.",
-      "dependency_review": "Reviewed session, CSRF, document permission scope, fixed SQL catalog, batched existence checks, text-only UI and local tests for missing sources and revoked access.",
+      "dependency_review": "Reviewed session, CSRF, old/new document permissions, redaction of historical references, fixed SQL adapters, text-only UI, and real-session and isolated QA tests.",
       "dependencies": [
         {
           "path": "global/connection.php",
@@ -10625,7 +10625,7 @@
         },
         {
           "path": "global/process-incident.php",
-          "sha256": "215086e17521941678245d69c88916494fdf05b61c7d0caad4c7edc90cc337b0"
+          "sha256": "2039d6d731c90e7d444cb816cfa69c4f2b3163c45c7869a804cdfc1ff169fc95"
         },
         {
           "path": "global/document-engine.php",
@@ -10633,11 +10633,11 @@
         },
         {
           "path": "ajax/incidencias.js",
-          "sha256": "18bd4a9a9c31eb1cbc5a736adad3a89c2c3895e3d8af8a84b0de3acfab83cfc7"
+          "sha256": "fcf74efa30dfe54c71583f62e852d24600dab686256394c4fe79d8ce61cf7a7e"
         },
         {
           "path": "views/logistica/incidencias.php",
-          "sha256": "e2c7449c9974d9f6d5d4f3bda79f6b5f072cbb8a686e886c5a678581f2831a77"
+          "sha256": "d8f102bea1f1366663a6271c93f7f016cc0d65be8db3103a2ccf5bae5918509b"
         },
         {
           "path": "global/document-flow-query.php",
@@ -10651,27 +10651,27 @@
       "evidence": [
         {
           "path": "tests/incident-http.php",
-          "sha256": "a11459005511483a2d7b9ea69bb97d3e187b2a4454827e5ea233267584e92385",
+          "sha256": "dd5ae45c963bb5f646a9e86eaab1aa14e35d4cf5945ae32b4a921614bc99db8c",
           "description": "Checks JSON type and nosniff, hostile text remains data, and report exports omit text."
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "94f061534213181e788080176f17e6fd02e73b9c20dd8f8eed16834d230f5586",
+          "sha256": "153962591f2b71006127a51ab29dae44e0e46e79fb652ddce8529c1ae732a2e3",
           "description": "Checks CSRF and real-session logistics and audit permissions."
         },
         {
           "path": "docs/security/incident-json-review-20261130.md",
-          "sha256": "dbf54d00308dddc4f8c690ec02ce1d46a1dee5083f0f8a79591a7d99018dc4aa",
+          "sha256": "00944b4c01aa4594ea63dd7a1b5f43bb12a7a78e1730087459b14f94dd9be3d8",
           "description": "Documents response context, security boundaries, missing UI and limitations."
         },
         {
           "path": "tests/incidents.browser.cjs",
-          "sha256": "e61f3dc2c8a059acaa79fcff21bf5ab130202f625500bd1c78b0411604b7e325",
+          "sha256": "4c316f8a1532cbea5c2eceb706de218c68022c59e6632d0ff529e353b61c1bdd",
           "description": "Chromium checks hostile text stays text, idempotent retry, edits and responsive layout."
         },
         {
           "path": "tests/reporting-migration-order.php",
-          "sha256": "6164ee3c66e4b535da09bd45e4cae84dcffb0e2c4be2b12b1163514c7ce4a68e",
+          "sha256": "359ff6a69dc852b943af1d96263a76c5eca298a634ee11d614f483cb4033a99b",
           "description": "Isolated QA checks missing source table versus missing referenced document."
         }
       ]
