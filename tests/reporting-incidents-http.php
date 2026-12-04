@@ -12,11 +12,23 @@ try {
     foreach ([['RESOLVED','1984-05-15 11:00:00'],['RESOLVED','1984-05-15 13:00:00'],['RESOLVED','1984-05-15 15:00:00'],['RESOLVED','1984-05-15 09:00:00'],['OPEN',null],['CANCELLED',null]] as [$state,$resolved]) {
         $insert->execute([$state,$resolved,$actor]);$ids[]=(int)$pdo->lastInsertId();
     }
+    $cost=$pdo->prepare('UPDATE tbl_process_incident SET rework_cost=?, rework_currency=? WHERE id=?');
+    $cost->execute(['0.00','PEN',$ids[0]]);$cost->execute(['10.25','PEN',$ids[1]]);$cost->execute(['9.50','USD',$ids[2]]);
     $path='/modules/reportes/consulta.php?report=R22&date_from=1984-05-15&date_to=1984-05-15&stage_code=PREPARACION&page_size=1';
     [$status,$report]=$http->request($path);
     if ($status!==200 || (int)$report['meta']['total_rows']!==6 || count($report['rows'])!==1 || $report['meta']['state']!=='PARTIAL_COVERAGE') throw new RuntimeException('R22 no preservó el universo paginado y la cobertura.');
     $kpis=array_column($report['kpis'],null,'label');
     if ((float)$kpis['Mediana de resolución']['value']!==3.0 || (float)$kpis['Percentil 90 de resolución']['value']!==5.0 || (int)$kpis['Mediana de resolución']['sample_size']!==3) throw new RuntimeException('La mediana, p90 o muestra no coinciden.');
+    $costKpis=array_values(array_filter($report['kpis'],static fn($k)=>str_starts_with($k['label'],'Costo de reproceso declarado (')));
+    $byCurrency=[];foreach ($costKpis as $k) $byCurrency[$k['unit']]=$k;
+    $costCoverage=$kpis['Cobertura de costo declarado'];
+    if (count($byCurrency)!==2 || (string)$byCurrency['PEN']['value']!=='10.25' || (string)$byCurrency['USD']['value']!=='9.50' || $byCurrency['PEN']['sample_size']!==2 || (float)$costCoverage['value']!==50.0 || $costCoverage['numerator']!==3 || $costCoverage['denominator']!==6) throw new RuntimeException('Los importes por moneda o la cobertura de costo no concilian.');
+    [$status,$pen]=$http->request($path.'&cost_coverage=measured&cost_currency=PEN&page_size=50');
+    if ($status!==200 || (int)$pen['meta']['total_rows']!==2 || count($pen['rows'])!==2 || count(array_filter($pen['rows'],static fn($row)=>$row['rework_cost']==='0.00'))!==1) throw new RuntimeException('El filtro de costo medido no conserva cero ni concilia por moneda.');
+    [$status,$missingCost]=$http->request($path.'&cost_coverage=unmeasured');
+    if ($status!==200 || (int)$missingCost['meta']['total_rows']!==3 || $missingCost['meta']['state']!=='PARTIAL_COVERAGE') throw new RuntimeException('Los costos sin medir no concilian.');
+    [$status]=$http->request($path.'&cost_currency=XXX');
+    if ($status!==422) throw new RuntimeException('Se acepto una moneda de costo invalida.');
     $coverage=$kpis['Cobertura de duración'];
     if ((float)$coverage['value']!==75.0 || (int)$coverage['numerator']!==3 || (int)$coverage['denominator']!==4) throw new RuntimeException('La cobertura no refleja la resolución inválida.');
     if (($kpis['Mediana de resolución']['filter']['resolution_coverage']??null)!=='valid') throw new RuntimeException('La tarjeta no enlaza a las duraciones evaluadas.');
@@ -37,6 +49,7 @@ try {
     [$status,$empty]=$http->request('/modules/reportes/consulta.php?report=R22&date_from=1985-05-15&date_to=1985-05-15');
     $emptyKpis=array_column($empty['kpis']??[],null,'label');
     if ($status!==200 || ($emptyKpis['Mediana de resolución']['value']??'missing')!=='missing' || $emptyKpis['Mediana de resolución']['sample_size']!==0 || $emptyKpis['Cobertura de duración']['value']!==null) throw new RuntimeException('El universo vacío no se mostró como N/D.');
+    if ($emptyKpis['Cobertura de costo declarado']['value']!==null || $emptyKpis['Cobertura de costo declarado']['denominator']!==0) throw new RuntimeException('La cobertura de costos vacia debe ser N/D.');
     $charts=array_column($report['charts'],null,'title');
     if (($charts['Incidencias registradas por etapa']['series'][0]['filter']['stage_code']??null)!=='PREPARACION') throw new RuntimeException('El gráfico no enlaza al detalle de etapa.');
     $insert->execute(['RESOLVED','1984-05-15 17:00:00',$actor]);$ids[]=(int)$pdo->lastInsertId();

@@ -34,6 +34,11 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     foreach (['status','process_code','stage_code','type_code'] as $field) {
         if ($filters[$field]!=='') { $where.=" AND i.$field=?"; $params[]=$filters[$field]; }
     }
+    if (!$canCost && ($filters['cost_coverage']!=='' || $filters['cost_currency']!=='')) throw new AppReportingPermissionException('No tienes permiso para consultar costos.');
+    $validCost="(i.rework_cost IS NOT NULL AND i.rework_cost>=0 AND BINARY i.rework_currency IN ('PEN','USD','EUR'))";
+    if ($canCost && $filters['cost_coverage']==='measured') $where.=' AND '.$validCost;
+    elseif ($canCost && $filters['cost_coverage']==='unmeasured') $where.=' AND NOT COALESCE('.$validCost.',0)';
+    if ($canCost && $filters['cost_currency']!=='') { $where.=' AND '.$validCost.' AND BINARY i.rework_currency=?'; $params[]=$filters['cost_currency']; }
     $validDuration="(i.status='RESOLVED' AND TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)>=0)";
     if ($filters['resolution_coverage']==='valid') $where.=' AND '.$validDuration;
     elseif ($filters['resolution_coverage']==='invalid') $where.=" AND i.status='RESOLVED' AND COALESCE(TIMESTAMPDIFF(SECOND,i.occurred_at,i.resolved_at)>=0,0)=0";
@@ -73,6 +78,19 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     $result['kpis'][]=['label'=>'Mediana de resolución','value'=>$durationCount?round((float)$durationStats['median_hours'],2):null,'unit'=>'horas','sample_size'=>$durationCount,'filter'=>$durationFilter];
     $result['kpis'][]=['label'=>'Percentil 90 de resolución','value'=>$durationCount?round((float)$durationStats['p90_hours'],2):null,'unit'=>'horas','sample_size'=>$durationCount,'filter'=>$durationFilter];
     $result['kpis'][]=['label'=>'Cobertura de duración','value'=>$resolved?round(100*$durationCount/$resolved,2):null,'unit'=>'%','numerator'=>$durationCount,'denominator'=>$resolved,'sample_size'=>$resolved,'filter'=>$durationFilter];
+    if ($canCost) {
+        $cost=$pdo->prepare('SELECT i.rework_currency currency, COUNT(*) measured, SUM(i.rework_cost) amount'.$where.' AND '.$validCost.' GROUP BY BINARY i.rework_currency ORDER BY BINARY i.rework_currency');
+        $cost->execute($params); $groups=$cost->fetchAll(); $measured=0;
+        foreach ($groups as $group) $measured+=(int)$group['measured'];
+        if ($total>0 && $measured<$total) $result['meta']['state']='PARTIAL_COVERAGE';
+        $result['kpis'][]=['label'=>'Cobertura de costo declarado','value'=>$total?round(100*$measured/$total,2):null,'unit'=>'%',
+            'numerator'=>$measured,'denominator'=>$total,'filter'=>['cost_coverage'=>'measured']];
+        foreach ($groups as $group) {
+            $result['kpis'][]=['label'=>'Costo de reproceso declarado ('.$group['currency'].')','value'=>$group['amount'],'unit'=>$group['currency'],
+                'sample_size'=>(int)$group['measured'],'filter'=>['cost_coverage'=>'measured','cost_currency'=>$group['currency']]];
+        }
+        $result['warnings'][]='La cobertura de costo usa incidencias registradas del filtro, no el universo operativo; se incluyen estados anulados si no se filtran.';
+    }
     if (!$export && $total) {
         foreach (['type_code'=>'Incidencias registradas por tipo','stage_code'=>'Incidencias registradas por etapa'] as $field=>$title) {
             $q=$pdo->prepare('SELECT i.'.$field.' label, COUNT(*) value'.$where.' GROUP BY i.'.$field.' ORDER BY value DESC,label');$q->execute($params);
