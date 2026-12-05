@@ -297,5 +297,23 @@ $(function () {
   });
   previous.on('click', () => load(page - 1));
   next.on('click', () => load(page + 1));
-  form.trigger('submit');
+  // Explicit report links may restore only this small, validated whitelist.
+  const initialQuery = new URLSearchParams(window.location.search);
+  let invalidLinkedFilter = false;
+  if (initialQuery.get('linked') === '1') {
+    if (initialQuery.getAll('linked').length !== 1 || !initialQuery.has('date_from') || !initialQuery.has('date_to')) invalidLinkedFilter = true;
+    ['date_from', 'date_to', 'maturity'].forEach(name => {
+      if (!initialQuery.has(name)) return;
+      const values = initialQuery.getAll(name);
+      const field = form.find('[name]').filter(function () { return this.name === name; });
+      if (values.length !== 1 || field.length !== 1) { invalidLinkedFilter = true; return; }
+      const value = values[0];
+      if ((name === 'date_from' || name === 'date_to') && !/^\d{4}-\d{2}-\d{2}$/.test(value)) { invalidLinkedFilter = true; return; }
+      if (field.is('select') && !field.find('option').toArray().some(option => option.value === value)) { invalidLinkedFilter = true; return; }
+      field.val(value);
+      if (field.val() !== value) invalidLinkedFilter = true;
+    });
+  }
+  if (invalidLinkedFilter) status.addClass('text-danger').text('El enlace contiene filtros inválidos. Corrige los filtros y consulta nuevamente.');
+  else form.trigger('submit');
 });

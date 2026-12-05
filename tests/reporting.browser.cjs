@@ -71,6 +71,19 @@ const { chromium, expect } = require('@playwright/test');
       await page.getByRole('button',{name:'Consultar',exact:true}).click();
       await quoteResponse;
       await expect(page.locator('#appu-report-results')).toContainText('R02');
+      const linkedDetail=page.waitForResponse(response=>{
+        const url=new URL(response.url());return url.pathname.endsWith('/modules/reportes/consulta.php') && url.searchParams.get('report')==='R02'
+          && url.searchParams.get('date_from')==='1984-01-15' && url.searchParams.get('date_to')==='1984-01-31' && url.searchParams.get('maturity')==='7';
+      });
+      await page.locator('#appu-report-results').getByRole('link',{name:'R02'}).first().click();
+      await linkedDetail;
+      await expect(page.getByLabel('Desde',{exact:true})).toHaveValue('1984-01-15');
+      await expect(page.getByLabel('Hasta',{exact:true})).toHaveValue('1984-01-31');
+      await expect(page.getByLabel('Ventana desde la emisión')).toHaveValue('7');
+      await page.goto('/views/reportes/analisis?report=R33');
+      await page.getByLabel('Serie desde').fill('1984-01-15');
+      await page.getByLabel('Serie hasta').fill('1984-03-04');
+      await page.getByLabel('Ventana de cotización').selectOption('7');
       await page.getByLabel('Vista',{exact:true}).selectOption('KPI-L02');
       const incidentSeriesResponse=page.waitForResponse(response=>{
         const url=new URL(response.url());return url.pathname.endsWith('/modules/reportes/consulta.php') && url.searchParams.get('metric')==='KPI-L02';
@@ -96,6 +109,15 @@ const { chromium, expect } = require('@playwright/test');
       await expect(page.getByRole('status').filter({hasText:'Sin registros para los filtros aplicados.'})).toBeVisible();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
+      await page.goto('/views/reportes/analisis?report=R02&linked=1&date_from=1984-02-31&date_to=1984-03-04');
+      await expect(page.getByRole('status').filter({hasText:'El enlace contiene filtros inválidos'})).toBeVisible();
+      await expect(page.locator('#appu-report-results')).toBeHidden();
+      await page.getByLabel('Desde',{exact:true}).fill('1984-02-01');
+      await page.getByRole('button',{name:'Consultar',exact:true}).click();
+      await expect(page.locator('#appu-report-results')).toBeVisible();
+      await page.goto('/views/reportes/analisis?report=R02&linked=1&date_from=1984-01-15');
+      await expect(page.getByRole('status').filter({hasText:'El enlace contiene filtros inválidos'})).toBeVisible();
+      await expect(page.locator('#appu-report-results')).toBeHidden();
       await page.goto('/views/reportes/analisis?report=R01');
       await expect(page.getByRole('heading', {name: 'Ventas netas y facturación por período', exact: true})).toBeVisible();
       await page.getByLabel('Moneda original').selectOption('PEN');

@@ -83,6 +83,10 @@ try {
             && $series['rows'][0]['numerator']===$source['kpis'][3]['numerator']
             && $series['rows'][0]['denominator']===$source['kpis'][3]['denominator']
             && $series['rows'][0]['value']===$source['kpis'][3]['value'], 'La serie de cotizaciones no concilia con R02 en su ventana.');
+        parse_str((string)parse_url($series['rows'][0]['source_path']??'',PHP_URL_QUERY),$link);
+        quotation_report_assert(($link['report']??null)==='R02' && ($link['linked']??null)==='1'
+            && ($link['date_from']??null)===$old && ($link['date_to']??null)===$old
+            && ($link['maturity']??'')===$window, 'El enlace de la serie no preserva periodo o ventana.');
     }
     [$immatureStatus,$immatureSeries]=$http->request('/modules/reportes/consulta.php?'.http_build_query([
         'report'=>'R33','metric'=>'KPI-V02','date_from'=>$young,'date_to'=>$young]));

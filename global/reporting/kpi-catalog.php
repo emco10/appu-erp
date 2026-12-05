@@ -142,6 +142,11 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
                 'state'=>!$hasSource?'Fuente no disponible':($value===null
                     ? ($id==='KPI-V02'?'Sin cohorte elegible':($id==='KPI-G01' && $sample>0?'Sin relaciones evaluables':'Sin datos')) : 'Medido'),
                 'source'=>$source,'definition_version'=>$definition['version']];
+            if (!$export && $hasSource && app_reporting_can_view(app_reporting_catalog()[$source])) {
+                $link=['report'=>$source,'linked'=>'1','date_from'=>$startText,'date_to'=>$endText];
+                if ($id==='KPI-V02' && $filters['series_maturity']!=='') $link['maturity']=$filters['series_maturity'];
+                $rows[array_key_last($rows)]['source_path']='/views/reportes/analisis?'.http_build_query($link);
+            }
             $date=$periodEnd->modify('+1 day');
         }
     }
