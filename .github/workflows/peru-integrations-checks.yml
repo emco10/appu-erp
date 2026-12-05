@@ -62,6 +62,15 @@ jobs:
         env:
           APPU_TEST_MYSQL_USER: root
           APPU_TEST_MYSQL_PASSWORD: appu-ci-local-password
+      - name: Verify reporting against mixed collations
+        env:
+          APPU_DB_HOST: 127.0.0.1
+          APPU_DB_USER: root
+          APPU_DB_PASSWORD: appu-ci-local-password
+          APPU_DB_NAME: appu_flow_ci_qa
+        run: |
+          php -r '$p = new PDO("mysql:host=127.0.0.1", getenv("APPU_DB_USER"), getenv("APPU_DB_PASSWORD")); $p->exec("CREATE DATABASE appu_flow_ci_qa CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");'
+          php tests/reporting-flow-collation.php
 
   ui:
     name: Node 22 UI regressions

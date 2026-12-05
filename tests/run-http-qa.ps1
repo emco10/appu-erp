@@ -1,5 +1,6 @@
-param([switch]$RealSession)
+param([switch]$RealSession,[switch]$IncidentBrowserOnly,[switch]$IncidentHttpOnly,[switch]$KpiHttpOnly)
 $ErrorActionPreference = 'Stop'
+if (@($RealSession,$IncidentBrowserOnly,$IncidentHttpOnly,$KpiHttpOnly).Where({$_}).Count -gt 1) { throw 'Los modos de prueba son excluyentes.' }
 $root = Split-Path -Parent $PSScriptRoot
 $php = 'C:\xampp\php\php.exe'
 $port = if($RealSession){8769}else{8765}
@@ -22,10 +23,16 @@ try {
         if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { $ready = $true; break }
     }
     if (-not $ready) { throw 'El servidor HTTP QA no inició.' }
-    $tests = if($RealSession){@('session-auth-http.php')}else{@('navigation-http.php','masters-navigation-http.php','product-master-http.php','sales-order-http.php','sales-fulfillment-http.php','legacy-sales-http.php','purchase-goods-receipt-http.php','purchase-process-http.php','service-order-http.php','inventory-document-http.php','inventory-transfer-http.php','finance-payment-http.php','management-http.php')}
+    $tests = if($KpiHttpOnly){@('reporting-kpi-http.php','reporting-kpi-quality-http.php')}elseif($IncidentBrowserOnly -or $IncidentHttpOnly){@()}elseif($RealSession){@('session-auth-http.php')}else{@('navigation-http.php','masters-navigation-http.php','product-master-http.php','sales-order-http.php','sales-fulfillment-http.php','legacy-sales-http.php','delivery-receipt-http.php','purchase-goods-receipt-http.php','purchase-process-http.php','service-order-http.php','inventory-document-http.php','inventory-transfer-http.php','reports-http.php','inventory-valuation-http.php','reporting-http.php','reporting-security-http.php','reporting-sales-net-http.php','reporting-quotations-http.php','reporting-kardex-http.php','reporting-flow-http.php','reporting-quality-http.php','reporting-counts-http.php','reporting-kpi-http.php','reporting-kpi-quality-http.php','finance-payment-http.php','management-http.php')}
     foreach ($test in $tests) {
         & $php (Join-Path $PSScriptRoot $test)
         if ($LASTEXITCODE -ne 0) { throw "Falló $test" }
+    }
+    if (!$RealSession -and !$IncidentBrowserOnly -and !$KpiHttpOnly) {
+        & $php (Join-Path $PSScriptRoot 'incident-http.php')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló incident-http.php' }
+        & $php (Join-Path $PSScriptRoot 'reporting-incidents-http.php')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló reporting-incidents-http.php' }
     }
     if (!$RealSession -and $env:APPU_SALES_WORKSPACE_BROWSER_QA -eq '1') {
         & node (Join-Path $PSScriptRoot 'sales-workspace.browser.cjs')
@@ -35,7 +42,23 @@ try {
         & node (Join-Path $PSScriptRoot 'workspace-layout.browser.cjs')
         if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de los módulos.' }
     }
-    Write-Host 'PASS HTTP QA suite'
+    if (!$RealSession -and $env:APPU_REPORTING_BROWSER_QA -eq '1') {
+        & node (Join-Path $PSScriptRoot 'reporting.browser.cjs')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de reportería.' }
+    }
+    if (!$RealSession -and $env:APPU_RECEIPT_BROWSER_QA -eq '1') {
+        & node (Join-Path $PSScriptRoot 'guide-receipts.browser.cjs')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de recepciones.' }
+    }
+    if (!$RealSession -and ($IncidentBrowserOnly -or $env:APPU_INCIDENT_BROWSER_QA -eq '1')) {
+        & node (Join-Path $PSScriptRoot 'incidents.browser.cjs')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de incidencias.' }
+    }
+    if ($KpiHttpOnly) { Write-Host 'PASS KPI HTTP QA' }
+    elseif ($IncidentBrowserOnly) { Write-Host 'PASS incident browser QA' }
+    elseif ($IncidentHttpOnly) { Write-Host 'PASS incident HTTP QA' }
+    elseif ($RealSession) { Write-Host 'PASS real-session HTTP QA' }
+    else { Write-Host 'PASS HTTP QA suite' }
 }
 finally {
     if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force }

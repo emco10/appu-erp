@@ -22,6 +22,18 @@ function app_document_flow_catalog(): array
     ];
 }
 
+function app_document_flow_visible_catalog(): array
+{
+    return array_filter(app_document_flow_catalog(), static fn (array $item): bool => app_can($item['permission']));
+}
+
+/** Includes storage aliases when the canonical document is authorized. */
+function app_document_flow_storage_types(array $catalog): array
+{
+    $types = array_keys($catalog);
+    return isset($catalog['order']) ? [...$types, 'purchase_order'] : $types;
+}
+
 function app_document_flow_type(string $type): string
 {
     return $type==='purchase_order'?'order':$type;
@@ -39,7 +51,7 @@ function app_query_document_flow(PDO $pdo,string $type,int $id,bool $filterPermi
     app_require_document_engine($pdo);$type=app_document_flow_type($type);$catalog=app_document_flow_catalog();
     if(!isset($catalog[$type]))throw new InvalidArgumentException('Tipo documental no compatible.');
     if($id<1)throw new DomainException('Seleccione un documento válido.');
-    if($filterPermissions)$catalog=array_filter($catalog,static fn(array $item):bool=>app_can($item['permission']));
+    if($filterPermissions)$catalog=app_document_flow_visible_catalog();
     if(!isset($catalog[$type]))throw new DomainException('No tienes permiso para consultar este documento.');
     $pending=[[$type,$id]];$nodes=[];$edges=[];$applications=[];$visited=[];$truncated=false;$missing=0;
     while($pending){

@@ -102,6 +102,9 @@ function app_endpoint_permission(): ?string
     if ($directory === 'logistica' && $fileName === 'guias.php') {
         return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? 'logistics.view' : 'logistics.manage';
     }
+    if ($directory === 'logistica' && $fileName === 'incidencias.php') {
+        return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? 'logistics.view' : 'logistics.manage';
+    }
 
     if ($directory === 'gestion' && $fileName === 'configuracion.php') {
         return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? 'management.view' : 'management.manage';
@@ -195,6 +198,10 @@ function app_view_permission(string $route): ?string
     $parts = explode('/', trim($route, '/'));
     $section = strtolower($parts[1] ?? 'home');
 
+    if ($route === 'views/logistica/incidencias') {
+        return app_can('logistics.view') ? 'reports.audit.view' : 'logistics.view';
+    }
+
     if($section==='trazabilidad'){
         $flowType=strtolower(trim((string)($_GET['type']??'')));
         if($flowType===''&&app_can('reports.view'))return 'reports.view';
@@ -208,6 +215,14 @@ function app_view_permission(string $route): ?string
     // operaciones de stock permanecen en Inventario.
     if ($section === 'productos' && strtolower($parts[2] ?? '') === 'almacenes') {
         return 'management.view';
+    }
+
+    if ($route === 'views/reportes/analisis' && app_can('reports.view')) {
+        require_once __DIR__ . '/reporting/catalog.php';
+        $code = $_GET['report'] ?? '';
+        if (is_string($code) && isset(app_reporting_catalog()[$code])) {
+            return app_reporting_catalog()[$code]['permission'];
+        }
     }
 
     $permissions = [

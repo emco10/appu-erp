@@ -136,8 +136,27 @@
                 </table>
             </div>
         </section>
+        <section class="card appu-document-section" id="guide-receipts" aria-labelledby="guide-receipts-title"
+            data-can-manage="<?= app_can('logistics.manage') ? '1' : '0' ?>" data-today="<?= e(date('Y-m-d')) ?>" hidden>
+            <div class="card-header"><h2 class="card-title" id="guide-receipts-title">Recepción declarada por el cliente</h2><button type="button" id="guide-receipts-refresh" class="btn btn-outline-secondary btn-sm float-right">Actualizar</button></div>
+            <div class="card-body">
+                <p class="text-muted">Registra lo informado por el cliente. Esta declaración no modifica inventario ni reemplaza una constancia independiente de recepción.</p>
+                <p id="guide-receipts-status" role="status" aria-live="polite"></p>
+                <form id="guide-receipts-form" novalidate hidden>
+                    <div class="form-row">
+                        <div class="form-group col-md-3"><label for="guide-receipts-date">Fecha de recepción</label><input class="form-control" id="guide-receipts-date" name="received_date" type="date" required></div>
+                        <div class="form-group col-md-9"><label for="guide-receipts-note">Observación (opcional)</label><input class="form-control" id="guide-receipts-note" name="note" maxlength="500"></div>
+                    </div>
+                    <div class="table-responsive"><table class="table table-bordered"><thead><tr><th scope="col">Artículo</th><th scope="col">Guía</th><th scope="col">Recibido declarado</th><th scope="col">Pendiente de declarar</th><th scope="col">Recibido ahora</th></tr></thead><tbody id="guide-receipts-lines"></tbody></table></div>
+                    <button type="submit" class="btn btn-primary">Registrar recepción</button>
+                </form>
+                <h3 class="h6 mt-3">Historial de declaraciones</h3>
+                <div id="guide-receipts-history"></div>
+            </div>
+        </section>
     </div>
 </div>
+<script defer src="<?= e($functions->direct_sistema()) ?>/ajax/guide-receipts.js?v=<?= rawurlencode(substr(hash_file('sha256', dirname(__DIR__, 2).'/ajax/guide-receipts.js'),0,12)) ?>"></script>
 
 <div class="modal fade" id="delivery-billing-modal" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">

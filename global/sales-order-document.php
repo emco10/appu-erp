@@ -4,6 +4,7 @@ require_once __DIR__ . '/validation.php';
 require_once __DIR__ . '/document-history.php';
 require_once __DIR__ . '/document-engine.php';
 require_once __DIR__ . '/commercial-line-dimensions.php';
+require_once __DIR__ . '/sales-commitment-history.php';
 
 /** A pending order is editable and has no reservation; confirmation posts it. */
 function app_sales_order_snapshot(PDO $pdo, int $id, bool $lock = false): array
@@ -132,6 +133,8 @@ function app_save_sales_order_document(PDO $pdo, array $input, int $userId, ?int
         $query->execute(array_merge($fields, [$id]));
         $pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$id]);
     }
+    app_record_sales_commitment($pdo,$id,$data['delivery_date'],$userId,$previous?'EDIT':'DIRECT',
+        $previous?(string)$previous['order']['delivery_date']:null);
     app_write_sales_order_lines($pdo, $id, $data['details']);
     // This form sends a complete UDF set, including intentional empty values.
     $pdo->prepare("DELETE value FROM tbl_custom_field_value value JOIN tbl_custom_field_definition definition ON definition.id=value.field_definition_id WHERE value.entity='sales_order' AND value.record_id=? AND definition.active_status=1")->execute([$id]);

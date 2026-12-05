@@ -46,7 +46,13 @@ if (isset($_GET['url'])) {
     }
 
     $requiredPermission = app_view_permission($route);
-    if ($requiredPermission !== null && !app_can($requiredPermission)) {
+    $reportDenied = false;
+    if ($route === 'views/reportes/analisis' && isset($_GET['report']) && is_string($_GET['report'])) {
+        require_once $web_root_dir . '/global/reporting/catalog.php';
+        $requestedReport = app_reporting_catalog()[$_GET['report']] ?? null;
+        $reportDenied = $requestedReport !== null && !app_reporting_can_view($requestedReport);
+    }
+    if (($requiredPermission !== null && !app_can($requiredPermission)) || $reportDenied) {
         http_response_code(403);
         $page_name = 'forbidden';
         $viewPath = $web_root_dir . '/views/forbidden.php';

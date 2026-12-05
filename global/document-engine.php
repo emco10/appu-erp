@@ -65,12 +65,17 @@ function app_document_engine_available(PDO $pdo): bool
     return $ready[$key];
 }
 
+function app_document_line_policies(): array
+{
+    return ['quotation:sales_order'=>['CONVERSION'],'sales_order:remission_guide'=>['FULFILLMENT'],'sales_order:invoice'=>['BILLING','FULFILLMENT'],'sales_order:receipt'=>['BILLING','FULFILLMENT'],'invoice:remission_guide'=>['FULFILLMENT'],'receipt:remission_guide'=>['FULFILLMENT'],'remission_guide:invoice'=>['BILLING'],'order:goods_receipt'=>['RECEPTION'],'purchase:goods_receipt'=>['RECEPTION']];
+}
+
 /** Lock the source before inspecting its balance; all copy paths use this rule. */
 function app_apply_document_line(PDO $pdo, string $sourceType, int $sourceId, int $sourceLineId, string $targetType, int $targetId, int $targetLineId, string $stage, float $quantity, int $userId): void
 {
     if (!$pdo->inTransaction()) throw new LogicException('La copia documental requiere una transacción.');
     if (!is_finite($quantity) || $quantity <= 0 || $userId <= 0) throw new InvalidArgumentException('Cantidad de copia inválida.');
-    $policies = ['quotation:sales_order'=>['CONVERSION'],'sales_order:remission_guide'=>['FULFILLMENT'],'sales_order:invoice'=>['BILLING','FULFILLMENT'],'sales_order:receipt'=>['BILLING','FULFILLMENT'],'invoice:remission_guide'=>['FULFILLMENT'],'receipt:remission_guide'=>['FULFILLMENT'],'remission_guide:invoice'=>['BILLING'],'order:goods_receipt'=>['RECEPTION'],'purchase:goods_receipt'=>['RECEPTION']];
+    $policies = app_document_line_policies();
     if (!in_array($stage,$policies[$sourceType . ':' . $targetType] ?? [],true)) throw new DomainException('La copia entre estos documentos no está permitida.');
     $header = app_document_header($pdo, $sourceType, $sourceId, true);
     if (in_array((string)$header['status'], ['Anulada','2','4'], true)) throw new DomainException('El documento de origen está cancelado.');

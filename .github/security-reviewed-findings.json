@@ -3235,12 +3235,12 @@
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "880682fdf3c46f578d7837e4cfed978a089236e67f8ccc19a5dd929b851a5d00",
-      "source_sha256": "00bfdbcec957f42857cced10a396a8332c6a4fd53ffb43a8404fd73f14157fe3",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
+      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
       "scanner_version": "1.184.0",
       "id": "php-final-100",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22. Codex reviewed the versioned sales order response.",
+      "reviewer": "Codex exact-source review of sales commitment capture",
       "reviewed_on": "2026-11-25",
       "rationale": "The snapshot requires sales.view, validates view_id as a positive integer, and binds it in PDO. Documents, lines and custom values are encoded as application/json with nosniff and no-store. The form presents document values with text and value setters.",
       "dependencies": [
@@ -3254,10 +3254,14 @@
         },
         {
           "path": "global/sales-order-document.php",
-          "sha256": "f0e994109f44e3de95084dc4afb8d939763203ea58272f8997babbc517b8e0a9"
+          "sha256": "968c340316b688824f9c96ec7d1086e87128acf72d0430f6d0bcc78b7c5e5ac1"
+        },
+        {
+          "path": "global/sales-commitment-history.php",
+          "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3273,6 +3277,21 @@
           "path": "tests/identity-bff-http.php",
           "sha256": "02e0eb763d8e1e0882f51552d600dcbbb2ecaa253039691f832efd293d54af6c",
           "description": "Committed offline identity HTTP regression validates session/CSRF/permissions, JSON boundary, normalized document matching and DNI privacy."
+        },
+        {
+          "path": "tests/sales-order-http.php",
+          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
+        },
+        {
+          "path": "tests/legacy-sales-http.php",
+          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
+        },
+        {
+          "path": "tests/sales-commitment-history.php",
+          "sha256": "7408c72561794e6e5b1dfc92854c0b4d5c49143cf4c86a328669a1b352c04d00",
+          "description": "Local QA verifies historical unknowns, uniqueness and rollback."
         }
       ]
     },
@@ -3281,12 +3300,12 @@
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "18f091cb6ad4fd4267c0befc6601ce03423b739706d84a911f84b5ecd710e5b2",
-      "source_sha256": "00bfdbcec957f42857cced10a396a8332c6a4fd53ffb43a8404fd73f14157fe3",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
+      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
       "scanner_version": "1.184.0",
       "id": "php-final-101",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
+      "reviewer": "Codex exact-source review of sales commitment capture",
       "reviewed_on": "2026-11-22",
       "rationale": "The sink emits JSON under Content-Type application/json; the real global connection sends nosniff. The attacker text remains JSON data. Client-side DOM sinks are reviewed separately; json_encode alone is not the XSS safety argument.",
       "dependencies": [
@@ -3297,9 +3316,17 @@
         {
           "path": "global/security.php",
           "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/sales-order-document.php",
+          "sha256": "968c340316b688824f9c96ec7d1086e87128acf72d0430f6d0bcc78b7c5e5ac1"
+        },
+        {
+          "path": "global/sales-commitment-history.php",
+          "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3315,6 +3342,21 @@
           "path": "tests/identity-bff-http.php",
           "sha256": "02e0eb763d8e1e0882f51552d600dcbbb2ecaa253039691f832efd293d54af6c",
           "description": "Committed offline identity HTTP regression validates session/CSRF/permissions, JSON boundary, normalized document matching and DNI privacy."
+        },
+        {
+          "path": "tests/sales-order-http.php",
+          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
+        },
+        {
+          "path": "tests/legacy-sales-http.php",
+          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
+        },
+        {
+          "path": "tests/sales-commitment-history.php",
+          "sha256": "7408c72561794e6e5b1dfc92854c0b4d5c49143cf4c86a328669a1b352c04d00",
+          "description": "Local QA verifies historical unknowns, uniqueness and rollback."
         }
       ]
     },
@@ -3323,12 +3365,12 @@
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "45e8d2b601424bf1e87219c5a6e31fb6687fc26ae0ad667a3e9951f091f129a8",
-      "source_sha256": "00bfdbcec957f42857cced10a396a8332c6a4fd53ffb43a8404fd73f14157fe3",
-      "reviewed_commit": "000290d6404116697a07a3b9ccf7630ef7b832ed",
+      "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
+      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
       "scanner_version": "1.184.0",
       "id": "php-final-102",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval; /root line-dimension security review 2026-11-22; /root DOM and line-dimension security review 2026-11-22",
+      "reviewer": "Codex exact-source review of sales commitment capture",
       "reviewed_on": "2026-11-22",
       "rationale": "The sink emits JSON under Content-Type application/json; the real global connection sends nosniff. The attacker text remains JSON data. Client-side DOM sinks are reviewed separately; json_encode alone is not the XSS safety argument.",
       "dependencies": [
@@ -3339,9 +3381,17 @@
         {
           "path": "global/security.php",
           "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/sales-order-document.php",
+          "sha256": "968c340316b688824f9c96ec7d1086e87128acf72d0430f6d0bcc78b7c5e5ac1"
+        },
+        {
+          "path": "global/sales-commitment-history.php",
+          "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3357,6 +3407,21 @@
           "path": "tests/identity-bff-http.php",
           "sha256": "02e0eb763d8e1e0882f51552d600dcbbb2ecaa253039691f832efd293d54af6c",
           "description": "Committed offline identity HTTP regression validates session/CSRF/permissions, JSON boundary, normalized document matching and DNI privacy."
+        },
+        {
+          "path": "tests/sales-order-http.php",
+          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
+        },
+        {
+          "path": "tests/legacy-sales-http.php",
+          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
+        },
+        {
+          "path": "tests/sales-commitment-history.php",
+          "sha256": "7408c72561794e6e5b1dfc92854c0b4d5c49143cf4c86a328669a1b352c04d00",
+          "description": "Local QA verifies historical unknowns, uniqueness and rollback."
         }
       ]
     },
@@ -3364,13 +3429,13 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.tainted-filename",
       "path": "views/template/main.php",
-      "fingerprint": "6cb44792c55a85a3357fc2a68b7abdd3b0b4ba2ca47afbcae151d4f72e8ca161",
-      "source_sha256": "d9c7538f57f05790c11d7d00952a19e5696dca59e2121c7061098cc17584acdb",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "fingerprint": "6aba116318127ea872ed03a2e50b9c9a6d48536f52cf038856830d48853e4de2",
+      "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
+      "reviewed_commit": "32da5705d1308624b169b1538e86a51206d1b36c",
       "scanner_version": "1.184.0",
       "id": "php-final-103",
       "disposition": "false_positive",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
+      "reviewer": "Codex exact-source review of R21 permissions",
       "reviewed_on": "2026-11-28",
       "rationale": "View route and script name pass restrictive character allowlists, realpath confines views, and the AJAX file lookup uses a fixed local application directory. app_base_path rawurlencodes URL path components before script src output.",
       "dependencies": [
@@ -3383,12 +3448,17 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
           "sha256": "c3df51e81c33ba9b3e9298d85b253a7923b8abfc781fccf7a851086d3f53654c",
           "description": "Committed loopback/fake-PDO regression validates SQL/array status rejection, raw document-ID parameter binding and JSON MIME/nosniff boundaries (85 assertions across 15 endpoints)."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "f06fff939dc7992ad968b787fa1f4af9db3aba7514cc1663aa2ea2800fd0075c",
+          "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
     },
@@ -10072,13 +10142,13 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.tainted-filename",
       "path": "views/template/main.php",
-      "fingerprint": "3c7e99acff94984091e91eb46bcfb10a69f2c617d2ba3fb261f284ec6c949847",
-      "source_sha256": "d9c7538f57f05790c11d7d00952a19e5696dca59e2121c7061098cc17584acdb",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "fingerprint": "beb3660e1dd6cbc71badfc205016411d40898ef9b139a3e8e982a7890c65c945",
+      "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
+      "reviewed_commit": "32da5705d1308624b169b1538e86a51206d1b36c",
       "scanner_version": "1.184.0",
       "id": "php-visual-local-asset-sha256",
       "disposition": "false_positive",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
+      "reviewer": "Codex exact-source review of R21 permissions",
       "reviewed_on": "2026-11-28",
       "rationale": "hash_file reads only an existing local JavaScript asset under the fixed AJAX directory. The route and final script basename are restricted to alphanumeric characters and hyphens, and the .js extension is constant. Only twelve hexadecimal digest characters reach the escaped script URL.",
       "dependencies": [
@@ -10091,12 +10161,17 @@
           "sha256": "2329425b4287439aadfacc21510785406d0343fc72d3937c1e0dce54a1c62bae"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks.",
+      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
           "sha256": "c3df51e81c33ba9b3e9298d85b253a7923b8abfc781fccf7a851086d3f53654c",
           "description": "Committed loopback/fake-PDO regression validates SQL/array status rejection, raw document-ID parameter binding and JSON MIME/nosniff boundaries (85 assertions across 15 endpoints)."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "f06fff939dc7992ad968b787fa1f4af9db3aba7514cc1663aa2ea2800fd0075c",
+          "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
     },
@@ -10129,6 +10204,485 @@
           "path": "ajax/registro-cotizacion.js",
           "sha256": "818f3950067a64d985066050750644eb3447b2358856ec8e3e6cb3e3a892e433",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/inventory/counts.php",
+      "fingerprint": "ebe5eef29ef14d5b24d9499f7078aec92404ff5bf977602901fdcf01016d6e97",
+      "source_sha256": "cf320be01b9999419dd50f1822d0add347658aa172463417346342cb1edcd062",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-01",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "b3286ba42c2a6278bf35cd8f68ecee6733ef92503f52fafb5cca3de83ba6b4de"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "3aa1a7ab17f61c7899ff8899b2eb1f438ce07916da843d7cdc931de7ff3dc2c5",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/inventory/demand-observation.php",
+      "fingerprint": "4f2e423afc7f82dc2251867bd9e3c37b54197cfe35bb5e002657d0cb7281fb5e",
+      "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-02",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "b3286ba42c2a6278bf35cd8f68ecee6733ef92503f52fafb5cca3de83ba6b4de"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "3aa1a7ab17f61c7899ff8899b2eb1f438ce07916da843d7cdc931de7ff3dc2c5",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/inventory/demand-observation.php",
+      "fingerprint": "4367b9648e995233779a02e1eb132e06875ada2080dcbdd0e32f800ba42f4e8b",
+      "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-03",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "b3286ba42c2a6278bf35cd8f68ecee6733ef92503f52fafb5cca3de83ba6b4de"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "3aa1a7ab17f61c7899ff8899b2eb1f438ce07916da843d7cdc931de7ff3dc2c5",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/reportes/consulta.php",
+      "fingerprint": "ad3fe93598fdfbe35bce0a0ded618fc0a76a04ffb3253d2be5ad5b2382237135",
+      "source_sha256": "02fbc23f9b8bb7dd1da12142a2ccfd48cffb99adf5c69db58923e7a7d6883c1c",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-04",
+      "disposition": "false_positive",
+      "reviewer": "Codex exact-source review of R21 permissions",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "b3286ba42c2a6278bf35cd8f68ecee6733ef92503f52fafb5cca3de83ba6b4de"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "3aa1a7ab17f61c7899ff8899b2eb1f438ce07916da843d7cdc931de7ff3dc2c5",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "f06fff939dc7992ad968b787fa1f4af9db3aba7514cc1663aa2ea2800fd0075c",
+          "description": "Real session regression exercises the additional report permissions and denial before rendering."
+        },
+        {
+          "path": "tests/reporting.browser.cjs",
+          "sha256": "541ae714d03d8c35e9a92723ae62b9310fb89d77eee537b06dd44276fd915351",
+          "description": "Chromium checks the KPI sample, drilldown and responsive report view."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/reportes/seguimiento-calidad.php",
+      "fingerprint": "e33c7459e57d26a5507fb176b27f743169e0e9bac051a42d18254a0ac476baa6",
+      "source_sha256": "de750b88384461b5ac09c28d305bb790d861b56b0353bf71de02b434d6551773",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
+      "scanner_version": "1.184.0",
+      "id": "reporting-json-20261129-05",
+      "disposition": "false_positive",
+      "reviewer": "Codex source and QA security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46300456258,
+      "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "b3286ba42c2a6278bf35cd8f68ecee6733ef92503f52fafb5cca3de83ba6b4de"
+        },
+        {
+          "path": "ajax/analisis.js",
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
+        },
+        {
+          "path": "ajax/conteos-fisicos.js",
+          "sha256": "77f962aa23726d2561dbe5c101ae278b8dee74ebae04f5f67a902fda005e7554"
+        },
+        {
+          "path": "ajax/evaluar-demanda.js",
+          "sha256": "5aefddf0ad27bb30aea10ab3e191579eb7681ab26ee449100d2c48761697b7dc"
+        },
+        {
+          "path": "tests/qa-http-client.php",
+          "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
+        }
+      ],
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
+      "evidence": [
+        {
+          "path": "tests/reporting-security-http.php",
+          "sha256": "3aa1a7ab17f61c7899ff8899b2eb1f438ce07916da843d7cdc931de7ff3dc2c5",
+          "description": "Real QA HTTP calls verify JSON content type, nosniff and hostile strings preserved as data across the four reporting endpoints."
+        },
+        {
+          "path": "tests/reporting-stacked-ui.test.cjs",
+          "sha256": "8b4fdd85e9d851e63a6892dc960ad2bb834a42339b881193b1d65f02c239c3c5",
+          "description": "DOM regression checks that hostile report labels and row values remain text and weekly filtering preserves the requested scope."
+        },
+        {
+          "path": "docs/security/reporting-json-review-20261129.md",
+          "sha256": "9d3931e885a86225e236be5c65bf61cdc3587a0ea39af3edd596eb75e23bbce4",
+          "description": "Source review records the JSON output context, clients, boundary assumptions, test scope and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/logistica/recepciones-cliente.php",
+      "fingerprint": "800acd10d33e5cacac58471deb32dbd699368189348eddc32300c69cd7be1df9",
+      "source_sha256": "2a4dbb871f4c27774e029a46d08b46bebfa910b8de5c65a54663d40592a4359d",
+      "reviewed_commit": "32da5705d1308624b169b1538e86a51206d1b36c",
+      "scanner_version": "1.184.0",
+      "id": "delivery-receipt-json-20261129-01",
+      "disposition": "false_positive",
+      "reviewer": "Codex exact-source security review",
+      "reviewed_on": "2026-11-29",
+      "analysis_run": 46331341389,
+      "rationale": "The exact sink serializes an authenticated JSON response with application/json and nosniff; reviewed first-party consumers use DOM text APIs and do not interpret returned text as HTML.",
+      "dependency_review": "Reviewed session and CSRF enforcement, logistics permissions, receipt handling and the guide UI. Real QA checks JSON headers, hostile note preservation, permissions and text-only rendering. The conclusion is limited to these exact sources and reviewed consumers.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "b3286ba42c2a6278bf35cd8f68ecee6733ef92503f52fafb5cca3de83ba6b4de"
+        },
+        {
+          "path": "global/delivery-receipt.php",
+          "sha256": "18e30ec9348f24fbd6629ffa24bb61e6d57e7bfcaebf389bedc4d1fb99d8a6af"
+        },
+        {
+          "path": "global/document-engine.php",
+          "sha256": "bbdd6e93540ed6439a722af829c1d9de272167194166eba0d481098f7048f45d"
+        },
+        {
+          "path": "ajax/guide-receipts.js",
+          "sha256": "f1ebfd9befe6a857f1e0ae1eda4c94ff8e4360466b9de2ef67faf3b78fb0770c"
+        },
+        {
+          "path": "views/logistica/guias.php",
+          "sha256": "57bd2a4bea6ff62f883c4d42400332952a1818451796d70f405144baffb905a7"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "tests/delivery-receipt-http.php",
+          "sha256": "b7508046aeb62fec54d3141c4ca261407aae4cffd00cbc626516c0ece3c32196",
+          "description": "QA HTTP checks JSON and nosniff headers, hostile note preservation, idempotency and cancellation."
+        },
+        {
+          "path": "tests/guide-receipts-ui.test.cjs",
+          "sha256": "fd5833676c94134701ccbc135a9e8f2ae03ba8a19ca3866f175ecf6279d01404",
+          "description": "DOM tests verify hostile text is rendered as text and stale requests cannot overwrite another guide."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "f06fff939dc7992ad968b787fa1f4af9db3aba7514cc1663aa2ea2800fd0075c",
+          "description": "Real-session QA checks read and write permissions and CSRF."
+        },
+        {
+          "path": "docs/security/delivery-receipt-json-review-20261129.md",
+          "sha256": "e1c6a420d9460b0c73cbb9357bfd53027332b8d691222dc619e95102059f3c94",
+          "description": "Documents exact response context, consumers, QA evidence and residual limitations."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.echoed-request",
+      "path": "modules/logistica/incidencias.php",
+      "fingerprint": "26bd517ec1e08fa195a8724fd30287fcf279b81143169c28c0e99b4d0aa0c8ab",
+      "source_sha256": "139fd3119d05a30f8a146dd8bdc85337da194e2840d007a56b0b8621590d6253",
+      "reviewed_commit": "32da5705d1308624b169b1538e86a51206d1b36c",
+      "scanner_version": "1.184.0",
+      "id": "incident-json-20261130-01",
+      "disposition": "false_positive",
+      "reviewer": "Codex exact-source security review",
+      "reviewed_on": "2026-11-30",
+      "analysis_run": 47271886717,
+      "rationale": "The identified sink serializes JSON with application/json and nosniff; the current first-party consumer constructs nodes and inserts returned values as text.",
+      "dependency_review": "Reviewed session, CSRF, document-domain scope, guarded cost filters, per-currency aggregates, historical redaction, text-only UI and real-session, browser and isolated QA.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/security.php",
+          "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
+        },
+        {
+          "path": "global/authorization.php",
+          "sha256": "b3286ba42c2a6278bf35cd8f68ecee6733ef92503f52fafb5cca3de83ba6b4de"
+        },
+        {
+          "path": "global/process-incident.php",
+          "sha256": "ccc8440d4cb7cc1ff796d088aad6c3be6770ae317f1f522a3f13deb84c2bd2e4"
+        },
+        {
+          "path": "global/document-engine.php",
+          "sha256": "bbdd6e93540ed6439a722af829c1d9de272167194166eba0d481098f7048f45d"
+        },
+        {
+          "path": "ajax/incidencias.js",
+          "sha256": "81344aac6807e4ad864212c6b64a964a39db0b78584cf9d6068dfe4ae4595c75"
+        },
+        {
+          "path": "views/logistica/incidencias.php",
+          "sha256": "dd0827115a11fb2970ccf1b542daa54b506cd99fe37e6a71537a6c710d925ca7"
+        },
+        {
+          "path": "global/document-flow-query.php",
+          "sha256": "1110bc767a5897b20048b675c25e15cf8e910c9482496eb6fb9e03e11fce24cc"
+        },
+        {
+          "path": "global/reporting/incidents.php",
+          "sha256": "4e1875d8e992bced4f1ea02281232ac9589461a551f90b8e4d7438d47db1ae2d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "tests/incident-http.php",
+          "sha256": "c7e8e1a408f6cb97dbcaac955a309dc552269639ab851ec8d701352f46ef572b",
+          "description": "Checks JSON type and nosniff, hostile text remains data, and report exports omit text."
+        },
+        {
+          "path": "tests/session-auth-http.php",
+          "sha256": "f06fff939dc7992ad968b787fa1f4af9db3aba7514cc1663aa2ea2800fd0075c",
+          "description": "Checks CSRF and real-session logistics and audit permissions."
+        },
+        {
+          "path": "docs/security/incident-json-review-20261130.md",
+          "sha256": "4c869e2dafa94eb900f26a7969a11e12015be7502c0ebadd218292b65855bf3b",
+          "description": "Documents response context, security boundaries, missing UI and limitations."
+        },
+        {
+          "path": "tests/incidents.browser.cjs",
+          "sha256": "253cc7fe11e898e217eafd45b99c4027bedc496ba797af240421b7ccee714f63",
+          "description": "Chromium checks hostile text stays text, idempotent retry, edits and responsive layout."
+        },
+        {
+          "path": "tests/reporting-migration-order.php",
+          "sha256": "30cbcbcb10319c24f199695859380e5b69474694170ec0eec1bfe94271c3c94d",
+          "description": "Isolated QA checks missing source table versus missing referenced document."
+        },
+        {
+          "path": "tests/reporting-incidents-http.php",
+          "sha256": "49137ba80d34dc1aef244cf4ba39e884a12262734e61a1541892169d44d0e9c4",
+          "description": "QA checks scoped incident metrics, duration filters, CSV universe and missing data."
         }
       ]
     }

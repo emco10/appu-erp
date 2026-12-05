@@ -146,6 +146,8 @@ if errorlevel 1 exit /b 1
 "%APPU_PHP%" "%~dp0document-engine-lifecycle.php"
 if errorlevel 1 exit /b 1
 
+"%APPU_PHP%" "%~dp0demand-concurrency.php"
+if errorlevel 1 exit /b 1
 "%APPU_PHP%" "%~dp0document-concurrency.php"
 if errorlevel 1 exit /b 1
 

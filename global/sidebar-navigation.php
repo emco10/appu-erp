@@ -6,6 +6,9 @@ function app_sidebar_catalog(): array
     return [
         'm_inicio' => ['Inicio', 'tachometer-alt', 'home'],
         'm_gestion' => ['Gestión', 'sliders-h', [
+            'm_r33_kpi_catalog' => ['Indicadores de procesos', 'chart-line', 'reportes/analisis?report=R33'],
+            'm_r31_quality_report' => ['Calidad e integridad', 'tasks', 'reportes/analisis?report=R31'],
+            'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
             'm_gestion_general' => ['Configuración general', 'cog', 'gestion/index'],
             'm_almacenes' => ['Almacenes', 'warehouse', 'productos/almacenes'],
             'm_empleados' => ['Empleados', 'user-tie', 'empleados/registro-empleado'],
@@ -18,11 +21,17 @@ function app_sidebar_catalog(): array
             'm_proveedores' => ['Proveedores', 'people-carry', 'proveedores/registro-proveedor'],
         ]],
         'm_ventas' => ['Ventas', 'shopping-cart', [
+            'm_r01_sales' => ['Ventas netas por período', 'chart-bar', 'reportes/analisis?report=R01'],
+            'm_r02_quotations' => ['Conversión de cotizaciones', 'chart-bar', 'reportes/analisis?report=R02'],
+            'm_r03_orders' => ['Seguimiento de órdenes', 'chart-bar', 'reportes/analisis?report=R03'],
             'm_cotizacion' => ['Ofertas de venta', 'file-invoice-dollar', [
                 'm_registro_cotizacion' => ['Registrar oferta', 'file', 'cotizacion/registro-cotizacion'],
                 'm_resumen_cotizacion' => ['Consultar ofertas', 'list', 'cotizacion/resumen-cotizaciones'],
             ]],
             'm_ordenes_venta' => ['Órdenes de venta', 'clipboard-list', 'ventas/resumen-ordenes-venta'],
+            'm_r20_otif' => ['Cumplimiento de entregas', 'chart-bar', 'reportes/analisis?report=R20'],
+            'm_r21_deliveries' => ['Entregas parciales y saldos', 'chart-bar', 'reportes/analisis?report=R21'],
+            'm_r22_incidents' => ['Incidencias y reprocesos', 'exclamation-circle', 'reportes/analisis?report=R22'],
             'm_logistica_guias' => ['Entregas y guías de remisión', 'truck-loading', 'logistica/guias'],
             'm_facturacion' => ['Facturas de clientes', 'file-invoice', [
                 'm_registro_factura' => ['Registrar factura', 'file', 'facturacion/registro-factura'],
@@ -59,6 +68,12 @@ function app_sidebar_catalog(): array
             'm_salida_inventario' => ['Salida de inventario', 'arrow-circle-up', 'productos/salida-inventario'],
             'm_transferencias' => ['Transferencia de stock', 'exchange-alt', 'productos/transferencias'],
             'm_stock_almacen' => ['Stock por almacén y lote', 'warehouse', 'productos/stock-por-almacen'],
+            'm_r08_stock_report' => ['Disponibilidad por almacén', 'chart-bar', 'reportes/analisis?report=R08'],
+            'm_demand_capture' => ['Evaluar demanda', 'clipboard-list', 'productos/evaluar-demanda'],
+            'm_r11_demand' => ['Demanda no atendida', 'chart-bar', 'reportes/analisis?report=R11'],
+            'm_physical_counts' => ['Conteos físicos', 'clipboard-check', 'productos/conteos-fisicos'],
+            'm_r10_accuracy' => ['Exactitud de conteos', 'chart-bar', 'reportes/analisis?report=R10'],
+            'm_kardex_report' => ['Kardex por almacén', 'history', 'reportes/analisis?report=R09'],
             'm_historial_movimiento' => ['Auditoría de movimientos', 'history', 'productos/historial-movimiento'],
         ]],
         'm_finanzas' => ['Finanzas', 'money-check-alt', [
@@ -67,10 +82,12 @@ function app_sidebar_catalog(): array
             'm_cuentas_general' => ['Resumen financiero', 'chart-bar', 'finanzas/cuentas'],
         ]],
         'm_logistica' => ['Logística', 'truck', [
+            'm_incidents' => ['Registrar incidencias', 'exclamation-circle', 'logistica/incidencias'],
             'm_logistica_documentos' => ['Seguimiento de despachos', 'truck', 'logistica/documentos'],
             'm_gre' => ['Guías electrónicas (GRE)', 'file-invoice', 'logistica/gre'],
         ]],
         'm_reportes' => ['Reportes', 'chart-line', [
+            'm_report_catalog' => ['Catálogo de reportes', 'chart-line', 'reportes/analisis'],
             'm_rpt_clientes' => ['Clientes', 'file-alt', 'reportes/clientes'],
             'm_rpt_productos' => ['Inventario y productos', 'file-alt', 'reportes/productos'],
             'm_ventas_periodo' => ['Análisis de ventas', 'chart-bar', 'reportes/ventas-periodo'],
@@ -100,11 +117,36 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
             continue;
         }
 
-        $route = 'views/' . $target;
+        $route = 'views/' . explode('?', $target, 2)[0];
+        $reportCode = $_GET['report'] ?? '';
+
         // The menu links to the report, independently of any type on the current URL.
-        $permission = $target === 'trazabilidad/flujo' ? 'reports.view' : app_view_permission($route);
+        if ($route === 'views/reportes/analisis') {
+            require_once __DIR__ . '/reporting/catalog.php';
+            parse_str(parse_url($target, PHP_URL_QUERY) ?? '', $reportQuery);
+            $entry = app_reporting_catalog()[$reportQuery['report'] ?? ''] ?? null;
+            $permission = !$entry || app_reporting_can_view($entry) ? 'reports.view' : null;
+        } else {
+            $permission = $target === 'trazabilidad/flujo' ? 'reports.view' : app_view_permission($route);
+        }
         if ($permission !== null && app_can($permission)) {
-            $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route];
+            $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
+                'm_r01_sales' => $reportCode === 'R01',
+                'm_r02_quotations' => $reportCode === 'R02',
+                'm_r03_orders' => $reportCode === 'R03',
+                'm_r20_otif' => $reportCode === 'R20',
+                'm_r21_deliveries' => $reportCode === 'R21',
+                'm_r22_incidents' => $reportCode === 'R22',
+                'm_r08_stock_report' => $reportCode === 'R08',
+                'm_kardex_report' => $reportCode === 'R09',
+                'm_r10_accuracy' => $reportCode === 'R10',
+                'm_r11_demand' => $reportCode === 'R11',
+                'm_r30_trace_report' => $reportCode === 'R30',
+                'm_r31_quality_report' => $reportCode === 'R31',
+                'm_r33_kpi_catalog' => $reportCode === 'R33',
+                'm_report_catalog' => $reportCode === '',
+                default => true,
+            }];
         }
     }
 

@@ -1,0 +1,9 @@
+# Revisión de salida JSON de recepciones declaradas
+
+Alcance: el `echo json_encode` de `modules/logistica/recepciones-cliente.php` y su consumidor `ajax/guide-receipts.js`. La ruta carga `global/connection.php`, que aplica la sesión, los controles de autorización y CSRF, y las cabeceras de seguridad; el endpoint exige además `logistics.view` para lectura y `logistics.manage` para escritura, fija `Content-Type: application/json; charset=utf-8` y no almacena respuestas en caché. `app_send_security_headers` proporciona `X-Content-Type-Options: nosniff`.
+
+Los valores de texto, notas, códigos y errores se serializan como JSON. La interfaz construye nodos DOM y asigna las cadenas con `textContent`, no mediante `innerHTML`; las cantidades y los identificadores también se validan en el servidor. Una descripción o nota con etiquetas permanece como dato. La protección debe volver a revisarse si aparecen otros consumidores o cambian el tipo de respuesta, las cabeceras o las asignaciones al DOM.
+
+Evidencia local: `tests/delivery-receipt-http.php` verifica el tipo JSON, `nosniff`, la preservación de texto con etiquetas, reintentos y anulación; `tests/guide-receipts-ui.test.cjs` verifica que el texto hostil no cree elementos HTML, el reintento con la misma clave, solo lectura y respuestas fuera de orden. `tests/session-auth-http.php` comprueba permisos y CSRF con sesión real. Chromium comprueba la interacción y distribución en 1366 y 390 px usando respuestas simuladas; no es una prueba exhaustiva de accesibilidad ni de todos los clientes externos.
+
+Esta evaluación no garantiza que otros consumidores del JSON escapen su contenido ni certifica la seguridad integral del ERP. Las revisiones de herramientas deben vincularse a hallazgos, archivos y dependencias exactos de una ejecución comprobada; este documento no autoriza por sí solo el despliegue.
