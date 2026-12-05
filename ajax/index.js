@@ -109,6 +109,12 @@ $(function () {
   $(document).on('input change', '.content-wrapper form :input', function (event) {
     if (!event.isTrigger && this.form) dirtyForms.add(this.form);
   });
+  window.addEventListener('beforeunload', function (event) {
+    if (Array.from(document.querySelectorAll('.content-wrapper form')).some(form => dirtyForms.has(form) || savingForms.has(form))) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
   $('<details class="appu-management-advanced mb-3"><summary><i class="fas fa-plus-circle mr-1"></i>Crear un perfil nuevo</summary><form id="role-create-form" method="post" data-management-load="general" inert class="border rounded p-3 mt-2"><input type="hidden" name="action" value="role_create"><div class="form-row"><div class="form-group col-md-3"><label>Código del nuevo perfil</label><input name="code" class="form-control" maxlength="50" pattern="[a-z][a-z0-9_]{1,49}" placeholder="ventas_corporativas" required></div><div class="form-group col-md-4"><label>Nombre</label><input name="name" class="form-control" maxlength="100" required></div><div class="form-group col-md-5"><label>Descripción</label><input name="description" class="form-control" maxlength="255"></div></div><button class="btn btn-primary" type="submit">Crear perfil</button><small class="form-text text-muted">El perfil nuevo inicia sin permisos. Asígnalos en la tarjeta del perfil y guarda.</small></form></details>').insertBefore('#roles-list');
   $('<input type="hidden" name="option_id">').appendTo('#value-option-form');
   $('<button type="button" class="btn btn-outline-secondary ml-2" id="value-option-new">Nueva opción</button>').appendTo('#value-option-form');

@@ -20,3 +20,4 @@
 - 148 pruebas de interfaz en ejecucion secuencial; suite HTTP completa; sesion real y contrato de seguridad: aprobados.
 - Chromium con datos sinteticos: secciones, seleccion de perfiles, conservacion de permisos, opciones por modulo y ausencia de desbordamiento a 1366 y 390 px. Capturas revisadas.
 - Persisten pendientes la revision de todos los formularios y de cada modulo, asi como la validacion visual autenticada despues del despliegue. Las pruebas no acreditan la totalidad del ERP.
+- Al salir o recargar con cambios pendientes se solicita confirmacion del navegador; la navegacion entre secciones conserva los formularios.

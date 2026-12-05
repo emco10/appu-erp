@@ -65,6 +65,9 @@ test('Gestión protege la ficha inicial, explica los fallos y permite actualizar
   assert.equal(form.elements.legal_name.value,'EMPRESA GUARDADA');
   form.elements.legal_name.value='BORRADOR';
   form.elements.legal_name.dispatchEvent(new t.window.Event('input',{bubbles:true}));
+  const leaving=new t.window.Event('beforeunload',{cancelable:true});
+  t.window.dispatchEvent(leaving);
+  assert.equal(leaving.defaultPrevented,true);
   refresh.trigger('click');
   pending(t,'configuracion').deferred.resolve(snapshot('EMPRESA GUARDADA'));
   pending(t,'series').deferred.resolve({series:[]});
