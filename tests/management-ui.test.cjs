@@ -45,6 +45,21 @@ const snapshot = name => ({
 });
 const pending = (t, filename) => t.pending(r=>String(r.url).endsWith('/'+filename+'.php'))[0];
 
+test('Perfiles representa nombres y permisos no confiables como texto', async () => {
+ const t=await setup('views/gestion/index.php',['ajax/index.js']);
+ try {
+  const hostile='<img src=x onerror=alert(1)>';
+  pending(t,'configuracion').deferred.resolve({company:{},lists:[],fields:[],financial_accounts:[],price_lists:[],connected_users:[],
+   roles:[{id:1,code:'sales',name:hostile,description:hostile,permission_ids:[]}],
+   permissions:[{id:1,code:'sales.view',name:hostile}]});
+  await t.flush();
+  assert.equal(t.$('#roles-list img, #roles-list [onerror]').length,0);
+  assert.equal(t.$('#management-role-select option').text(),hostile);
+  assert.equal(t.$('.role-form h4').text(),hostile);
+  assert.equal(t.$('.appu-permission-option span').text(),hostile);
+ } finally {t.dom.window.close();}
+});
+
 test('Gestión protege la ficha inicial, explica los fallos y permite actualizar sin perder un borrador', async () => {
  const t=await setup('views/gestion/index.php',['ajax/index.js']);
  try {
