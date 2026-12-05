@@ -80,6 +80,13 @@ try {
     [$status,$headers] = $http->request($url);
     flow_check($status === 200 && $headers['meta']['total_rows'] === 6 && $headers['kpis'][1]['numerator'] === 5
         && $headers['kpis'][1]['denominator'] === 6, 'Las aristas o el huérfano no se reconciliaron.');
+    [$sourceStatus,$source]=$http->request('/modules/reportes/consulta.php?report=R30&date_from='.$date.'&date_to='.$date);
+    [$seriesStatus,$series]=$http->request('/modules/reportes/consulta.php?report=R33&metric=KPI-G01&date_from='.$date.'&date_to='.$date);
+    $point=$series['rows'][0]??[];$sourceKpi=$source['kpis'][1]??[];
+    flow_check($sourceStatus===200 && $seriesStatus===200 && ($point['value']??null)===$sourceKpi['value']
+        && $point['numerator']===$sourceKpi['numerator'] && $point['denominator']===$sourceKpi['denominator']
+        && $point['coverage_numerator']===$sourceKpi['denominator'] && $point['coverage_denominator']===$sourceKpi['sample_size'],
+        'La serie de trazabilidad no concilia con R30 y su cobertura.');
     $orphan = array_values(array_filter($headers['rows'], static fn ($row) => $row['relation'] === 'ORPHAN_QA'))[0];
     flow_check($orphan['target_status'] === null && !isset($orphan['target_document_path']), 'El huérfano ofrece navegación.');
     [$status,$lines] = $http->request($url.'&grain=line');

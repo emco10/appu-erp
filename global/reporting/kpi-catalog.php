@@ -28,7 +28,8 @@ function app_reporting_kpi_series_points(array $rows): array
     foreach ($rows as $index=>$row) {
         if ($row['value']===null) continue;
         $points[]=['label'=>$row['period_start'],'value'=>$row['value'],'numerator'=>$row['numerator'],
-            'evaluated_rows'=>$row['sample_size']??$row['denominator'],'break_before'=>$previous!==null && $previous!==$index-1];
+            'evaluated_rows'=>$row['numerator']!==null ? $row['denominator'] : ($row['sample_size']??null),
+            'break_before'=>$previous!==null && $previous!==$index-1];
         $previous=$index;
     }
     return $points;
@@ -39,9 +40,11 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
 {
     $id=$filters['metric'];
     $sources=['KPI-I01'=>['R10',['inventory.view']],'KPI-I02'=>['R11',['inventory.view']],
-        'KPI-V02'=>['R02',['sales.view']],'KPI-L02'=>['R22',['logistics.view','reports.audit.view']]];
+        'KPI-V02'=>['R02',['sales.view']],'KPI-L02'=>['R22',['logistics.view','reports.audit.view']],
+        'KPI-G01'=>['R30',['reports.audit.view']]];
     if (!isset($sources[$id])) throw new AppReportingPermissionException('No tienes permiso para este indicador.');
     foreach ($sources[$id][1] as $permission) if (!app_can($permission)) throw new AppReportingPermissionException('No tienes permiso para este indicador.');
+    if ($id==='KPI-G01' && !app_document_flow_visible_catalog()) throw new AppReportingPermissionException('Necesitas acceso a algún dominio documental para consultar trazabilidad.');
     if ($filters['series_maturity']!=='' && !app_can('sales.view')) throw new AppReportingPermissionException('No tienes permiso para consultar la ventana de cotización.');
     $definitions=app_reporting_kpi_authorized_versions(app_reporting_kpi_definitions(),false);
     $definitions=array_values(array_filter($definitions, static fn(array $d): bool => $d['id']===$id
@@ -52,6 +55,7 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
     $labels += $id==='KPI-L02'
         ? ['sample_size'=>'Muestra','coverage_numerator'=>'Duraciones válidas','coverage_denominator'=>'Incidencias resueltas']
         : ['numerator'=>'Numerador','denominator'=>'Denominador'];
+    if ($id==='KPI-G01') $labels += ['coverage_numerator'=>'Relaciones evaluables','coverage_denominator'=>'Relaciones visibles'];
     $labels += ['state'=>'Estado','source'=>'Reporte fuente','definition_version'=>'Versión metodológica'];
     $columns=[];foreach ($labels as $key=>$label) $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['value','numerator','denominator','sample_size','coverage_numerator','coverage_denominator'],true)];
     $warnings=['Valores observados dentro del universo registrado; no son metas, simulaciones ni cobertura de toda la operación.',
@@ -61,6 +65,7 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
     if ($id==='KPI-I02') $warnings[]='R11 usa solo demanda evaluada y registrada; las observaciones anuladas se excluyen cuando existe su fuente.';
     if ($id==='KPI-V02') $warnings[]='R02 clasifica cohortes por fecha de emisión y ventana desde la emisión. La tasa usa vínculos y estados actuales; excluye cohortes inmaduras o con evidencia inconsistente.';
     if ($id==='KPI-L02') $warnings[]='R22 agrupa por fecha de ocurrencia y usa solo resoluciones actuales con fechas válidas, dentro de los dominios documentales autorizados. La muestra y cobertura no representan todas las incidencias operativas.';
+    if ($id==='KPI-G01') $warnings[]='R30 agrupa relaciones de cabecera por fecha de vínculo y verifica solo extremos autorizados. Excluye del denominador casos de alcance parcial o sin evidencia; las reglas no están certificadas.';
     if ($id!=='KPI-V02' && $filters['series_maturity']!=='') $warnings[]='La ventana de cotización no modifica esta serie.';
     $rows=[];$unavailable=false;
     if ($definitions) {
@@ -77,17 +82,20 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
                 'KPI-I02'=>app_reporting_demand($pdo,$sourceFilters,false,true),
                 'KPI-V02'=>app_reporting_quotations($pdo,$sourceFilters,false,true),
                 'KPI-L02'=>app_reporting_incidents($pdo,$sourceFilters,false,true),
+                'KPI-G01'=>app_reporting_document_flow($pdo,$sourceFilters,false,true),
             };
-            $kpi=$measurement['kpis'][0]??null;$hasSource=$measurement['meta']['state']!=='NOT_COMPUTABLE';
+            $kpi=$measurement['kpis'][0]??null;$hasSource=$measurement['meta']['source_available']??($measurement['meta']['state']!=='NOT_COMPUTABLE');
             $unavailable=$unavailable || !$hasSource;
             $value=$kpi['value']??null;
             $numerator=$hasSource && $id!=='KPI-L02'?(int)($kpi['numerator']??0):null;
             $denominator=$hasSource && $id!=='KPI-L02'?(int)($kpi['denominator']??0):null;
             $sample=$hasSource?(int)($kpi['sample_size']??$denominator??0):null;
             $coverage=$hasSource && $id==='KPI-L02'?($measurement['kpis'][1]??null):null;
+            if ($id==='KPI-G01' && $hasSource) $coverage=['numerator'=>$denominator,'denominator'=>$sample];
             $rows[]=['period_start'=>$startText,'period_end'=>$endText,'value'=>$value,'numerator'=>$numerator,'denominator'=>$denominator,
                 'sample_size'=>$sample,'coverage_numerator'=>$coverage['numerator']??null,'coverage_denominator'=>$coverage['denominator']??null,
-                'state'=>!$hasSource?'Fuente no disponible':($value===null?($id==='KPI-V02'?'Sin cohorte elegible':'Sin datos'):'Medido'),
+                'state'=>!$hasSource?'Fuente no disponible':($value===null
+                    ? ($id==='KPI-V02'?'Sin cohorte elegible':($id==='KPI-G01' && $sample>0?'Sin relaciones evaluables':'Sin datos')) : 'Medido'),
                 'source'=>$source,'definition_version'=>$definition['version']];
             $date=$periodEnd->modify('+1 day');
         }

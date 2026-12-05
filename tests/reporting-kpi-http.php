@@ -26,6 +26,8 @@ $points=app_reporting_kpi_series_points([
     ['period_start'=>'2000-03-01','value'=>50,'numerator'=>1,'denominator'=>2],
 ]);
 if (count($points)!==2 || $points[0]['value']!==0 || !$points[1]['break_before']) throw new RuntimeException('La serie confundió cero y N/D o conectó un intervalo sin medición.');
+$coveragePoint=app_reporting_kpi_series_points([['period_start'=>'2000-01-01','value'=>50,'numerator'=>1,'denominator'=>2,'sample_size'=>5]])[0];
+if ($coveragePoint['evaluated_rows']!==2) throw new RuntimeException('El gráfico atribuyó al porcentaje un denominador distinto al evaluado.');
 $http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
 $url='/modules/reportes/consulta.php?report=R33';
 [$status,$report]=$http->request($url.'&page_size=5');

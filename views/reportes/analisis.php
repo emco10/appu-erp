@@ -70,6 +70,7 @@ $base = $functions->direct_sistema();
                                                     <?php foreach ($filter['options'] as $value => $label): ?>
                                                         <?php if (isset($filter['option_permissions'][$value]) && !app_can($filter['option_permissions'][$value])) continue; ?>
                                                         <?php if (isset($filter['option_all_permissions'][$value]) && array_filter($filter['option_all_permissions'][$value], static fn($permission) => !app_can($permission))) continue; ?>
+                                                        <?php if (isset($filter['option_any_permissions'][$value]) && !array_filter($filter['option_any_permissions'][$value], static fn($permission) => app_can($permission))) continue; ?>
                                                         <option value="<?= e($value) ?>"><?= e($label) ?></option>
                                                     <?php endforeach; ?>
                                                 <?php endif; ?>

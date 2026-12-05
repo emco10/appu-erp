@@ -21,13 +21,14 @@ function app_reporting_catalog(): array
             'title'=>'Catálogo de indicadores de procesos', 'group'=>'Gestión y auditoría', 'permission'=>'reports.view',
             'purpose'=>'Consulta fichas preliminares y series disponibles de indicadores de tus dominios autorizados.',
             'source'=>'Registro metodológico versionado de indicadores',
-            'definition'=>'Fichas metodológicas y series mensuales observadas disponibles; no contiene metas aprobadas.', 'version'=>'0.4',
+            'definition'=>'Fichas metodológicas y series mensuales observadas disponibles; no contiene metas aprobadas.', 'version'=>'0.5',
             'filters'=>[
                 'metric'=>['type'=>'select','label'=>'Vista','empty'=>'Fichas metodológicas','options'=>[
                     'KPI-I01'=>'Serie: exactitud de conteo','KPI-I02'=>'Serie: demanda con faltante','KPI-V02'=>'Serie: conversión de cotizaciones',
-                    'KPI-L02'=>'Serie: resolución de incidencias'],
-                    'option_permissions'=>['KPI-I01'=>'inventory.view','KPI-I02'=>'inventory.view','KPI-V02'=>'sales.view','KPI-L02'=>'logistics.view'],
-                    'option_all_permissions'=>['KPI-L02'=>['reports.audit.view']]],
+                    'KPI-L02'=>'Serie: resolución de incidencias','KPI-G01'=>'Serie: trazabilidad documental'],
+                    'option_permissions'=>['KPI-I01'=>'inventory.view','KPI-I02'=>'inventory.view','KPI-V02'=>'sales.view','KPI-L02'=>'logistics.view','KPI-G01'=>'reports.audit.view'],
+                    'option_all_permissions'=>['KPI-L02'=>['reports.audit.view']],
+                    'option_any_permissions'=>['KPI-G01'=>['sales.view','purchases.view','logistics.view','finance.view']]],
                 'date_from'=>['type'=>'date','label'=>'Serie desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Serie hasta','offset'=>'today'],
                 'series_maturity'=>['type'=>'select','label'=>'Ventana de cotización','empty'=>'30 días','options'=>['7'=>'7 días','60'=>'60 días','90'=>'90 días'],

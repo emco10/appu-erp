@@ -68,6 +68,8 @@ try{
  $grant->execute([$role, 'logistics.view']);
  [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-L02');
  authHttpAssert($status===403, 'Incident KPI exposed data without audit permission.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-G01');
+ authHttpAssert($status===403, 'Traceability KPI exposed data without audit permission.');
  [$status,,$kpiPage]=$request('/views/reportes/analisis?report=R33');
  authHttpAssert($status===200 && !str_contains($kpiPage,'value="KPI-L02"'), 'Incident series option was visible without both permissions.');
  [$status] = $request('/modules/logistica/incidencias.php?id=2147483647');
@@ -79,6 +81,14 @@ try{
  [$status] = $request('/modules/logistica/incidencias.php',['action'=>'create']);
  authHttpAssert($status === 403, 'El perfil de consulta pudo registrar una incidencia.');
  $grant->execute([$role, 'reports.audit.view']);
+ [$status,$traceSeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-G01&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && count($traceSeries['rows'])===1, 'Authorized traceability KPI was denied.');
+ foreach (['sales.view','logistics.view'] as $domainPermission) $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,$domainPermission]);
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-G01');
+ authHttpAssert($status===403, 'Traceability KPI allowed access without any document domain.');
+ [$status,,$noTraceOption]=$request('/views/reportes/analisis?report=R33');
+ authHttpAssert($status===200 && !str_contains($noTraceOption,'value="KPI-G01"'), 'Traceability KPI option appeared without a document domain.');
+ foreach (['sales.view','logistics.view'] as $domainPermission) $grant->execute([$role,$domainPermission]);
  [$status,,$kpiPage]=$request('/views/reportes/analisis?report=R33');
  authHttpAssert($status===200 && str_contains($kpiPage,'value="KPI-L02"'), 'Incident series option was hidden from an authorized profile.');
  [$status] = $request('/modules/logistica/incidencias.php?id=2147483647');

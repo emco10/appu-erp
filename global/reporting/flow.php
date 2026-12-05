@@ -135,7 +135,7 @@ function app_reporting_flow_cte(array $catalog, array $scope, bool $lines): stri
     ) ";
 }
 
-function app_reporting_document_flow(PDO $pdo, array $filters, bool $export): array
+function app_reporting_document_flow(PDO $pdo, array $filters, bool $export, bool $metricsOnly = false): array
 {
     $lines = $filters['grain'] === 'line';
     $catalog = app_document_flow_visible_catalog();
@@ -177,6 +177,10 @@ function app_reporting_document_flow(PDO $pdo, array $filters, bool $export): ar
     $total = array_sum($counts);
     $covered = $total - ($counts['Alcance parcial'] ?? 0) - ($counts['Artículo sin evidencia'] ?? 0);
     $verified = $counts['Verificada'] ?? 0;
+    $conformity=['label'=>'Relaciones verificadas','value'=>$covered ? round(100*$verified/$covered, 2) : null,'unit'=>'%',
+        'numerator'=>$verified,'denominator'=>$covered,'sample_size'=>$total];
+    if ($metricsOnly) return ['meta'=>['state'=>!$total?'NO_DATA':(!$covered?'NOT_COMPUTABLE':($total!==$covered?'PARTIAL_COVERAGE':'READY')),
+        'source_available'=>true],'kpis'=>[$conformity]];
     [$page, $size] = app_reporting_page($filters, $total, $export);
     $order = $filters['sort'] === 'oldest' ? 'event_date,id' : 'event_date DESC,id DESC';
     $moves = $lines && app_can('inventory.view')
@@ -259,8 +263,7 @@ function app_reporting_document_flow(PDO $pdo, array $filters, bool $export): ar
         'columns' => $columns, 'rows' => $rows, 'charts' => $charts,
         'kpis' => [
             ['label' => 'Registros visibles', 'value' => $total ?: null, 'unit' => 'registros', 'sample_size' => $total],
-            ['label' => 'Relaciones verificadas', 'value' => $covered ? round(100*$verified/$covered, 2) : null, 'unit' => '%',
-                'numerator' => $verified, 'denominator' => $covered, 'sample_size' => $total],
+            $conformity,
             ['label' => 'Excepciones', 'value' => $covered ? $covered-$verified : null, 'unit' => 'registros', 'sample_size' => $covered],
         ],
         'warnings' => [
