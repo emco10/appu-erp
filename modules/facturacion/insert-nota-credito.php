@@ -148,8 +148,13 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
             }
 
             $insertDetail->execute([$desc_prod, $id_prod, $cod_prod, $nom_prod, $cant_prod, $prec_prod, (float)($product[8]??0), (float)($product[6]??0), (string)($product[9]??''), (string)($product[10]??''), (string)($product[11]??''), (string)($product[12]??''), ($product[13]??'') ?: null, $id_facturacion]);
+            $creditLineId = (int) $pdo->lastInsertId();
 
             if ($returnsStock) {
+                $returnValue = warehouse_direct_return_value(
+                    $pdo, $f_referenced_doc_type === 2 ? 'receipt' : 'invoice', $f_selectcotizid,
+                    (int) $id_prod, $f_warehouse_id, (float) $cant_prod
+                );
                 warehouse_apply_stock_delta(
                     $pdo,
                     (int) $id_prod,
@@ -161,7 +166,9 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
                     $id_facturacion,
                     $documentReference,
                     null,
-                    $f_warehouse_id
+                    $f_warehouse_id,
+                    $returnValue,
+                    $creditLineId
                 );
             }
         }

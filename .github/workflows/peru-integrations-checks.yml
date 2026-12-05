@@ -40,7 +40,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_mysql, curl, gd
+          extensions: mbstring, pdo_mysql, pdo_sqlite, curl, gd
           coverage: none
           tools: none
       - name: Lint integration files
@@ -57,11 +57,19 @@ jobs:
           php tests/security-php-input-boundaries.php
           php tests/security-qr-tempfile.php
           php tests/security-asset-cache-version.php
+          php tests/credit-return-cost.php
       - name: Verify GRE lifecycle in a disposable database
         run: php tests/gre-lifecycle.php
         env:
           APPU_TEST_MYSQL_USER: root
           APPU_TEST_MYSQL_PASSWORD: appu-ci-local-password
+      - name: Verify customer-return valuation repair in a disposable database
+        env:
+          APPU_DB_HOST: 127.0.0.1
+          APPU_DB_USER: root
+          APPU_DB_PASSWORD: appu-ci-local-password
+          APPU_DB_NAME: appu_return_base_qa
+        run: php tests/credit-return-reconcile.php
       - name: Verify reporting against mixed collations
         env:
           APPU_DB_HOST: 127.0.0.1
