@@ -29,13 +29,13 @@ if (count($points)!==2 || $points[0]['value']!==0 || !$points[1]['break_before']
 $http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
 $url='/modules/reportes/consulta.php?report=R33';
 [$status,$report]=$http->request($url.'&page_size=5');
-if ($status!==200 || $report['meta']['total_rows']!==11 || count($report['rows'])!==5 || $report['meta']['state']!=='PARTIAL_COVERAGE') throw new RuntimeException('R33 no entrega la primera página o no advierte cobertura parcial.');
+if ($status!==200 || $report['meta']['total_rows']!==12 || count($report['rows'])!==5 || $report['meta']['state']!=='PARTIAL_COVERAGE') throw new RuntimeException('R33 no entrega la primera página o no advierte cobertura parcial.');
 [$status,$second]=$http->request($url.'&page_size=5&page=2');
 if ($status!==200 || count($second['rows'])!==5 || $second['rows'][0]['id']===$report['rows'][0]['id']) throw new RuntimeException('La paginación de fichas no es estable.');
 [$status,$found]=$http->request($url.'&q=KPI-I01');
 if ($status!==200 || $found['meta']['total_rows']!==1 || $found['rows'][0]['report']!=='R10' || $found['rows'][0]['target']!==null || $found['rows'][0]['valid_from']!==null) throw new RuntimeException('La ficha de exactitud inventó un objetivo o no enlaza a su fuente.');
 [$status,$all]=$http->request($url.'&versions=all');
-if ($status!==200 || $all['meta']['total_rows']!==11) throw new RuntimeException('No se consultan las versiones históricas.');
+if ($status!==200 || $all['meta']['total_rows']!==12) throw new RuntimeException('No se consultan las versiones históricas.');
 [$status,$none]=$http->request($url.'&q=NO-EXISTE-EN-QA');
 if ($status!==200 || $none['meta']['state']!=='NO_DATA' || $none['meta']['total_rows']!==0) throw new RuntimeException('Una búsqueda vacía debe ser sin datos.');
 [$status]=$http->request($url.'&versions=desconocida');

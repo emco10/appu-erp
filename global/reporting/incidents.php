@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../process-incident.php';
 
 /** R22 aggregate excludes details and people; document-linked cases require domain permission. */
-function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
+function app_reporting_incidents(PDO $pdo, array $filters, bool $export, bool $metricsOnly = false): array
 {
     if (!app_can('logistics.view') || !app_can('reports.audit.view')) throw new AppReportingPermissionException('Se requieren permisos de logística y auditoría.');
     $canCost=app_can('reports.cost.view');
@@ -49,6 +49,14 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
         MAX(CASE WHEN row_position=CEIL(population_count*0.9) THEN duration_seconds END)/3600 AS p90_hours
         FROM (SELECT $seconds AS duration_seconds,ROW_NUMBER() OVER (ORDER BY $seconds,i.id) AS row_position,COUNT(*) OVER () AS population_count".$where.' AND '.$validDuration.') durations');
     $durations->execute($params);$durationStats=$durations->fetch();$durationCount=(int)$durationStats['sample'];$resolved=(int)$stats['resolved_count'];
+    $durationFilter=['status'=>'RESOLVED','resolution_coverage'=>'valid'];
+    $medianKpi=['label'=>'Mediana de resolución','value'=>$durationCount?round((float)$durationStats['median_hours'],2):null,'unit'=>'horas','sample_size'=>$durationCount,'filter'=>$durationFilter];
+    $coverageKpi=['label'=>'Cobertura de duración','value'=>$resolved?round(100*$durationCount/$resolved,2):null,'unit'=>'%','numerator'=>$durationCount,'denominator'=>$resolved,'sample_size'=>$resolved,'filter'=>$durationFilter];
+    if ($metricsOnly) {
+        $result['meta']['state']=$total===0?'NO_DATA':($durationCount<$resolved?'PARTIAL_COVERAGE':'READY');
+        $result['kpis']=[$medianKpi,$coverageKpi];
+        return $result;
+    }
     [$page,$size]=app_reporting_page($filters,$total,$export);
     $order=$filters['sort']==='oldest'?'i.occurred_at,i.id':'i.occurred_at DESC,i.id DESC';
     $costSelect=$canCost ? ',i.rework_cost,i.rework_currency' : '';
@@ -74,10 +82,9 @@ function app_reporting_incidents(PDO $pdo, array $filters, bool $export): array
     foreach (['open_count'=>['Abiertas','OPEN'],'progress_count'=>['En curso','IN_PROGRESS'],'resolved_count'=>['Resueltas','RESOLVED'],'cancelled_count'=>['Anuladas','CANCELLED']] as $key=>[$label,$status]) {
         $result['kpis'][]=['label'=>$label,'value'=>$total?(int)$stats[$key]:null,'unit'=>'incidencias','sample_size'=>$total,'filter'=>['status'=>$status]];
     }
-    $durationFilter=['status'=>'RESOLVED','resolution_coverage'=>'valid'];
-    $result['kpis'][]=['label'=>'Mediana de resolución','value'=>$durationCount?round((float)$durationStats['median_hours'],2):null,'unit'=>'horas','sample_size'=>$durationCount,'filter'=>$durationFilter];
+    $result['kpis'][]=$medianKpi;
     $result['kpis'][]=['label'=>'Percentil 90 de resolución','value'=>$durationCount?round((float)$durationStats['p90_hours'],2):null,'unit'=>'horas','sample_size'=>$durationCount,'filter'=>$durationFilter];
-    $result['kpis'][]=['label'=>'Cobertura de duración','value'=>$resolved?round(100*$durationCount/$resolved,2):null,'unit'=>'%','numerator'=>$durationCount,'denominator'=>$resolved,'sample_size'=>$resolved,'filter'=>$durationFilter];
+    $result['kpis'][]=$coverageKpi;
     if ($canCost) {
         $cost=$pdo->prepare('SELECT i.rework_currency currency, COUNT(*) measured, SUM(i.rework_cost) amount'.$where.' AND '.$validCost.' GROUP BY BINARY i.rework_currency ORDER BY BINARY i.rework_currency');
         $cost->execute($params); $groups=$cost->fetchAll(); $measured=0;

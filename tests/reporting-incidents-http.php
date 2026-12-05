@@ -18,6 +18,16 @@ try {
     [$status,$report]=$http->request($path);
     if ($status!==200 || (int)$report['meta']['total_rows']!==6 || count($report['rows'])!==1 || $report['meta']['state']!=='PARTIAL_COVERAGE') throw new RuntimeException('R22 no preservó el universo paginado y la cobertura.');
     $kpis=array_column($report['kpis'],null,'label');
+    [$rawStatus,$raw]=$http->request('/modules/reportes/consulta.php?report=R22&date_from=1984-05-15&date_to=1984-05-15');
+    [$seriesStatus,$series]=$http->request('/modules/reportes/consulta.php?report=R33&metric=KPI-L02&date_from=1984-05-15&date_to=1984-05-15');
+    $sourceKpis=array_column($raw['kpis'],null,'label');$seriesRow=$series['rows'][0]??[];
+    if ($rawStatus!==200 || $seriesStatus!==200 || ($seriesRow['value']??null)!==$sourceKpis['Mediana de resolución']['value']
+        || $seriesRow['sample_size']!==$sourceKpis['Mediana de resolución']['sample_size']
+        || $seriesRow['coverage_numerator']!==$sourceKpis['Cobertura de duración']['numerator']
+        || $seriesRow['coverage_denominator']!==$sourceKpis['Cobertura de duración']['denominator']
+        || $seriesRow['numerator']!==null || $seriesRow['denominator']!==null || ($series['charts'][0]['unit']??null)!=='horas') throw new RuntimeException('La serie de incidencias no concilia con R22 o usa una unidad incorrecta.');
+    [$csvStatus,,$seriesCsv]=$http->request('/modules/reportes/consulta.php?report=R33&metric=KPI-L02&date_from=1984-05-15&date_to=1984-05-15&format=csv');
+    if ($csvStatus!==200 || !str_contains($seriesCsv,'Muestra') || !str_contains($seriesCsv,'Duraciones válidas') || str_contains($seriesCsv,'Numerador')) throw new RuntimeException('El CSV de la mediana no refleja su muestra y cobertura.');
     if ((float)$kpis['Mediana de resolución']['value']!==3.0 || (float)$kpis['Percentil 90 de resolución']['value']!==5.0 || (int)$kpis['Mediana de resolución']['sample_size']!==3) throw new RuntimeException('La mediana, p90 o muestra no coinciden.');
     $costKpis=array_values(array_filter($report['kpis'],static fn($k)=>str_starts_with($k['label'],'Costo de reproceso declarado (')));
     $byCurrency=[];foreach ($costKpis as $k) $byCurrency[$k['unit']]=$k;

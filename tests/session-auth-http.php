@@ -66,6 +66,10 @@ try{
  [$status] = $request('/views/reportes/analisis?report=R21');
  authHttpAssert($status === 403, 'R21 page exposed without logistics permission (status '.$status.').');
  $grant->execute([$role, 'logistics.view']);
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-L02');
+ authHttpAssert($status===403, 'Incident KPI exposed data without audit permission.');
+ [$status,,$kpiPage]=$request('/views/reportes/analisis?report=R33');
+ authHttpAssert($status===200 && !str_contains($kpiPage,'value="KPI-L02"'), 'Incident series option was visible without both permissions.');
  [$status] = $request('/modules/logistica/incidencias.php?id=2147483647');
  authHttpAssert($status === 403, 'Las incidencias requieren permiso de auditoría además de logística.');
  [$status] = $request('/views/logistica/incidencias');
@@ -75,6 +79,8 @@ try{
  [$status] = $request('/modules/logistica/incidencias.php',['action'=>'create']);
  authHttpAssert($status === 403, 'El perfil de consulta pudo registrar una incidencia.');
  $grant->execute([$role, 'reports.audit.view']);
+ [$status,,$kpiPage]=$request('/views/reportes/analisis?report=R33');
+ authHttpAssert($status===200 && str_contains($kpiPage,'value="KPI-L02"'), 'Incident series option was hidden from an authorized profile.');
  [$status] = $request('/modules/logistica/incidencias.php?id=2147483647');
  authHttpAssert($status === 404, 'La consulta de incidencias no respetó los permisos de lectura.');
  [$status,,$incidentView] = $request('/views/logistica/incidencias');
@@ -102,6 +108,10 @@ try{
  $costEvent=$redactedIncident['events'][1]??[];
  authHttpAssert(!isset($redactedIncident['incident']['rework_cost']) && !empty($costEvent['cost_redacted']) && $costEvent['new_data']===null, 'El detalle o historial expuso costos sin permiso.');
  $pdo->prepare("UPDATE tbl_process_incident SET document_type='sales_order',document_id=2147482801 WHERE id=?")->execute([$incidentId]);
+ $pdo->prepare("UPDATE tbl_process_incident SET status='RESOLVED',resolved_at='2000-01-01 13:00:00' WHERE id=?")->execute([$incidentId]);
+ [$status,$scopedSeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-L02&date_from=2000-01-01&date_to=2000-01-01');
+ authHttpAssert($status===200 && ($scopedSeries['rows'][0]['sample_size']??-1)===0, 'Incident KPI included a document outside the authorized domain.');
+ $pdo->prepare("UPDATE tbl_process_incident SET status='OPEN',resolved_at=NULL WHERE id=?")->execute([$incidentId]);
  $grant->execute([$role,'reports.cost.view']);
  [$status,$scopedCosts]=$request($scopedReport.'&cost_currency=USD');
  authHttpAssert($status===200 && !in_array($incidentId,array_map('intval',array_column($scopedCosts['rows'],'id')),true) && (int)$scopedCosts['meta']['total_rows']===0, 'La agregacion de costos incluyo un documento fuera del dominio autorizado.');

@@ -71,6 +71,14 @@ const { chromium, expect } = require('@playwright/test');
       await page.getByRole('button',{name:'Consultar',exact:true}).click();
       await quoteResponse;
       await expect(page.locator('#appu-report-results')).toContainText('R02');
+      await page.getByLabel('Vista',{exact:true}).selectOption('KPI-L02');
+      const incidentSeriesResponse=page.waitForResponse(response=>{
+        const url=new URL(response.url());return url.pathname.endsWith('/modules/reportes/consulta.php') && url.searchParams.get('metric')==='KPI-L02';
+      });
+      await page.getByRole('button',{name:'Consultar',exact:true}).click();
+      await incidentSeriesResponse;
+      await expect(page.locator('#appu-report-results')).toContainText('R22');
+      await expect(page.locator('#appu-report-results')).toContainText('horas');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
       await page.goto('/views/reportes/analisis?report=R01');
