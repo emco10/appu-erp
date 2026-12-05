@@ -6,13 +6,15 @@ function app_sidebar_catalog(): array
     return [
         'm_inicio' => ['Inicio', 'tachometer-alt', 'home'],
         'm_gestion' => ['Gestión', 'sliders-h', [
-            'm_r33_kpi_catalog' => ['Indicadores de procesos', 'chart-line', 'reportes/analisis?report=R33'],
-            'm_r31_quality_report' => ['Calidad e integridad', 'tasks', 'reportes/analisis?report=R31'],
-            'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
             'm_gestion_general' => ['Configuración general', 'cog', 'gestion/index'],
             'm_almacenes' => ['Almacenes', 'warehouse', 'productos/almacenes'],
             'm_empleados' => ['Empleados', 'user-tie', 'empleados/registro-empleado'],
             'm_usuarios' => ['Usuarios y perfiles', 'user-cog', 'usuarios/registro-usuario'],
+            'm_management_analytics' => ['Indicadores y control', 'chart-line', [
+                'm_r33_kpi_catalog' => ['Indicadores de procesos', 'chart-line', 'reportes/analisis?report=R33'],
+                'm_r31_quality_report' => ['Calidad e integridad', 'tasks', 'reportes/analisis?report=R31'],
+                'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
+            ]],
             'm_integraciones_peru' => ['Integraciones Perú', 'plug', 'gestion/integraciones-peru'],
             'm_sire' => ['Consulta SIRE', 'book', 'gestion/sire'],
         ]],
@@ -21,17 +23,11 @@ function app_sidebar_catalog(): array
             'm_proveedores' => ['Proveedores', 'people-carry', 'proveedores/registro-proveedor'],
         ]],
         'm_ventas' => ['Ventas', 'shopping-cart', [
-            'm_r01_sales' => ['Ventas netas por período', 'chart-bar', 'reportes/analisis?report=R01'],
-            'm_r02_quotations' => ['Conversión de cotizaciones', 'chart-bar', 'reportes/analisis?report=R02'],
-            'm_r03_orders' => ['Seguimiento de órdenes', 'chart-bar', 'reportes/analisis?report=R03'],
             'm_cotizacion' => ['Ofertas de venta', 'file-invoice-dollar', [
                 'm_registro_cotizacion' => ['Registrar oferta', 'file', 'cotizacion/registro-cotizacion'],
                 'm_resumen_cotizacion' => ['Consultar ofertas', 'list', 'cotizacion/resumen-cotizaciones'],
             ]],
             'm_ordenes_venta' => ['Órdenes de venta', 'clipboard-list', 'ventas/resumen-ordenes-venta'],
-            'm_r20_otif' => ['Cumplimiento de entregas', 'chart-bar', 'reportes/analisis?report=R20'],
-            'm_r21_deliveries' => ['Entregas parciales y saldos', 'chart-bar', 'reportes/analisis?report=R21'],
-            'm_r22_incidents' => ['Incidencias y reprocesos', 'exclamation-circle', 'reportes/analisis?report=R22'],
             'm_logistica_guias' => ['Entregas y guías de remisión', 'truck-loading', 'logistica/guias'],
             'm_facturacion' => ['Facturas de clientes', 'file-invoice', [
                 'm_registro_factura' => ['Registrar factura', 'file', 'facturacion/registro-factura'],
@@ -44,6 +40,14 @@ function app_sidebar_catalog(): array
             'm_nota_credito' => ['Notas de crédito', 'file-invoice', [
                 'm_registro_nota_credito' => ['Registrar nota de crédito', 'file', 'facturacion/registro-nota-credito'],
                 'm_resumen_nota_credito' => ['Consultar notas de crédito', 'list', 'facturacion/resumen-notas-credito'],
+            ]],
+            'm_sales_analytics' => ['Análisis comercial', 'chart-bar', [
+                'm_r01_sales' => ['Ventas netas por período', 'chart-bar', 'reportes/analisis?report=R01'],
+                'm_r02_quotations' => ['Conversión de cotizaciones', 'chart-bar', 'reportes/analisis?report=R02'],
+                'm_r03_orders' => ['Seguimiento de órdenes', 'chart-bar', 'reportes/analisis?report=R03'],
+                'm_r20_otif' => ['Cumplimiento de entregas', 'chart-bar', 'reportes/analisis?report=R20'],
+                'm_r21_deliveries' => ['Entregas parciales y saldos', 'chart-bar', 'reportes/analisis?report=R21'],
+                'm_r22_incidents' => ['Incidencias y reprocesos', 'exclamation-circle', 'reportes/analisis?report=R22'],
             ]],
             'm_panel_sunat' => ['Panel SUNAT', 'satellite-dish', 'facturacion/panel-sunat'],
         ]],
@@ -68,12 +72,14 @@ function app_sidebar_catalog(): array
             'm_salida_inventario' => ['Salida de inventario', 'arrow-circle-up', 'productos/salida-inventario'],
             'm_transferencias' => ['Transferencia de stock', 'exchange-alt', 'productos/transferencias'],
             'm_stock_almacen' => ['Stock por almacén y lote', 'warehouse', 'productos/stock-por-almacen'],
-            'm_r08_stock_report' => ['Disponibilidad por almacén', 'chart-bar', 'reportes/analisis?report=R08'],
             'm_demand_capture' => ['Evaluar demanda', 'clipboard-list', 'productos/evaluar-demanda'],
-            'm_r11_demand' => ['Demanda no atendida', 'chart-bar', 'reportes/analisis?report=R11'],
             'm_physical_counts' => ['Conteos físicos', 'clipboard-check', 'productos/conteos-fisicos'],
-            'm_r10_accuracy' => ['Exactitud de conteos', 'chart-bar', 'reportes/analisis?report=R10'],
-            'm_kardex_report' => ['Kardex por almacén', 'history', 'reportes/analisis?report=R09'],
+            'm_inventory_analytics' => ['Análisis de inventario', 'chart-bar', [
+                'm_r08_stock_report' => ['Disponibilidad por almacén', 'chart-bar', 'reportes/analisis?report=R08'],
+                'm_r11_demand' => ['Demanda no atendida', 'chart-bar', 'reportes/analisis?report=R11'],
+                'm_r10_accuracy' => ['Exactitud de conteos', 'chart-bar', 'reportes/analisis?report=R10'],
+                'm_kardex_report' => ['Kardex por almacén', 'history', 'reportes/analisis?report=R09'],
+            ]],
             'm_historial_movimiento' => ['Auditoría de movimientos', 'history', 'productos/historial-movimiento'],
         ]],
         'm_finanzas' => ['Finanzas', 'money-check-alt', [

@@ -10,24 +10,19 @@ try {
     error_log('APPU company settings could not be loaded for Gestión');
 }
 
-$managementSections = [
-    ['management-company', 'Empresa', 'building'],
-    ['management-values', 'Valores', 'list'],
-    ['management-fields', 'Campos', 'tags'],
-    ['management-profiles', 'Perfiles', 'user-shield'],
-    ['management-series', 'Series', 'hashtag'],
-    ['management-accounts', 'Cajas y bancos', 'university'],
-    ['management-prices', 'Precios', 'tags'],
-    ['management-integrations', 'Integraciones', 'plug'],
-];
 ?>
 <div class="content-wrapper">
  <div class="content-header"><div class="container-fluid"><h1>Configuración general</h1></div></div>
  <nav class="appu-management-nav" aria-label="Secciones de gestión">
    <div class="container-fluid"><div class="nav nav-pills">
-    <?php foreach ($managementSections as [$id, $label, $icon]): ?>
-      <a class="nav-link" href="#<?php echo e($id); ?>"><i class="fas fa-<?php echo e($icon); ?> mr-1" aria-hidden="true"></i><?php echo e($label); ?></a>
-    <?php endforeach; ?>
+    <a class="nav-link" href="#management-company"><i class="fas fa-building mr-1" aria-hidden="true"></i>Empresa</a>
+    <a class="nav-link" href="#management-values"><i class="fas fa-list mr-1" aria-hidden="true"></i>Valores</a>
+    <a class="nav-link" href="#management-fields"><i class="fas fa-tags mr-1" aria-hidden="true"></i>Campos</a>
+    <a class="nav-link" href="#management-profiles"><i class="fas fa-user-shield mr-1" aria-hidden="true"></i>Perfiles</a>
+    <a class="nav-link" href="#management-series"><i class="fas fa-hashtag mr-1" aria-hidden="true"></i>Series</a>
+    <a class="nav-link" href="#management-accounts"><i class="fas fa-university mr-1" aria-hidden="true"></i>Cajas y bancos</a>
+    <a class="nav-link" href="#management-prices"><i class="fas fa-tags mr-1" aria-hidden="true"></i>Precios</a>
+    <a class="nav-link" href="#management-integrations"><i class="fas fa-plug mr-1" aria-hidden="true"></i>Integraciones</a>
    </div></div>
  </nav>
  <div class="appu-document-toolbar appu-list-toolbar" role="group" aria-label="Acciones de configuración">
