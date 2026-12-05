@@ -10213,7 +10213,7 @@
       "path": "modules/inventory/counts.php",
       "fingerprint": "ebe5eef29ef14d5b24d9499f7078aec92404ff5bf977602901fdcf01016d6e97",
       "source_sha256": "cf320be01b9999419dd50f1822d0add347658aa172463417346342cb1edcd062",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-01",
       "disposition": "false_positive",
@@ -10236,7 +10236,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10251,7 +10251,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10276,7 +10276,7 @@
       "path": "modules/inventory/demand-observation.php",
       "fingerprint": "4f2e423afc7f82dc2251867bd9e3c37b54197cfe35bb5e002657d0cb7281fb5e",
       "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-02",
       "disposition": "false_positive",
@@ -10299,7 +10299,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10314,7 +10314,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10339,7 +10339,7 @@
       "path": "modules/inventory/demand-observation.php",
       "fingerprint": "4367b9648e995233779a02e1eb132e06875ada2080dcbdd0e32f800ba42f4e8b",
       "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-03",
       "disposition": "false_positive",
@@ -10362,7 +10362,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10377,7 +10377,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10402,7 +10402,7 @@
       "path": "modules/reportes/consulta.php",
       "fingerprint": "ad3fe93598fdfbe35bce0a0ded618fc0a76a04ffb3253d2be5ad5b2382237135",
       "source_sha256": "02fbc23f9b8bb7dd1da12142a2ccfd48cffb99adf5c69db58923e7a7d6883c1c",
-      "reviewed_commit": "32da5705d1308624b169b1538e86a51206d1b36c",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-04",
       "disposition": "false_positive",
@@ -10425,7 +10425,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10440,7 +10440,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA.",
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10464,7 +10464,7 @@
         },
         {
           "path": "tests/reporting.browser.cjs",
-          "sha256": "e396389a51cbd5a55d5763be06d09fd79a74952e2883904fbab32c4651d9cd3a",
+          "sha256": "541ae714d03d8c35e9a92723ae62b9310fb89d77eee537b06dd44276fd915351",
           "description": "Chromium checks the KPI sample, drilldown and responsive report view."
         }
       ]
@@ -10475,7 +10475,7 @@
       "path": "modules/reportes/seguimiento-calidad.php",
       "fingerprint": "e33c7459e57d26a5507fb176b27f743169e0e9bac051a42d18254a0ac476baa6",
       "source_sha256": "de750b88384461b5ac09c28d305bb790d861b56b0353bf71de02b434d6551773",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "2b7989e9958c28bcaca1dd397fa58c00dc6f2967",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-05",
       "disposition": "false_positive",
@@ -10498,7 +10498,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "0ac71af7fc75300f06cb6c781864d6630b26c2f6120b68bdcca43dddb9b104a3"
+          "sha256": "9831e13ef51cde9e4dbe6dbc3cd60727c58aee47bf19755dfe5099bc07724976"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10513,7 +10513,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA.",
+      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
