@@ -3236,12 +3236,12 @@
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "880682fdf3c46f578d7837e4cfed978a089236e67f8ccc19a5dd929b851a5d00",
       "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
-      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
+      "reviewed_commit": "ee87baffbf692e68958a12b30c3df12bd3050682",
       "scanner_version": "1.184.0",
       "id": "php-final-100",
       "disposition": "false_positive",
-      "reviewer": "Codex exact-source review of sales commitment capture",
-      "reviewed_on": "2026-11-25",
+      "reviewer": "Codex evidence review 2026-12-05",
+      "reviewed_on": "2026-12-05",
       "rationale": "The snapshot requires sales.view, validates view_id as a positive integer, and binds it in PDO. Documents, lines and custom values are encoded as application/json with nosniff and no-store. The form presents document values with text and value setters.",
       "dependencies": [
         {
@@ -3261,7 +3261,7 @@
           "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3285,7 +3285,7 @@
         },
         {
           "path": "tests/legacy-sales-http.php",
-          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "sha256": "6dd4a94eb92443905186bea092706bbc0e6698ab807a2b102be9f1134b9eff48",
           "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
         },
         {
@@ -3301,12 +3301,12 @@
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "18f091cb6ad4fd4267c0befc6601ce03423b739706d84a911f84b5ecd710e5b2",
       "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
-      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
+      "reviewed_commit": "ee87baffbf692e68958a12b30c3df12bd3050682",
       "scanner_version": "1.184.0",
       "id": "php-final-101",
       "disposition": "false_positive",
-      "reviewer": "Codex exact-source review of sales commitment capture",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex evidence review 2026-12-05",
+      "reviewed_on": "2026-12-05",
       "rationale": "The sink emits JSON under Content-Type application/json; the real global connection sends nosniff. The attacker text remains JSON data. Client-side DOM sinks are reviewed separately; json_encode alone is not the XSS safety argument.",
       "dependencies": [
         {
@@ -3326,7 +3326,7 @@
           "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3350,7 +3350,7 @@
         },
         {
           "path": "tests/legacy-sales-http.php",
-          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "sha256": "6dd4a94eb92443905186bea092706bbc0e6698ab807a2b102be9f1134b9eff48",
           "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
         },
         {
@@ -3366,12 +3366,12 @@
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "45e8d2b601424bf1e87219c5a6e31fb6687fc26ae0ad667a3e9951f091f129a8",
       "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
-      "reviewed_commit": "c8ab7c4a5c76fe1b4fafcda480b6d50f7812df4e",
+      "reviewed_commit": "ee87baffbf692e68958a12b30c3df12bd3050682",
       "scanner_version": "1.184.0",
       "id": "php-final-102",
       "disposition": "false_positive",
-      "reviewer": "Codex exact-source review of sales commitment capture",
-      "reviewed_on": "2026-11-22",
+      "reviewer": "Codex evidence review 2026-12-05",
+      "reviewed_on": "2026-12-05",
       "rationale": "The sink emits JSON under Content-Type application/json; the real global connection sends nosniff. The attacker text remains JSON data. Client-side DOM sinks are reviewed separately; json_encode alone is not the XSS safety argument.",
       "dependencies": [
         {
@@ -3391,7 +3391,7 @@
           "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA.",
+      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3415,7 +3415,7 @@
         },
         {
           "path": "tests/legacy-sales-http.php",
-          "sha256": "44da93e986f3e934170cf7dfa99376c794cd0b6c5c4298420a7bbb05ea64fff3",
+          "sha256": "6dd4a94eb92443905186bea092706bbc0e6698ab807a2b102be9f1134b9eff48",
           "description": "Local QA verifies the existing quotation conversion and sales flow with commitment capture."
         },
         {
