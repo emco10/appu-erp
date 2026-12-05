@@ -28,6 +28,8 @@ try{
  $grant->execute([$role, 'reports.view']);
  [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-I01');
  authHttpAssert($status===403, 'KPI series exposed inventory measurements without inventory permission.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V02');
+ authHttpAssert($status===403, 'Quotation KPI series exposed sales measurements without sales permission.');
  [$status,$kpiCatalog] = $request('/modules/reportes/consulta.php?report=R33');
  authHttpAssert($status === 200 && $kpiCatalog['meta']['total_rows']===0, 'KPI catalog exposed domain definitions without domain permission.');
  [$status] = $request($report);
@@ -39,6 +41,8 @@ try{
  [$status] = $request('/modules/reportes/consulta.php?report=R01');
  authHttpAssert($status === 403, 'R01 exposed sales data without sales permission.');
  $grant->execute([$role, 'sales.view']);
+ [$status,$quoteSeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V02&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && count($quoteSeries['rows'])===1, 'Authorized sales profile could not consult quotation KPI series.');
  [$status,$kpiCatalog] = $request('/modules/reportes/consulta.php?report=R33');
  $kpiIds=array_column($kpiCatalog['rows'],'id');
  authHttpAssert($status===200 && in_array('KPI-V01',$kpiIds,true) && in_array('KPI-V02',$kpiIds,true) && !in_array('KPI-V04',$kpiIds,true) && !in_array('KPI-I01',$kpiIds,true) && !in_array('KPI-G02',$kpiIds,true), 'KPI catalog failed to enforce domain and combined permissions.');

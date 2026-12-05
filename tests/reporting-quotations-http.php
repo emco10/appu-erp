@@ -73,6 +73,22 @@ try {
     $app->execute([$quotes[5],$quoteLines[2],$orders[0],$orderLines[2],1,'REVERSED',$user]);
     $app->execute([$quotes[2],$quoteLines[3],$orders[0],$orderLines[3],1,'ACTIVE',$user]);
     $url='/modules/reportes/consulta.php?'.http_build_query(['report'=>'R02','date_from'=>$old,'date_to'=>$today->format('Y-m-d'),'q'=>$key]);
+    foreach (['','7'] as $window) {
+        $period=['date_from'=>$old,'date_to'=>$old];
+        $sourceQuery=http_build_query(['report'=>'R02']+$period+['maturity'=>$window]);
+        $seriesQuery=http_build_query(['report'=>'R33','metric'=>'KPI-V02']+$period+['series_maturity'=>$window]);
+        [$sourceStatus,$source]=$http->request('/modules/reportes/consulta.php?'.$sourceQuery);
+        [$seriesStatus,$series]=$http->request('/modules/reportes/consulta.php?'.$seriesQuery);
+        quotation_report_assert($sourceStatus===200 && $seriesStatus===200 && count($series['rows'])===1
+            && $series['rows'][0]['numerator']===$source['kpis'][3]['numerator']
+            && $series['rows'][0]['denominator']===$source['kpis'][3]['denominator']
+            && $series['rows'][0]['value']===$source['kpis'][3]['value'], 'La serie de cotizaciones no concilia con R02 en su ventana.');
+    }
+    [$immatureStatus,$immatureSeries]=$http->request('/modules/reportes/consulta.php?'.http_build_query([
+        'report'=>'R33','metric'=>'KPI-V02','date_from'=>$young,'date_to'=>$young]));
+    quotation_report_assert($immatureStatus===200 && $immatureSeries['rows'][0]['denominator']===0
+        && $immatureSeries['rows'][0]['value']===null && $immatureSeries['rows'][0]['state']==='Sin cohorte elegible',
+        'Una cohorte inmadura se presentó como tasa medida.');
     [$status,$result]=$http->request($url);
     quotation_report_assert($status===200 && $result['meta']['total_rows']===12, 'Cohorte incorrecta: '.json_encode($result));
     quotation_report_assert($result['kpis'][1]['value']===6 && $result['kpis'][2]['value']===3

@@ -1,7 +1,7 @@
 <?php
 
 /** One row per quote. Dates measure registration, never a guessed historical state. */
-function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
+function app_reporting_quotations(PDO $pdo, array $filters, bool $export, bool $metricsOnly = false): array
 {
     $days = $filters['maturity'] === '' ? 30 : (int) $filters['maturity'];
     $where = 'q.date >= ? AND q.date < DATE_ADD(?, INTERVAL 1 DAY)';
@@ -90,6 +90,9 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
     $total = (int)$stats['total'];
     $eligible = (int)$stats['eligible'];
     $converted = (int)$stats['converted'];
+    $rateKpi=['label'=>'Tasa observada','value'=>$eligible ? round(100*$converted/$eligible,2) : null,'unit'=>'%',
+        'numerator'=>$converted,'denominator'=>$eligible,'sample_size'=>$eligible];
+    if ($metricsOnly) return ['meta'=>['state'=>$total?'PARTIAL_COVERAGE':'NO_DATA'],'kpis'=>[$rateKpi]];
     $lines = $filters['grain'] === 'line';
     $lineEngine = !$lines || app_document_engine_available($pdo);
     $tableTotal = $total;
@@ -214,8 +217,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export): array
                 'filter'=>['cohort_state'=>'eligible']],
             ['label'=>'Conversiones vigentes en ventana','value'=>$eligible ? $converted : null,'unit'=>'documentos','sample_size'=>$eligible,
                 'filter'=>['cohort_state'=>'converted']],
-            ['label'=>'Tasa observada','value'=>$eligible ? round(100*$converted/$eligible,2) : null,'unit'=>'%',
-                'numerator'=>$converted,'denominator'=>$eligible,'sample_size'=>$eligible],
+            $rateKpi,
             ['label'=>'Tiempo medio observado','value'=>$converted ? round((float)$stats['mean_days'],2) : null,
                 'unit'=>'días corridos','sample_size'=>$converted],
             ['label'=>'Cohortes maduras con evidencia inconsistente','value'=>$total ? (int)$stats['inconsistent'] : null,

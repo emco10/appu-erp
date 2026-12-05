@@ -50,4 +50,6 @@ if ($status!==200 || count($emptySeries['rows'])!==3 || $emptySeries['rows'][0][
 if ($status!==200 || !str_contains($csv,'1984-02-29') || !str_contains($csv,'Denominador')) throw new RuntimeException('El CSV no contiene los períodos de la serie.');
 [$status]=$http->request($url.'&metric=KPI-I01&date_from=2020-01-01&date_to=2022-01-01');
 if ($status!==422) throw new RuntimeException('La serie aceptó más de un año.');
+[$status]=$http->request($url.'&metric=KPI-V02&series_maturity=15');
+if ($status!==422) throw new RuntimeException('La serie aceptó una ventana de cotización no admitida.');
 echo "PASS R33 versioned methodology, pagination, filters, empty state and CSV\n";

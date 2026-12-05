@@ -37,8 +37,10 @@ function app_reporting_kpi_series_points(array $rows): array
 /** Monthly series reuse the source report's aggregate in the caller's read snapshot. */
 function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
 {
-    if (!app_can('inventory.view')) throw new AppReportingPermissionException('No tienes permiso para este indicador.');
     $id=$filters['metric'];
+    $sources=['KPI-I01'=>['R10','inventory.view'],'KPI-I02'=>['R11','inventory.view'],'KPI-V02'=>['R02','sales.view']];
+    if (!isset($sources[$id]) || !app_can($sources[$id][1])) throw new AppReportingPermissionException('No tienes permiso para este indicador.');
+    if ($filters['series_maturity']!=='' && !app_can('sales.view')) throw new AppReportingPermissionException('No tienes permiso para consultar la ventana de cotización.');
     $definitions=app_reporting_kpi_authorized_versions(app_reporting_kpi_definitions(),false);
     $definitions=array_values(array_filter($definitions, static fn(array $d): bool => $d['id']===$id
         && ($filters['domain']==='' || $filters['domain']===$d['domain'])
@@ -51,20 +53,29 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
         'La ficha corresponde a la última versión registrada, aún sin vigencia aprobada; el filtro de versiones solo afecta las fichas metodológicas.'];
     if ($id==='KPI-I01') $warnings[]='R10 usa el corte de sesiones cerradas y líneas efectivamente contadas.';
     if ($id==='KPI-I02') $warnings[]='R11 usa solo demanda evaluada y registrada; las observaciones anuladas se excluyen cuando existe su fuente.';
+    if ($id==='KPI-V02') $warnings[]='R02 clasifica cohortes por fecha de emisión y ventana desde la emisión. La tasa usa vínculos y estados actuales; excluye cohortes inmaduras o con evidencia inconsistente.';
+    if ($id!=='KPI-V02' && $filters['series_maturity']!=='') $warnings[]='La ventana de cotización no modifica esta serie de inventario.';
     $rows=[];$unavailable=false;
     if ($definitions) {
-        $definition=$definitions[0];$source=$id==='KPI-I01'?'R10':'R11';
+        $definition=$definitions[0];$source=$sources[$id][0];
         $date=new DateTimeImmutable($filters['date_from']);$end=new DateTimeImmutable($filters['date_to']);
         while ($date<=$end) {
             $periodEnd=$date->modify('last day of this month');if ($periodEnd>$end) $periodEnd=$end;
             $startText=$date->format('Y-m-d');$endText=$periodEnd->format('Y-m-d');
-            $sourceFilters=app_reporting_filters(['date_from'=>$startText,'date_to'=>$endText,'page_size'=>'1'],app_reporting_catalog()[$source]);
-            $measurement=$id==='KPI-I01' ? app_reporting_inventory_count($pdo,$sourceFilters,false,false,true) : app_reporting_demand($pdo,$sourceFilters,false,true);
+            $sourceInput=['date_from'=>$startText,'date_to'=>$endText,'page_size'=>'1'];
+            if ($id==='KPI-V02') $sourceInput['maturity']=$filters['series_maturity'];
+            $sourceFilters=app_reporting_filters($sourceInput,app_reporting_catalog()[$source]);
+            $measurement=match ($id) {
+                'KPI-I01'=>app_reporting_inventory_count($pdo,$sourceFilters,false,false,true),
+                'KPI-I02'=>app_reporting_demand($pdo,$sourceFilters,false,true),
+                'KPI-V02'=>app_reporting_quotations($pdo,$sourceFilters,false,true),
+            };
             $kpi=$measurement['kpis'][0]??null;$hasSource=$measurement['meta']['state']!=='NOT_COMPUTABLE';
             $unavailable=$unavailable || !$hasSource;
             $value=$kpi['value']??null;$numerator=$hasSource?(int)($kpi['numerator']??0):null;$denominator=$hasSource?(int)($kpi['denominator']??0):null;
             $rows[]=['period_start'=>$startText,'period_end'=>$endText,'value'=>$value,'numerator'=>$numerator,'denominator'=>$denominator,
-                'state'=>!$hasSource?'Fuente no disponible':($value===null?'Sin datos':'Medido'),'source'=>$source,'definition_version'=>$definition['version']];
+                'state'=>!$hasSource?'Fuente no disponible':($value===null?($id==='KPI-V02'?'Sin cohorte elegible':'Sin datos'):'Medido'),
+                'source'=>$source,'definition_version'=>$definition['version']];
             $date=$periodEnd->modify('+1 day');
         }
     }
