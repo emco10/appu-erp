@@ -86,6 +86,16 @@ try{
  legacySalesAssert($sourceError['errors'][0]['path'] === 'facturacion_listadofact', 'La nota no identificó el documento de origen inválido.');
  [$noteResult] = legacySalesPost($http, '/modules/facturacion/insert-nota-credito.php', $keyedNote);
  $q=$pdo->prepare('SELECT id FROM tbl_credit_note WHERE customer_id=? ORDER BY id DESC LIMIT 1');$q->execute([$customer]);$noteId=(int)$q->fetchColumn();$documents[]=['credit_note',$noteId];
+ $query=$pdo->prepare('SELECT series,number FROM tbl_credit_note WHERE id=?');$query->execute([$noteId]);$identity=$query->fetch();
+ $filter=['TIPO_DOC'=>'CREDIT_NOTE','fact_nroo'=>$identity['series'].'-'.$identity['number'],'fact_client'=>$key];
+ [$matches]=legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter);
+ legacySalesAssert(count($matches)===1 && (int)$matches[0]['ID']===$noteId,'Full note number filter failed.');
+ [$matches]=legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter+['fact_fini'=>date('Y-m-d',strtotime($today.' +1 day'))]);
+ legacySalesAssert(count($matches)===0,'Start date alone must filter the result.');
+ [$matches]=legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter+['fact_ffin'=>date('Y-m-d',strtotime($today.' -1 day'))]);
+ legacySalesAssert(count($matches)===0,'End date alone must filter the result.');
+ legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter+['fact_fini'=>'2026-02-30'],422);
+ legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter+['fact_fini'=>'2026-12-10','fact_ffin'=>'2026-12-01'],422);
  $statusProduct = $pdo->prepare('UPDATE tbl_product SET active_status=? WHERE id=?');
  $statusProduct->execute([0, $product]);
  try { [$noteReplay] = legacySalesPost($http, '/modules/facturacion/insert-nota-credito.php', $keyedNote); }

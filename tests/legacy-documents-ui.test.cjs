@@ -155,3 +155,5 @@ for(const format of ['texto','JSON decodificado'])test('Catálogos de boleta y s
   }finally{t.dom.window.close();}
  }
 });
+
+test('Credit note actions are compact and respect document state',async()=>{const spec=types[2],t=await setup('facturacion/'+spec.script,['js/sales-document-list.js','ajax/'+spec.script+'.js']);try{t.pending(r=>r.data?.TIPO_DOC===spec.type)[0].deferred.resolve(docs());const {$}=t;assert.equal($(spec.table+' details').length,2);assert.equal($(spec.table+' details').first().prop('open'),false);assert.equal($(spec.table+' details').first().find('[data-sales-status]').length,3);assert.equal($(spec.table+' [data-sales-history]').length,4);assert.doesNotMatch($(spec.table+' thead').text(),/Nro. Factura/);}finally{t.dom.window.close();}});
