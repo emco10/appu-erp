@@ -116,6 +116,30 @@ function warehouse_apply_lot_delta(PDO $pdo, int $productId, int $warehouseId, s
     }
 }
 
+/** Return the original issue value only when one document line and its stock movement reconcile. */
+function warehouse_direct_return_value(PDO $pdo, string $documentType, int $documentId, int $productId, int $warehouseId, float $quantity): ?float
+{
+    if (!in_array($documentType, ['invoice', 'receipt'], true) || $documentId < 1 || $productId < 1 || $warehouseId < 1 || $quantity <= 0) {
+        throw new InvalidArgumentException('Referencia de devolución inválida.');
+    }
+    $table = $documentType === 'invoice' ? 'tbl_invoice_detail' : 'tbl_receipt_detail';
+    $key = $documentType === 'invoice' ? 'invoice_id' : 'receipt_id';
+    $statement = $pdo->prepare("SELECT id,item_quantity FROM {$table} WHERE {$key}=? AND item_id=?");
+    $statement->execute([$documentId,$productId]);
+    $lines = $statement->fetchAll(PDO::FETCH_ASSOC);
+    if (count($lines) !== 1) return null;
+    $line = $lines[0];
+    $statement = $pdo->prepare('SELECT quantity,inventory_value_delta FROM tbl_warehouse_movement WHERE source_type=? AND source_id=? AND product_id=? AND warehouse_id=? AND document_line_id=? AND type=? AND quantity<0');
+    $statement->execute([$documentType,$documentId,$productId,$warehouseId,(int)$line['id'],STOCK_MOVEMENT_SALE]);
+    $movements = $statement->fetchAll(PDO::FETCH_ASSOC);
+    if (count($movements) !== 1) return null;
+    $movement = $movements[0];
+    $issued = -(float)$movement['quantity'];
+    $value = -(float)$movement['inventory_value_delta'];
+    if ($issued <= 0 || $value <= 0 || abs($issued-(float)$line['item_quantity']) > 0.000001 || $quantity > $issued + 0.000001) return null;
+    return round($quantity * $value / $issued, 4);
+}
+
 function warehouse_apply_stock_delta(
     PDO $pdo,
     int $productId,
