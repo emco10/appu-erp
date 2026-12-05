@@ -35,10 +35,54 @@ function app_reporting_kpi_series_points(array $rows): array
     return $points;
 }
 
+/** Observations remain distinct: a daily snapshot is not a monthly transaction. */
+function app_reporting_kpi_quality_series(PDO $pdo, array $filters, bool $export): array
+{
+    if (!app_can('reports.audit.view')) throw new AppReportingPermissionException('No tienes permiso para consultar auditoría.');
+    $rule=$filters['series_rule'];$rules=app_reporting_quality_rules();
+    if ($rule!=='' && (!isset($rules[$rule]) || !app_can($rules[$rule]['permission']) || !app_reporting_quality_full_scope($rule))) {
+        throw new AppReportingPermissionException('No tienes el alcance completo de esta regla.');
+    }
+    $labels=['period_start'=>'Fecha observada','value'=>'Conformidad (%)','numerator'=>'Conformes','denominator'=>'Evaluados',
+        'exceptions'=>'Excepciones','source_version'=>'Versión de la regla','captured_at'=>'Capturada','source'=>'Fuente'];
+    $columns=[];foreach ($labels as $key=>$label) $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['value','numerator','denominator','exceptions'],true)];
+    $warnings=['Cada punto es la primera observación guardada del día para una regla y versión; no se suman observaciones ni se interpolan días faltantes.',
+        'El universo corresponde a la regla y al alcance completo exigido al capturar. No representa la integridad total de la empresa ni una meta aprobada.',
+        'Solo se consulta la versión actual de la regla. Las versiones anteriores no se mezclan; la ausencia de capturas no indica ausencia de excepciones.'];
+    if ($rule==='') $warnings[]='Selecciona una regla de calidad para consultar sus observaciones.';
+    if ($filters['series_maturity']!=='') $warnings[]='La ventana de cotización no modifica esta serie.';
+    $definitions=app_reporting_kpi_authorized_versions(app_reporting_kpi_definitions(),false);
+    $definitions=array_values(array_filter($definitions,static fn(array $d): bool=>$d['id']==='KPI-G02'
+        && ($filters['domain']==='' || $filters['domain']===$d['domain'])
+        && ($filters['q']==='' || mb_stripos($d['id'].' '.$d['name'].' '.$d['objective'],$filters['q'],0,'UTF-8')!==false)));
+    $available=app_reporting_quality_tracking_available($pdo);$rows=[];$points=[];
+    if ($rule!=='' && $available && $definitions) {
+        foreach (app_reporting_quality_observations($pdo,$rule,$filters['date_from'],$filters['date_to']) as $observation) {
+            $evaluated=(int)$observation['evaluated_rows'];$exceptions=(int)$observation['value'];
+            $valid=$evaluated>0 && $exceptions>=0 && $exceptions<=$evaluated;
+            $value=$valid?round(100*($evaluated-$exceptions)/$evaluated,2):null;
+            $numerator=$valid?$evaluated-$exceptions:null;
+            $rows[]=['period_start'=>$observation['label'],'value'=>$value,'numerator'=>$numerator,'denominator'=>$evaluated,
+                'exceptions'=>$exceptions,'source_version'=>APPU_REPORTING_QUALITY_VERSION,'captured_at'=>$observation['captured_at'],'source'=>'R31'];
+            if ($value!==null) $points[]=['label'=>$observation['label'],'value'=>$value,'numerator'=>$numerator,'evaluated_rows'=>$evaluated];
+        }
+        $warnings[]='Regla seleccionada: '.$rules[$rule]['label'].'.';
+    }
+    if (!$available) $warnings[]='La captura de observaciones de calidad no está disponible en este entorno.';
+    $total=count($rows);[$page,$size]=app_reporting_page($filters,$total,$export);
+    $charts=$points && !$export ? [['title'=>'Conformidad observada por día','unit'=>'%','kind'=>'line','observations'=>true,'series'=>$points]] : [];
+    return ['meta'=>['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,
+        'state'=>!$available || $rule===''?'NOT_COMPUTABLE':(!$total?'NO_DATA':'PARTIAL_COVERAGE')],
+        'columns'=>$columns,'rows'=>array_slice($rows,($page-1)*$size,$size),'charts'=>$charts,'kpis'=>[],'warnings'=>$warnings];
+}
+
 /** Monthly series reuse the source report's aggregate in the caller's read snapshot. */
 function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
 {
     $id=$filters['metric'];
+    if ($filters['series_rule']!=='' && (!app_can('reports.audit.view') || !app_can(app_reporting_quality_rules()[$filters['series_rule']]['permission'])
+        || !app_reporting_quality_full_scope($filters['series_rule']))) throw new AppReportingPermissionException('No tienes el alcance completo de esta regla.');
+    if ($id==='KPI-G02') return app_reporting_kpi_quality_series($pdo,$filters,$export);
     $sources=['KPI-I01'=>['R10',['inventory.view']],'KPI-I02'=>['R11',['inventory.view']],
         'KPI-V02'=>['R02',['sales.view']],'KPI-L02'=>['R22',['logistics.view','reports.audit.view']],
         'KPI-G01'=>['R30',['reports.audit.view']]];
@@ -67,6 +111,7 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
     if ($id==='KPI-L02') $warnings[]='R22 agrupa por fecha de ocurrencia y usa solo resoluciones actuales con fechas válidas, dentro de los dominios documentales autorizados. La muestra y cobertura no representan todas las incidencias operativas.';
     if ($id==='KPI-G01') $warnings[]='R30 agrupa relaciones de cabecera por fecha de vínculo y verifica solo extremos autorizados. Excluye del denominador casos de alcance parcial o sin evidencia; las reglas no están certificadas.';
     if ($id!=='KPI-V02' && $filters['series_maturity']!=='') $warnings[]='La ventana de cotización no modifica esta serie.';
+    if ($filters['series_rule']!=='') $warnings[]='La regla de calidad solo modifica la serie de calidad por regla.';
     $rows=[];$unavailable=false;
     if ($definitions) {
         $definition=$definitions[0];$source=$sources[$id][0];

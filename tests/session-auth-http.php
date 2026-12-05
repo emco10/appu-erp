@@ -81,6 +81,14 @@ try{
  [$status] = $request('/modules/logistica/incidencias.php',['action'=>'create']);
  authHttpAssert($status === 403, 'El perfil de consulta pudo registrar una incidencia.');
  $grant->execute([$role, 'reports.audit.view']);
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-G02&series_rule=stock_total');
+ authHttpAssert($status===403, 'Quality history exposed inventory without permission.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-G02&series_rule=line_integrity');
+ authHttpAssert($status===403, 'Quality history exposed a multi-domain rule with incomplete scope.');
+ [$status,,$qualityOptions]=$request('/views/reportes/analisis?report=R33');
+ authHttpAssert($status===200 && !str_contains($qualityOptions,'value="stock_total"') && !str_contains($qualityOptions,'value="line_integrity"'), 'Unauthorized quality rules appeared in the selector.');
+ [$status,$qualitySeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-G02&series_rule=customer_required&date_from=1901-01-01&date_to=1901-01-05');
+ authHttpAssert($status===200 && $qualitySeries['meta']['state']==='NO_DATA', 'Authorized customer quality history was denied.');
  [$status,$traceSeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-G01&date_from=1984-01-01&date_to=1984-01-31');
  authHttpAssert($status===200 && count($traceSeries['rows'])===1, 'Authorized traceability KPI was denied.');
  foreach (['sales.view','logistics.view'] as $domainPermission) $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,$domainPermission]);

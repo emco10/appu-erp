@@ -86,6 +86,14 @@ const { chromium, expect } = require('@playwright/test');
       await page.getByRole('button',{name:'Consultar',exact:true}).click();
       await traceResponse;
       await expect(page.locator('#appu-report-results')).toContainText('R30');
+      await page.getByLabel('Vista',{exact:true}).selectOption('KPI-G02');
+      await page.getByLabel('Regla de calidad').selectOption('stock_total');
+      const qualityResponse=page.waitForResponse(response=>{
+        const url=new URL(response.url());return url.pathname.endsWith('/modules/reportes/consulta.php') && url.searchParams.get('metric')==='KPI-G02' && url.searchParams.get('series_rule')==='stock_total';
+      });
+      await page.getByRole('button',{name:'Consultar',exact:true}).click();
+      await qualityResponse;
+      await expect(page.getByRole('status').filter({hasText:'Sin registros para los filtros aplicados.'})).toBeVisible();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
       assert.deepEqual(errors, []);
       await page.goto('/views/reportes/analisis?report=R01');

@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../modules/inventory/stock.php';
 require_once __DIR__ . '/quality-rules.php';
+require_once __DIR__ . '/quality-tracking.php';
 
 function app_reporting_movement_types(): array
 {
@@ -21,18 +22,23 @@ function app_reporting_catalog(): array
             'title'=>'Catálogo de indicadores de procesos', 'group'=>'Gestión y auditoría', 'permission'=>'reports.view',
             'purpose'=>'Consulta fichas preliminares y series disponibles de indicadores de tus dominios autorizados.',
             'source'=>'Registro metodológico versionado de indicadores',
-            'definition'=>'Fichas metodológicas y series mensuales observadas disponibles; no contiene metas aprobadas.', 'version'=>'0.5',
+            'definition'=>'Fichas metodológicas y series observadas disponibles; no contiene metas aprobadas.', 'version'=>'0.6',
             'filters'=>[
                 'metric'=>['type'=>'select','label'=>'Vista','empty'=>'Fichas metodológicas','options'=>[
                     'KPI-I01'=>'Serie: exactitud de conteo','KPI-I02'=>'Serie: demanda con faltante','KPI-V02'=>'Serie: conversión de cotizaciones',
-                    'KPI-L02'=>'Serie: resolución de incidencias','KPI-G01'=>'Serie: trazabilidad documental'],
-                    'option_permissions'=>['KPI-I01'=>'inventory.view','KPI-I02'=>'inventory.view','KPI-V02'=>'sales.view','KPI-L02'=>'logistics.view','KPI-G01'=>'reports.audit.view'],
+                    'KPI-L02'=>'Serie: resolución de incidencias','KPI-G01'=>'Serie: trazabilidad documental','KPI-G02'=>'Serie: calidad por regla'],
+                    'option_permissions'=>['KPI-I01'=>'inventory.view','KPI-I02'=>'inventory.view','KPI-V02'=>'sales.view','KPI-L02'=>'logistics.view','KPI-G01'=>'reports.audit.view','KPI-G02'=>'reports.audit.view'],
                     'option_all_permissions'=>['KPI-L02'=>['reports.audit.view']],
                     'option_any_permissions'=>['KPI-G01'=>['sales.view','purchases.view','logistics.view','finance.view']]],
                 'date_from'=>['type'=>'date','label'=>'Serie desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Serie hasta','offset'=>'today'],
                 'series_maturity'=>['type'=>'select','label'=>'Ventana de cotización','empty'=>'30 días','options'=>['7'=>'7 días','60'=>'60 días','90'=>'90 días'],
                     'permission'=>'sales.view'],
+                'series_rule'=>['type'=>'select','label'=>'Regla de calidad','empty'=>'Selecciona una regla',
+                    'permission'=>'reports.audit.view',
+                    'options'=>array_map(static fn(array $rule): string=>$rule['label'],app_reporting_quality_rules()),
+                    'option_permissions'=>array_map(static fn(array $rule): string=>$rule['permission'],app_reporting_quality_rules()),
+                    'option_all_permissions'=>array_map('app_reporting_quality_scope_permissions',array_combine(array_keys(app_reporting_quality_rules()),array_keys(app_reporting_quality_rules())))],
                 'q'=>['type'=>'text','label'=>'Indicador u objetivo'],
                 'domain'=>['type'=>'select','label'=>'Dimensión','empty'=>'Todas','options'=>[
                     'Ventas'=>'Ventas','Inventario'=>'Inventario','Logística'=>'Logística','Compras'=>'Compras','Gestión'=>'Gestión']],

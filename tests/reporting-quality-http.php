@@ -143,6 +143,13 @@ try {
         quality_check($status === 200 && $tracked['tracking']['can_capture']
             && count(array_filter($tracked['charts'], static fn ($chart) => ($chart['kind'] ?? '') === 'line')) === 1,
             'La observacion no aparece como tendencia.');
+        [$status,$qualitySeries]=$http->request('/modules/reportes/consulta.php?'.http_build_query([
+            'report'=>'R33','metric'=>'KPI-G02','series_rule'=>'stock_total','date_from'=>$observedDate,'date_to'=>$observedDate]));
+        $qualityPoint=$qualitySeries['rows'][0]??[];
+        quality_check($status===200 && ($qualityPoint['denominator']??null)===(int)$record['evaluated_rows']
+            && ($qualityPoint['exceptions']??null)===(int)$record['exception_rows']
+            && ($qualityPoint['numerator']??null)===(int)$record['evaluated_rows']-(int)$record['exception_rows'],
+            'La serie R33 no concilia con la observacion R31 guardada.');
         $update = ['action'=>'review','rule'=>'stock_total','entity_id'=>$products[0],'scope_id'=>0,
             'version'=>0,'review_status'=>'IN_REVIEW','assigned_to'=>$user];
         [$status,$saved] = $http->request($write,$update);

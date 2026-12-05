@@ -15,17 +15,19 @@ function app_reporting_quality_review_states(): array
 
 function app_reporting_quality_full_scope(string $rule): bool
 {
-    $permissions = match ($rule) {
+    foreach (app_reporting_quality_scope_permissions($rule) as $permission) {
+        if (!app_can($permission)) return false;
+    }
+    return true;
+}
+
+function app_reporting_quality_scope_permissions(string $rule): array
+{
+    return match ($rule) {
         'movement_reference' => ['sales.view','logistics.view','purchases.view'],
         'line_integrity', 'overapplied' => ['sales.view','logistics.view','purchases.view'],
         default => [],
     };
-    foreach ($permissions as $permission) {
-        if (!app_can($permission)) {
-            return false;
-        }
-    }
-    return true;
 }
 
 function app_reporting_quality_cases(PDO $pdo, string $rule, array $rows): array
@@ -48,12 +50,23 @@ function app_reporting_quality_cases(PDO $pdo, string $rule, array $rows): array
     return $cases;
 }
 
+function app_reporting_quality_observations(PDO $pdo, string $rule, ?string $from = null, ?string $to = null): array
+{
+    $dated=$from!==null && $to!==null;
+    $query = $pdo->prepare('SELECT observation_date AS label,evaluated_rows,exception_rows AS value,captured_at
+        FROM tbl_reporting_quality_snapshot WHERE rule_code=? AND definition_version=?'
+        .($dated?' AND observation_date>=? AND observation_date<=? ORDER BY observation_date':' ORDER BY observation_date DESC LIMIT 90'));
+    $query->execute($dated?[$rule,APPU_REPORTING_QUALITY_VERSION,$from,$to]:[$rule,APPU_REPORTING_QUALITY_VERSION]);
+    $rows=$query->fetchAll();
+    return $dated?$rows:array_reverse($rows);
+}
+
 function app_reporting_quality_trend(PDO $pdo, string $rule): array
 {
-    $query = $pdo->prepare('SELECT observation_date AS label,evaluated_rows,exception_rows AS value
-        FROM tbl_reporting_quality_snapshot WHERE rule_code=? AND definition_version=? ORDER BY observation_date DESC LIMIT 90');
-    $query->execute([$rule,APPU_REPORTING_QUALITY_VERSION]);
-    return array_reverse($query->fetchAll());
+    $rows=app_reporting_quality_observations($pdo,$rule);
+    foreach ($rows as &$row) unset($row['captured_at']);
+    unset($row);
+    return $rows;
 }
 
 function app_reporting_quality_capture(PDO $pdo, string $rule, int $actor): array
