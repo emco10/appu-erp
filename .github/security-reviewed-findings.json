@@ -3431,7 +3431,7 @@
       "path": "views/template/main.php",
       "fingerprint": "6aba116318127ea872ed03a2e50b9c9a6d48536f52cf038856830d48853e4de2",
       "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "8b1dfd512739852d775fd070536190494d6472d8",
       "scanner_version": "1.184.0",
       "id": "php-final-103",
       "disposition": "false_positive",
@@ -3457,7 +3457,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "39ce25655fa93d73b9b9c310d7afc723f53600c1a162abeaba398f6bded5c485",
+          "sha256": "f692b094efe23d92e45ef4a2d1a8f1b520dbc2fe4c59352816c65d70adfa311e",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10144,7 +10144,7 @@
       "path": "views/template/main.php",
       "fingerprint": "beb3660e1dd6cbc71badfc205016411d40898ef9b139a3e8e982a7890c65c945",
       "source_sha256": "b5c83003cd46d03e6b6caf4732fe644da9454c3469ef5b9de40a21eefe669877",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "8b1dfd512739852d775fd070536190494d6472d8",
       "scanner_version": "1.184.0",
       "id": "php-visual-local-asset-sha256",
       "disposition": "false_positive",
@@ -10170,7 +10170,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "39ce25655fa93d73b9b9c310d7afc723f53600c1a162abeaba398f6bded5c485",
+          "sha256": "f692b094efe23d92e45ef4a2d1a8f1b520dbc2fe4c59352816c65d70adfa311e",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         }
       ]
@@ -10402,7 +10402,7 @@
       "path": "modules/reportes/consulta.php",
       "fingerprint": "ad3fe93598fdfbe35bce0a0ded618fc0a76a04ffb3253d2be5ad5b2382237135",
       "source_sha256": "02fbc23f9b8bb7dd1da12142a2ccfd48cffb99adf5c69db58923e7a7d6883c1c",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "8b1dfd512739852d775fd070536190494d6472d8",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-04",
       "disposition": "false_positive",
@@ -10459,12 +10459,12 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "39ce25655fa93d73b9b9c310d7afc723f53600c1a162abeaba398f6bded5c485",
+          "sha256": "f692b094efe23d92e45ef4a2d1a8f1b520dbc2fe4c59352816c65d70adfa311e",
           "description": "Real session regression exercises the additional report permissions and denial before rendering."
         },
         {
           "path": "tests/reporting.browser.cjs",
-          "sha256": "cdfe896dbee1cc8303bd87c73233e54d74204c7b9cf10f81a12e1dbb575876b9",
+          "sha256": "2aacb78737458fd24b824e69896a7f7c332996285eae22e14007dab3b21bf4b8",
           "description": "Chromium checks the KPI sample, drilldown and responsive report view."
         }
       ]
@@ -10538,7 +10538,7 @@
       "path": "modules/logistica/recepciones-cliente.php",
       "fingerprint": "800acd10d33e5cacac58471deb32dbd699368189348eddc32300c69cd7be1df9",
       "source_sha256": "2a4dbb871f4c27774e029a46d08b46bebfa910b8de5c65a54663d40592a4359d",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "8b1dfd512739852d775fd070536190494d6472d8",
       "scanner_version": "1.184.0",
       "id": "delivery-receipt-json-20261129-01",
       "disposition": "false_positive",
@@ -10590,7 +10590,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "39ce25655fa93d73b9b9c310d7afc723f53600c1a162abeaba398f6bded5c485",
+          "sha256": "f692b094efe23d92e45ef4a2d1a8f1b520dbc2fe4c59352816c65d70adfa311e",
           "description": "Real-session QA checks read and write permissions and CSRF."
         },
         {
@@ -10606,7 +10606,7 @@
       "path": "modules/logistica/incidencias.php",
       "fingerprint": "26bd517ec1e08fa195a8724fd30287fcf279b81143169c28c0e99b4d0aa0c8ab",
       "source_sha256": "139fd3119d05a30f8a146dd8bdc85337da194e2840d007a56b0b8621590d6253",
-      "reviewed_commit": "5dca52f68faed71cbc955eab11274a25ca38ee6d",
+      "reviewed_commit": "8b1dfd512739852d775fd070536190494d6472d8",
       "scanner_version": "1.184.0",
       "id": "incident-json-20261130-01",
       "disposition": "false_positive",
@@ -10661,7 +10661,7 @@
         },
         {
           "path": "tests/session-auth-http.php",
-          "sha256": "39ce25655fa93d73b9b9c310d7afc723f53600c1a162abeaba398f6bded5c485",
+          "sha256": "f692b094efe23d92e45ef4a2d1a8f1b520dbc2fe4c59352816c65d70adfa311e",
           "description": "Checks CSRF and real-session logistics and audit permissions."
         },
         {
