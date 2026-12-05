@@ -4856,11 +4856,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/index.js",
-      "fingerprint": "a431621353beb7813b95d21348eaaf513a35bb416a496f5cf28535c48be9956a",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "4feb20934495781a6777238e1bdbbb4996936ab9faf80fdba2a2b9a3a78a20d1",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-3dc21abc11b64bf4",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -4875,21 +4875,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:124: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:154: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -4897,11 +4902,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
       "path": "ajax/index.js",
-      "fingerprint": "fa5f27e7d6cab90014560fd833bdec1d88d2f0d234883a79d69795d46cf224dd",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "d905dc15d6aa8eed1a86fa493f8b707a23d62aa5c3c5c9828103e356a430175d",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-5625d48c9c8fd846",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -4916,21 +4921,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:124: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:154: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -4938,11 +4948,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/index.js",
-      "fingerprint": "0671108db6565f2fdefb7440dd15ff8223daae823f6c4feb5d77b22838315d24",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "d4442cfbf5c69bdebe7afcb3c589e0a54717f8a6fa3f23a6b4a5c6ff9f6216eb",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-e0a6e290a4ee7a66",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -4957,21 +4967,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:129: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:159: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -4979,11 +4994,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/index.js",
-      "fingerprint": "0f10d04af871f2dfb3e6f005c244dbc52e266162b0a8d28a3921425da813893e",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "047e4ae182b0f99d2bfcee610d17c5a22f82f098301b4e5247db3fe550c2e242",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-c08e6ff240c692dc",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -4998,21 +5013,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:129: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:159: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5020,11 +5040,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/index.js",
-      "fingerprint": "92e07ad112b72cf08cfed9da9aa986ea0f541bdddef6c36642d5df658c95f06c",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "b3c2a976646ddec9a9cb881c3926591e6c24c0ccbffa7c21d07a64cd7d7fbd18",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-4dff90cb05feb455",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5039,21 +5059,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:138: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:168: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5061,11 +5086,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
       "path": "ajax/index.js",
-      "fingerprint": "1d6bbe0ff8d70cf89d62f4a0e882feff33086e9c84baa2d0387cda86d29ff995",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "e9977360d7c6f9228cdaca17a986b32e9aa778b1aaa9b563fbdf28ce6cfc313e",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-1d9f1c5983e770d4",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5080,21 +5105,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:138: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:168: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5102,11 +5132,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/index.js",
-      "fingerprint": "796ecee470fc1f523f517bde48bb56edfeb9f38651cb4a9cab968fcfa462d98a",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "f50b71dffbb30633dd8caf9dd64c7784e2bb13a805ce4d66540e27c716a554ea",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-41b22c8b28e3aee4",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5121,21 +5151,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:178: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:210: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5143,11 +5178,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
       "path": "ajax/index.js",
-      "fingerprint": "658fec63dab253bbec2a0c353749b52824b55e40f3c71bb67a4393fab8f29e7b",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "e587e4f186a1c003efdeb968e6f756a930cffe9493afab945dd4f5956ac6ea84",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-c4d8d8dd2a5c366d",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5162,21 +5197,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:178: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:210: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5184,11 +5224,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/index.js",
-      "fingerprint": "b7098ed2f060d8db0f48f2124fff12e035dbc08d6e9514fc10418bff77b67697",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "ae5ad37f2166aebc1e2c8986c63374aa39806412394eaaaad431820c7e0184bb",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-4b2b31252f3c9524",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5203,21 +5243,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:189: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:232: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5225,11 +5270,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
       "path": "ajax/index.js",
-      "fingerprint": "e1ff8924cebd079fbefccc499c7d02c015fe75276acaf5894664d6391cf3ccd0",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "54add2272b2971df6f170d84d3d34d7cac28de81df9b922e9f89e35c35087921",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-37a221194492a8de",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5244,21 +5289,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:189: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:232: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5266,11 +5316,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/index.js",
-      "fingerprint": "00d8b2561f920b7ea206432bdd68a0e18f8aeacb02702eb78c696f94bc3fe393",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "f9c2d9ff362e56f644da468d84133feef1d6e46ac727eda5437debf2f1555553",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-b45f8878e534e72e",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5285,21 +5335,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:190: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:233: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5307,11 +5362,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
       "path": "ajax/index.js",
-      "fingerprint": "8e3d1769ced78e1c917d261dd739974a10e28a44f6966bc70b316510328bc624",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "2ebcc3b1d0c16a717c9874bf380c4ccc4649012393618be73c761224372b0018",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-09494714a0d3fb98",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5326,21 +5381,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:190: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:233: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5348,11 +5408,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
       "path": "ajax/index.js",
-      "fingerprint": "206dc7a630ddfec505a052d947db24fafa09798b18d9a9107972062c5d02197f",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "8e612c406d17ae7e6f230599322a343c303d2ed0034db0739b740829c0330e74",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-0466f75f82ad931f",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5367,21 +5427,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:192: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:235: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
@@ -5389,11 +5454,11 @@
       "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
       "path": "ajax/index.js",
-      "fingerprint": "17be1c58a5b01914fc28ff1f5da6c230d380b15cde68aa81a8792890796b95a2",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+      "fingerprint": "d4d4ba1b25b8aea4d5eb29e6d2ea2484561534cfbd9ff8a789ca81d5ebce73de",
+      "source_sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
       "scanner_version": "1.184.0",
       "id": "js-audit-5aefaecc92537172",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
+      "reviewed_commit": "78335c9e6d1594d91e518d98cfb5d7c6c1f10f81",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -5408,103 +5473,26 @@
           "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
         }
       ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:192: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
+      "dependency_review": "Reviewed current escaped template data, footer helper, configuration endpoint and management UI tests; their committed hashes remain pinned.",
+      "reviewer": "Codex exact-source review 2026-12-05",
+      "reviewed_on": "2026-12-05",
+      "rationale": "Reviewed Semgrep occurrence at ajax/index.js:235: values in markup are escaped using appuEscapeHtml or converted to numbers; other insertions use text nodes or fixed markup. Profile names and permission text were tested with hostile markup. No untrusted raw HTML is introduced by this change.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
           "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
+          "sha256": "64d9d0fc3c0d57201e10ee0e6011d4dc391a3dfc725071be3620a2cee23b5974",
           "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
         },
         {
           "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-selector",
-      "path": "ajax/index.js",
-      "fingerprint": "649d66f14a99b31f69f52522c0900959c9190a0f7603b070d5d931568d89963b",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-078c24977f94b1e1",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "232c995271bf2ef0ee1cc9771eeeb9d9236efb1302a03c67ae9bbd40cd5973a5"
         },
         {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:294: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-selector",
-      "path": "ajax/index.js",
-      "fingerprint": "fc62c414a4bb303af125e9e42c21894dedf4701be29c7387bf55c5cd60773b8b",
-      "source_sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-ffebb03c5375542b",
-      "reviewed_commit": "e93f25515bb3e3a431b33d4ef713c0b8e6205b34",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "232c995271bf2ef0ee1cc9771eeeb9d9236efb1302a03c67ae9bbd40cd5973a5"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "d4afd551e7493857e9981254f8b9c5c38e19c9d0d52f1b7ef6d1534a690b5078"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28",
-      "reviewed_on": "2026-11-28",
-      "rationale": "ajax/index.js:295: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. Management section selectors and form references are local configuration/DOM elements. Rendered HTML escapes strings via esc()->appuEscapeHtml and coerces IDs/counts to Number. Company/account/price-list property names originate from fixed server SELECT schemas rather than user-provided object keys.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "d9f98959ff9807299984a4e0050967ffe2ef448cad1334d77f880eb749b3cf40",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "fde8b928307eb99df9324d5ae76df38d4053da7e7fb86b006c53aecf529373f0",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "8d0aef0ae085f82207bbe137dd9923a0b67c9f2239774f93bfe5ed2f6a65f6c0",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
         }
       ]
     },
