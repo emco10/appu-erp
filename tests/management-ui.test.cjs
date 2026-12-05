@@ -8,7 +8,8 @@ test('Gestión organiza secciones y perfiles con permisos agrupados y selección
   assert.ok(config);
   config.deferred.resolve({
    company:{},lists:[],fields:[],financial_accounts:[],price_lists:[],connected_users:[],
-   roles:[{id:3,code:'sales',name:'Ventas',description:'Equipo comercial',permission_ids:[1]}],
+   roles:[{id:3,code:'sales',name:'Ventas',description:'Equipo comercial',permission_ids:[1]},
+     {id:4,code:'finance',name:'Finanzas',description:'Equipo financiero',permission_ids:[3]}],
    permissions:[{id:1,code:'sales.view',name:'Consultar ventas'},{id:2,code:'sales.manage',name:'Gestionar ventas'},{id:3,code:'finance.view',name:'Consultar finanzas'}]
   });
   await t.flush();
@@ -16,12 +17,26 @@ test('Gestión organiza secciones y perfiles con permisos agrupados y selección
   assert.ok(t.$('#management-profiles').length);
   assert.equal(t.$('#roles-list').closest('.col-lg-7').length,0);
   assert.match(t.$('.appu-profile-help').text(),/permisos por módulo/i);
-  assert.equal(t.$('.appu-permission-group').length,2);
-  const $sales=t.$('.appu-permission-group').filter(function(){return t.$(this).find('legend span').text()==='Ventas';});
+  assert.equal(t.$('#management-company')[0].hidden,false);
+  assert.equal(t.$('#management-profiles')[0].hidden,true);
+  t.$('.appu-management-nav a[href="#management-profiles"]').trigger('click');
+  assert.equal(t.$('#management-company')[0].hidden,true);
+  assert.equal(t.$('#management-profiles')[0].hidden,false);
+  assert.equal(t.$('#management-role-select').val(),'3');
+  assert.equal(t.$('.role-form[data-role-id="3"]')[0].hidden,false);
+  assert.equal(t.$('.role-form[data-role-id="4"]')[0].hidden,true);
+  assert.equal(t.$('.role-form[data-role-id="3"] .appu-permission-group').length,2);
+  const $sales=t.$('.role-form[data-role-id="3"] .appu-permission-group').filter(function(){return t.$(this).find('summary span').first().text()==='Ventas';});
+  assert.equal($sales.find('details').prop('open'),false);
   assert.equal($sales.find('.js-role-permission:checked').length,1);
   $sales.find('.js-role-category-all').prop('checked',true).trigger('change');
   assert.equal($sales.find('.js-role-permission:checked').length,2);
-  assert.match(t.$('.appu-role-card__header .badge').text(),/2 permisos/);
+  assert.match(t.$('.role-form[data-role-id="3"] .badge').text(),/2 permisos/);
+  t.$('#management-role-select').val('4').trigger('change');
+  assert.equal(t.$('.role-form[data-role-id="3"]')[0].hidden,true);
+  assert.equal(t.$('.role-form[data-role-id="4"]')[0].hidden,false);
+  t.$('#management-role-select').val('3').trigger('change');
+  assert.equal($sales.find('.js-role-permission:checked').length,2);
  }finally{t.dom.window.close();}
 });
 

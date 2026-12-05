@@ -11,6 +11,30 @@ $(function () {
   const refresh = document.getElementById('management-refresh');
   const status = document.getElementById('management-load-status');
 
+  // Sections remain in the DOM so unsaved edits survive navigation.
+  const managementLinks = $('.appu-management-nav a[href^="#management-"]');
+  function showManagementSection(id) {
+    const allowed = managementLinks.toArray().some(link => link.hash === '#' + id);
+    if (!allowed) id = 'management-company';
+    $('.appu-management-shortcuts').prop('hidden', id !== 'management-company');
+    $('.appu-management-section').each(function () {
+      this.hidden = this.id !== id;
+      const column = $(this).parent('.col-lg-5, .col-lg-7');
+      if (column.length) column.prop('hidden', this.hidden).toggleClass('appu-management-full-column', !this.hidden);
+    });
+    managementLinks.each(function () {
+      const active = this.hash === '#' + id;
+      $(this).toggleClass('active', active).attr('aria-current', active ? 'page' : null);
+    });
+  }
+  managementLinks.on('click', function (event) {
+    event.preventDefault();
+    if (location.hash !== this.hash) history.pushState(null, '', this.hash);
+    showManagementSection(this.hash.slice(1));
+  });
+  $(window).on('popstate hashchange', function () { showManagementSection(location.hash.slice(1)); });
+  showManagementSection(location.hash.slice(1));
+
   function updateStatus() {
     const sections = Object.values(reads);
     const failures = sections.filter(section => section.failed).map(section => section.label);
@@ -152,11 +176,13 @@ $(function () {
   function syncPermissionGroup($group) {
     var $checks = $group.find(".js-role-permission");
     var checked = $checks.filter(":checked").length;
+    $group.find('.appu-permission-count').text(checked + ' / ' + $checks.length);
     $group.find(".js-role-category-all").prop("checked", checked === $checks.length && checked > 0).prop("indeterminate", checked > 0 && checked < $checks.length);
     var $form = $group.closest(".role-form");
     $form.find(".appu-role-card__header .badge").text($form.find(".js-role-permission:checked").length + " permisos");
   }
   function renderRoles(roles, permissions) {
+    var previousRole = $('#management-role-select').val();
     var markup = roles.map(function (r) {
       var selected = (r.permission_ids || []).map(Number);
       var groups = {};
@@ -169,15 +195,26 @@ $(function () {
         var group = groups[key];
         var checks = group.permissions.map(function (p) {
           var checked = selected.indexOf(Number(p.id)) !== -1;
-          return "<div class='col-sm-6 col-lg-4'><label class='appu-permission-option'><input type='checkbox' class='js-role-permission' data-category='" + esc(key) + "' name='permission_ids[]' value='" + Number(p.id) + "'" + (checked ? " checked" : "") + "> <span>" + esc(p.name) + "</span><small>" + esc(p.code) + "</small></label></div>";
+          return "<label class='appu-permission-option'><input type='checkbox' class='js-role-permission' data-category='" + esc(key) + "' name='permission_ids[]' value='" + Number(p.id) + "'" + (checked ? " checked" : "") + "><span>" + esc(p.name) + "</span><small>" + esc(p.code) + "</small></label>";
         }).join("");
-        return "<fieldset class='appu-permission-group'><legend><span>" + esc(group.label) + "</span><label class='appu-permission-select-all'><input type='checkbox' class='js-role-category-all'> Seleccionar todos</label></legend><div class='row'>" + checks + "</div></fieldset>";
+        return "<fieldset class='appu-permission-group'><legend class='sr-only'>" + esc(group.label) + "</legend><details><summary><span>" + esc(group.label) + "</span><span class='appu-permission-count'></span></summary><label class='appu-permission-select-all'><input type='checkbox' class='js-role-category-all'> Seleccionar todos</label><div class='appu-permission-options'>" + checks + "</div></details></fieldset>";
       }).join("");
-      return "<form class='role-form appu-role-card mb-3' method='post' data-management-load='general'><input type='hidden' name='action' value='role'><input type='hidden' name='role_id' value='" + Number(r.id) + "'><div class='appu-role-card__header'><div><h4>" + esc(r.name) + "</h4><span class='text-muted'>" + esc(r.description || "Sin descripción") + " · Código: " + esc(r.code) + "</span></div><span class='badge badge-secondary'>" + selected.length + " permisos</span></div><div class='form-row'><div class='form-group col-md-6'><label>Nombre del perfil</label><input name='name' class='form-control' value='" + esc(r.name) + "' required></div><div class='form-group col-md-6'><label>Descripción</label><input name='description' class='form-control' maxlength='255' value='" + esc(r.description) + "'></div></div><fieldset><legend class='appu-permissions-heading'>Accesos por módulo</legend><div class='row'>" + groupMarkup + "</div></fieldset><button class='btn btn-primary' type='submit'><i class='fas fa-save mr-1'></i>Guardar perfil y permisos</button></form>";
+      return "<form class='role-form appu-role-card mb-3' method='post' data-management-load='general' data-role-id='" + Number(r.id) + "'><input type='hidden' name='action' value='role'><input type='hidden' name='role_id' value='" + Number(r.id) + "'><div class='appu-role-card__header'><div><h4>" + esc(r.name) + "</h4><span class='text-muted'>" + esc(r.description || "Sin descripción") + " · Código: " + esc(r.code) + "</span></div><span class='badge badge-secondary'>" + selected.length + " permisos</span></div><div class='form-row'><div class='form-group col-md-6'><label>Nombre del perfil</label><input name='name' class='form-control' value='" + esc(r.name) + "' required></div><div class='form-group col-md-6'><label>Descripción</label><input name='description' class='form-control' maxlength='255' value='" + esc(r.description) + "'></div></div><fieldset><legend class='appu-permissions-heading'>Accesos por módulo</legend><p class='text-muted'>Abre un módulo para revisar sus permisos.</p><div class='appu-permission-tree'>" + groupMarkup + "</div></fieldset><button class='btn btn-primary' type='submit'><i class='fas fa-save mr-1'></i>Guardar perfil y permisos</button></form>";
     }).join("");
     $("#roles-list").html(markup || "<div class='alert alert-light border mb-0'>No hay perfiles configurados.</div>");
+    if (roles.length) {
+      var selector = $('<div class="form-group appu-role-picker"><label for="management-role-select">Seleccionar perfil</label><select id="management-role-select" class="form-control"></select></div>').prependTo('#roles-list');
+      roles.forEach(function (role) { $('<option>').val(String(role.id)).text(role.name).appendTo(selector.find('select')); });
+      if (roles.some(function (role) { return String(role.id) === previousRole; })) selector.find('select').val(previousRole);
+      selector.find('select').trigger('change');
+    }
     $("#roles-list .appu-permission-group").each(function () { syncPermissionGroup($(this)); });
   }
+
+  $(document).on('change', '#management-role-select', function () {
+    var chosen = this.value;
+    $('#roles-list .role-form').each(function () { this.hidden = this.dataset.roleId !== chosen; });
+  });
 
   $(document).on("change", ".js-role-category-all", function () {
     var $group = $(this).closest(".appu-permission-group");
