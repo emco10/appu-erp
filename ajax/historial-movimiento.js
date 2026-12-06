@@ -15,7 +15,12 @@ tabla_movimientos.DataTable({
         "data": function (request) { ($('#movement-filters').serializeArray() || []).forEach(function (item) { request[item.name] = item.value; }); }
     },
     "columns": [
-        { "data": "ID" },
+        { "data": "ID", render: function (value, type) {
+            if (type !== 'display') return value;
+            var id = Number(value);
+            if (!Number.isSafeInteger(id) || id < 1) return $.fn.dataTable.render.text().display(value);
+            return $('<a>').attr('href', 'detalle-movimiento?record_id=' + id).text(String(id)).prop('outerHTML');
+        } },
         { "data": "TIPO" },
         { "data": "CODIGO_PRODUCTO" },
         { "data": "NOMBRE_PRODUCTO" },

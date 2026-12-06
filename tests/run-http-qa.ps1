@@ -16,6 +16,8 @@ try {
     $env:APPU_DOCUMENT_QA = '1'
     $env:APPU_QA_SESSION_AUTH = if($RealSession){'1'}else{''}
     $env:APPU_QA_URL = "http://127.0.0.1:$port"
+    $dbCheck = (& $php (Join-Path $PSScriptRoot 'qa-db-ready.php') | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $dbCheck -ne 'QA_DATABASE_READY') { throw 'La base de datos QA no está disponible o no coincide.' }
     $server = Start-Process -FilePath $php -ArgumentList @('-S', "127.0.0.1:$port", 'tests/document-workbench.php') -WorkingDirectory $root -WindowStyle Hidden -PassThru
     $ready = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {

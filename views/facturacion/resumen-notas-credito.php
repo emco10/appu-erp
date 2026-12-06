@@ -111,7 +111,8 @@
                                         <th>Emisión</th>
                                         <th>Cliente</th>
                                         <th>Total neto</th>
-                                        <th>Estado</th>
+                                        <th>Estado comercial</th>
+                                        <th>Estado SUNAT registrado</th>
                                         <th>Vendedor</th>
                                         <th>Acciones</th>
                                     </tr>

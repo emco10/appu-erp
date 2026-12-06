@@ -801,3 +801,5 @@ body:is([data-appu-startup="loading"], [data-appu-startup="failed"]) .content-wr
     border-radius: .375rem;
 }
 .appu-startup-message p { margin: 0; }
+.appu-fiscal-accepted { color: #126136 !important; }
+.appu-sunat-accepted { background-color: #126136 !important; color: #fff !important; }
