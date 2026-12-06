@@ -1,0 +1,9 @@
+# Inventory cost trace and credit-note status: security review
+
+The movement detail is a read-only inventory view. Its identifier is validated as a positive integer and SQL values are bound. All displayed database text is HTML-escaped. The linked return is accepted only when the recorded reference identifies a type-4 credit-note movement with matching source, article and warehouse. Related credit-note links require `sales.view`; the value adjustment requires `reports.cost.view`, and the actor requires `reports.audit.view`.
+
+The movement list builds an anchor only after converting its identifier to a safe positive integer; other DataTables fields retain their text renderer. The credit-note status and action labels are rendered with jQuery `text`, and fiscal states are an allowlist mapped on the server. Existing table names are selected from a fixed allowlist and search values remain bound. The R01 UI adds CSS classes based on fixed status strings without rendering additional HTML.
+
+R01 uses explicit document-type collations and fixed fiscal source-type predicates. Its numeric and document filters remain parameterized, and the change does not alter source documents. A read-only in-memory probe on Hostinger reproduced the original false missing status and verified the revised predicates for the affected note and its source; QA covers Unicode collation, accepted and rejected states, notes, filters and net amounts.
+
+The added HTTP tests create temporary QA records and clean them up, exercise actual permissions, and check that failed QA database connections cannot be reported as successful. The UI tests retain the existing XSS regressions and exercise accepted, missing and rejected states. The Chromium scenario checks the movement, note and R01 links on desktop and mobile. These controls do not establish absence of vulnerabilities; full Semgrep and CodeQL results remain required for the exact revision.

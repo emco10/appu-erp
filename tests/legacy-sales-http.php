@@ -3,7 +3,7 @@ require_once __DIR__.'/qa-commitment-cleanup.php';
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require __DIR__.'/../global/connection.php';require_once __DIR__.'/../modules/inventory/stock.php';require_once __DIR__.'/qa-http-client.php';
 if(!str_ends_with(DB,'_qa'))throw new RuntimeException('Use una base _qa.');
-$http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);$key='QA-LS-'.strtoupper(bin2hex(random_bytes(4)));$customer=$product=$quotation=$order=$entry=null;$documents=[];$failed=false;
+$http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);$key='QA-LS-'.strtoupper(bin2hex(random_bytes(4)));$customer=$product=$quotation=$order=$entry=null;$testMovement=$testFiscal=null;$documents=[];$failed=false;
 $quotationKey = bin2hex(random_bytes(16));
 $saleKeys = ['invoice' => $quotationKey . '-invoice', 'receipt' => $quotationKey . '-receipt', 'credit_note' => $quotationKey . '-credit'];
 function legacySalesAssert(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
@@ -89,7 +89,34 @@ try{
  $query=$pdo->prepare('SELECT series,number FROM tbl_credit_note WHERE id=?');$query->execute([$noteId]);$identity=$query->fetch();
  $filter=['TIPO_DOC'=>'CREDIT_NOTE','fact_nroo'=>$identity['series'].'-'.$identity['number'],'fact_client'=>$key];
  [$matches]=legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter);
- legacySalesAssert(count($matches)===1 && (int)$matches[0]['ID']===$noteId,'Full note number filter failed.');
+ legacySalesAssert(count($matches)===1 && (int)$matches[0]['ID']===$noteId && $matches[0]['SUNAT_STATE']==='missing','Full note number or absent fiscal status failed.');
+ $pdo->prepare("INSERT INTO tbl_sunat_document(source_type,source_id,sunat_type,series,number,status,idempotency_key,payload_sha256) VALUES('credit-note',?,'07',?,?,'accepted',?,?)")->execute([$noteId,$identity['series'],$identity['number'],$key.'-fiscal',str_repeat('a',64)]);$testFiscal=(int)$pdo->lastInsertId();
+ [$matches]=legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter);
+ legacySalesAssert($matches[0]['SUNAT_STATE']==='accepted' && $matches[0]['SUNAT_LABEL']==='Aceptado','El listado no refleja la aceptación registrada.');
+ $pdo->prepare("UPDATE tbl_sunat_document SET status='rejected' WHERE id=?")->execute([$testFiscal]);
+ [$matches]=legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter);
+ legacySalesAssert($matches[0]['SUNAT_STATE']==='rejected','Un rechazo se mostró como aceptación.');
+ $pdo->prepare("UPDATE tbl_sunat_document SET status='accepted' WHERE id=?")->execute([$testFiscal]);
+ $q=$pdo->prepare("SELECT id FROM tbl_warehouse_movement WHERE source_type='credit_note' AND source_id=? AND type=4 AND product_id=? ORDER BY id DESC LIMIT 1");$q->execute([$noteId,$product]);$returnMovement=(int)$q->fetchColumn();legacySalesAssert($returnMovement>0,'Falta la devolución QA.');
+ $pdo->prepare("INSERT INTO tbl_warehouse_movement(type,product_id,warehouse_id,quantity,inventory_value_delta,observation,doc_reference,source_type,source_id,user_id) VALUES(8,?,?,0,29.2370,?,?,'credit_return_value_fix',?,?)")
+     ->execute([$product,$warehouse,'Regularizacion auditada de costo de devolucion #'.$returnMovement,'NC-'.$noteId,$noteId,$user]);$testMovement=(int)$pdo->lastInsertId();
+ [$status,,$detail]=$http->request('/views/productos/detalle-movimiento?record_id='.$testMovement);
+ legacySalesAssert($status===200 && str_contains($detail,'29.2370') && str_contains($detail,'record_id='.$returnMovement) && str_contains($detail,'registro-nota-credito?record_id='.$noteId), 'La regularización no muestra su valor y relaciones.');
+ [$status,$history]=$http->request('/modules/productos/consultar-movimientos.php',['product_id'=>$product,'movement_type'=>8]);
+ legacySalesAssert($status===200 && count(array_filter($history['data']??[],static fn($row)=>(int)$row['ID']===$testMovement && $row['TIPO']==='Ajuste de costo'))===1,'El historial no identifica el ajuste de costo.');
+ $pdo->prepare('UPDATE tbl_warehouse_movement SET type=9 WHERE id=?')->execute([$testMovement]);
+ [$status,$issueHistory]=$http->request('/modules/productos/consultar-movimientos.php',['product_id'=>$product,'movement_type'=>9]);
+ legacySalesAssert($status===200 && count($issueHistory['data']??[])===1 && (int)$issueHistory['data'][0]['ID']===$testMovement, 'El filtro de salidas de inventario no restringe el historial.');
+ $pdo->prepare('UPDATE tbl_warehouse_movement SET type=8 WHERE id=?')->execute([$testMovement]);
+ [$status,$ledger]=$http->request('/modules/reportes/consulta.php?'.http_build_query(['report'=>'R09','date_from'=>$today,'date_to'=>$today,'product_id'=>$product]));
+ legacySalesAssert($status===200 && count(array_filter($ledger['rows']??[],static fn($row)=>(int)$row['id']===$testMovement && str_contains($row['id_path']??'','record_id='.$testMovement)))===1,'El Kardex no enlaza el ajuste.');
+ if (getenv('APPU_COST_TRACE_BROWSER_QA')==='1') {
+   putenv('APPU_QA_COST_FIXTURE='.json_encode(['movement'=>$testMovement,'return'=>$returnMovement,'note'=>$noteId,'number'=>$identity['series'].'-'.$identity['number'],'key'=>$key,'date'=>$today]));
+   passthru('node '.escapeshellarg(__DIR__.'/cost-trace.browser.cjs'),$browserStatus);
+   legacySalesAssert($browserStatus===0,'Falló la revisión de navegador de trazabilidad y estados.');
+ }
+ $pdo->prepare('DELETE FROM tbl_warehouse_movement WHERE id=?')->execute([$testMovement]);$testMovement=null;
+ $pdo->prepare('DELETE FROM tbl_sunat_document WHERE id=?')->execute([$testFiscal]);$testFiscal=null;
  [$matches]=legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter+['fact_fini'=>date('Y-m-d',strtotime($today.' +1 day'))]);
  legacySalesAssert(count($matches)===0,'Start date alone must filter the result.');
  [$matches]=legacySalesPost($http,'/modules/facturacion/filtrar-doc.php',$filter+['fact_ffin'=>date('Y-m-d',strtotime($today.' -1 day'))]);
@@ -154,6 +181,8 @@ try{
  echo "PASS HTTP master autocomplete quotation order receipt credit return reversal direct invoice retry and authoritative totals/numbering\n";
 }catch(Throwable $error){fwrite(STDERR,'FAIL legacy sales HTTP: '.$error->getMessage().PHP_EOL);$failed=true;}
 finally{
+ if($testMovement)$pdo->prepare('DELETE FROM tbl_warehouse_movement WHERE id=?')->execute([$testMovement]);
+ if($testFiscal)$pdo->prepare('DELETE FROM tbl_sunat_document WHERE id=?')->execute([$testFiscal]);
  if($pdo->inTransaction())$pdo->rollBack();$pdo->beginTransaction();
  $pdo->prepare("DELETE FROM tbl_document_request WHERE operation='quotation_save' AND request_key=?")->execute([$quotationKey]);
  $pdo->prepare('DELETE FROM tbl_document_request WHERE request_key IN (?,?,?)')->execute(array_values($saleKeys));

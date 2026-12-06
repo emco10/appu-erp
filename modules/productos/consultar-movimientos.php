@@ -12,7 +12,7 @@ $dateFrom = trim((string) ($_REQUEST['date_from'] ?? ''));
 $dateTo = trim((string) ($_REQUEST['date_to'] ?? ''));
 if ($warehouseId !== false && $warehouseId !== null && $warehouseId > 0) { $conditions[] = 'movement.warehouse_id = ?'; $params[] = (int) $warehouseId; }
 if ($productId !== false && $productId !== null && $productId > 0) { $conditions[] = 'movement.product_id = ?'; $params[] = (int) $productId; }
-if ($movementType !== false && $movementType !== null && in_array((int) $movementType, range(1, 8), true)) { $conditions[] = 'movement.type = ?'; $params[] = (int) $movementType; }
+if ($movementType !== false && $movementType !== null && in_array((int) $movementType, range(1, 9), true)) { $conditions[] = 'movement.type = ?'; $params[] = (int) $movementType; }
 $validDate = static function (string $date): bool { $parsed = DateTime::createFromFormat('!Y-m-d', $date); return $parsed instanceof DateTime && $parsed->format('Y-m-d') === $date; };
 if ($validDate($dateFrom)) { $conditions[] = 'movement.registration_date >= ?'; $params[] = $dateFrom . ' 00:00:00'; }
 if ($validDate($dateTo)) { $conditions[] = 'movement.registration_date <= ?'; $params[] = $dateTo . ' 23:59:59'; }
@@ -42,15 +42,15 @@ $statement = $pdo->prepare(
 $statement->execute($params);
 
 $movementLabels = [
-    1 => 'Ingreso Almacen',
+    1 => 'Ingreso de almacén',
     2 => 'Ajuste Stock',
     9 => 'Salida de inventario',
     3 => 'Salida por venta',
-    4 => 'Devolucion de cliente',
-    5 => 'Reversion de documento',
+    4 => 'Devolución de cliente',
+    5 => 'Reversión de documento',
     6 => 'Transferencia - salida',
     7 => 'Transferencia - ingreso',
-    8 => 'Reversion de transferencia',
+    8 => 'Ajuste de costo',
 ];
 $data = [];
 foreach ($statement->fetchAll() as $row) {

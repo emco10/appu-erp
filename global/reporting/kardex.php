@@ -106,6 +106,7 @@ function app_reporting_kardex(PDO $pdo, array $filters, bool $export, bool $cost
     $rows = $rowsQuery->fetchAll();
     foreach ($rows as &$row) {
         $row['movement'] = $types[$row['type']] ?? 'Otro movimiento';
+        if (!$export) $row['id_path'] = '/views/productos/detalle-movimiento?record_id=' . (int) $row['id'];
         $type = $row['source_type'];
         if (isset($documents[$type]) && (int) $row['source_id'] > 0) {
             $row['reference'] = $row['doc_reference'] ?: 'Documento #' . $row['source_id'];
