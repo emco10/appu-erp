@@ -1,6 +1,6 @@
-param([switch]$RealSession,[switch]$IncidentBrowserOnly,[switch]$IncidentHttpOnly,[switch]$KpiHttpOnly,[switch]$MasterFlowsOnly)
+param([switch]$RealSession,[switch]$IncidentBrowserOnly,[switch]$IncidentHttpOnly,[switch]$KpiHttpOnly,[switch]$MasterFlowsOnly,[switch]$SalesNetOnly)
 $ErrorActionPreference = 'Stop'
-if (@($RealSession,$IncidentBrowserOnly,$IncidentHttpOnly,$KpiHttpOnly,$MasterFlowsOnly).Where({$_}).Count -gt 1) { throw 'Los modos de prueba son excluyentes.' }
+if (@($RealSession,$IncidentBrowserOnly,$IncidentHttpOnly,$KpiHttpOnly,$MasterFlowsOnly,$SalesNetOnly).Where({$_}).Count -gt 1) { throw 'Los modos de prueba son excluyentes.' }
 $root = Split-Path -Parent $PSScriptRoot
 $php = 'C:\xampp\php\php.exe'
 $port = if($RealSession){8769}else{8765}
@@ -25,12 +25,12 @@ try {
         if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { $ready = $true; break }
     }
     if (-not $ready) { throw 'El servidor HTTP QA no inició.' }
-    $tests = if($MasterFlowsOnly){@('legacy-sales-http.php','purchase-process-http.php')}elseif($KpiHttpOnly){@('reporting-kpi-http.php','reporting-kpi-quality-http.php')}elseif($IncidentBrowserOnly -or $IncidentHttpOnly){@()}elseif($RealSession){@('session-auth-http.php')}else{@('navigation-http.php','masters-navigation-http.php','product-master-http.php','sales-order-http.php','sales-fulfillment-http.php','legacy-sales-http.php','delivery-receipt-http.php','purchase-goods-receipt-http.php','purchase-process-http.php','service-order-http.php','inventory-document-http.php','inventory-transfer-http.php','reports-http.php','inventory-valuation-http.php','reporting-http.php','reporting-security-http.php','reporting-sales-net-http.php','reporting-quotations-http.php','reporting-kardex-http.php','reporting-flow-http.php','reporting-quality-http.php','reporting-counts-http.php','reporting-kpi-http.php','reporting-kpi-quality-http.php','finance-payment-http.php','management-http.php')}
+    $tests = if($SalesNetOnly){@('reporting-sales-net-http.php')}elseif($MasterFlowsOnly){@('legacy-sales-http.php','purchase-process-http.php')}elseif($KpiHttpOnly){@('reporting-kpi-http.php','reporting-kpi-quality-http.php')}elseif($IncidentBrowserOnly -or $IncidentHttpOnly){@()}elseif($RealSession){@('session-auth-http.php')}else{@('navigation-http.php','masters-navigation-http.php','product-master-http.php','sales-order-http.php','sales-fulfillment-http.php','legacy-sales-http.php','delivery-receipt-http.php','purchase-goods-receipt-http.php','purchase-process-http.php','service-order-http.php','inventory-document-http.php','inventory-transfer-http.php','reports-http.php','inventory-valuation-http.php','reporting-http.php','reporting-security-http.php','reporting-sales-net-http.php','reporting-quotations-http.php','reporting-kardex-http.php','reporting-flow-http.php','reporting-quality-http.php','reporting-counts-http.php','reporting-kpi-http.php','reporting-kpi-quality-http.php','finance-payment-http.php','management-http.php')}
     foreach ($test in $tests) {
         & $php (Join-Path $PSScriptRoot $test)
         if ($LASTEXITCODE -ne 0) { throw "Falló $test" }
     }
-    if (!$RealSession -and !$IncidentBrowserOnly -and !$KpiHttpOnly -and !$MasterFlowsOnly) {
+    if (!$RealSession -and !$IncidentBrowserOnly -and !$KpiHttpOnly -and !$MasterFlowsOnly -and !$SalesNetOnly) {
         & $php (Join-Path $PSScriptRoot 'incident-http.php')
         if ($LASTEXITCODE -ne 0) { throw 'Falló incident-http.php' }
         & $php (Join-Path $PSScriptRoot 'reporting-incidents-http.php')
@@ -60,7 +60,8 @@ try {
         & node (Join-Path $PSScriptRoot 'incidents.browser.cjs')
         if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de incidencias.' }
     }
-    if ($MasterFlowsOnly) { Write-Host 'PASS master and sales/purchase flows HTTP QA' }
+    if ($SalesNetOnly) { Write-Host 'PASS sales net HTTP QA' }
+    elseif ($MasterFlowsOnly) { Write-Host 'PASS master and sales/purchase flows HTTP QA' }
     elseif ($KpiHttpOnly) { Write-Host 'PASS KPI HTTP QA' }
     elseif ($IncidentBrowserOnly) { Write-Host 'PASS incident browser QA' }
     elseif ($IncidentHttpOnly) { Write-Host 'PASS incident HTTP QA' }

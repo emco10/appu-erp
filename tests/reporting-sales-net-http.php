@@ -54,6 +54,18 @@ try {
         $makeFiscal('credit-note',$id,$series,$number,'accepted','07');
     };
     $makeCredit('N',$original,20);$makeCredit('O',2147482000,10);$makeCredit('P',$advance,5);
+    require_once __DIR__.'/../global/reporting/query.php';
+    $_SESSION['loggedInUser']=['ROLE_CODE'=>'admin','PERMISSIONS'=>[]];
+    $pdo->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
+    foreach ([[],['document_type'=>'credit_note']] as $extra) {
+        $report=app_reporting_catalog()['R01'];
+        $filters=app_reporting_filters(array_merge(['date_from'=>'2039-03-01','date_to'=>'2039-03-31','q'=>$key],$extra),$report);
+        $collated=app_reporting_run($pdo,'R01',$report,$filters,false);
+        $matching=array_values(array_filter($collated['rows'],static fn($row)=>$row['doc_type']==='credit_note' && (int)$row['id']===$credits[0]));
+        r01_check(count($matching)===1 && $matching[0]['fiscal_status']==='Aceptado'
+            && $matching[0]['classification']==='Base ERP conciliada' && (float)$matching[0]['net_base']===-20.0,
+            'R01 perdió aceptación propia, evidencia fiscal del origen o importe con la intercalación Unicode de Hostinger.');
+    }
     $url='/modules/reportes/consulta.php?'.http_build_query(['report'=>'R01','date_from'=>'2039-03-01','date_to'=>'2039-03-31','q'=>$key]);
     [$status,$result]=$http->request($url);
     r01_check($status===200 && $result['meta']['total_rows']===12 && $result['meta']['state']==='PARTIAL_COVERAGE',
