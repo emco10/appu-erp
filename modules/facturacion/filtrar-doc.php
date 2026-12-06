@@ -1,5 +1,6 @@
 <?php
 require '../../global/connection.php';
+require_once '../../global/validation.php';
 
 $tipoDoc = $_POST['TIPO_DOC'] ?? '';
 $defaultLoad = (int) ($_POST['defaultLoad'] ?? 0);
@@ -21,10 +22,17 @@ if (!empty($_POST['fact_ffin'])) {
 $conditions = [];
 $params = [];
 
+if (($FACT_FINI !== '' && !app_valid_date($FACT_FINI)) || ($FACT_FFIN !== '' && !app_valid_date($FACT_FFIN)) || ($FACT_FINI !== '' && $FACT_FFIN !== '' && $FACT_FINI > $FACT_FFIN)) {
+    http_response_code(422);
+    echo json_encode(['message' => 'Revisa el rango de fechas de emisión.']);
+    exit;
+}
+
 if ($FACT_NRO !== '') {
-    $conditions[] = '(ti.series LIKE :document_series OR ti.number LIKE :document_number)';
+    $conditions[] = "(ti.series LIKE :document_series OR ti.number LIKE :document_number OR CONCAT(ti.series, '-', ti.number) LIKE :document_full)";
     $params['document_series'] = '%' . $FACT_NRO . '%';
     $params['document_number'] = '%' . $FACT_NRO . '%';
+    $params['document_full'] = '%' . $FACT_NRO . '%';
 }
 
 if ($FACT_CLIENT !== '') {
@@ -32,9 +40,12 @@ if ($FACT_CLIENT !== '') {
     $params['customer'] = '%' . $FACT_CLIENT . '%';
 }
 
-if ($FACT_FINI !== '' && $FACT_FFIN !== '') {
-    $conditions[] = 'ti.date BETWEEN :date_from AND :date_to';
+if ($FACT_FINI !== '') {
+    $conditions[] = 'ti.date >= :date_from';
     $params['date_from'] = $FACT_FINI;
+}
+if ($FACT_FFIN !== '') {
+    $conditions[] = 'ti.date <= :date_to';
     $params['date_to'] = $FACT_FFIN;
 }
 
