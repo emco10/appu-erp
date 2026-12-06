@@ -36,7 +36,7 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
         $roundingSql=$rounding==='0'?'0':'x.'.$rounding;
         $refTypeSql=$refType==='0'?'0':'x.'.$refType;
         $refIdSql=$refId==='0'?'0':'x.'.$refId;
-        $parts[]="SELECT '{$type}' AS doc_type,x.id,x.date AS doc_date,".$text('x.series')." AS series,".$text('x.number')." AS number,
+        $parts[]="SELECT CONVERT('{$type}' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS doc_type,x.id,x.date AS doc_date,".$text('x.series')." AS series,".$text('x.number')." AS number,
             x.status,".$text($subtypeSql)." AS subtype,x.customer_id,x.seller_id,".$text('x.name')." AS name,".$text('x.ruc')." AS ruc,
             ".$text('x.currency')." AS currency,x.total_sub,x.total_tax,x.total_net,x.discount_rate,x.discount_value,
             {$roundingSql} AS rounding_adjustment,{$refTypeSql} AS ref_type,{$refIdSql} AS ref_id FROM {$table} x";
@@ -45,7 +45,7 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
     $lineParts=[];
     foreach ([['invoice','tbl_invoice_detail','invoice_id'],['receipt','tbl_receipt_detail','receipt_id'],
         ['credit_note','tbl_credit_note_detail','credit_note_id']] as [$type,$table,$foreign]) {
-        $lineParts[]="SELECT '{$type}' AS doc_type,l.{$foreign} AS doc_id,COUNT(*) AS line_count,
+        $lineParts[]="SELECT CONVERT('{$type}' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS doc_type,l.{$foreign} AS doc_id,COUNT(*) AS line_count,
             SUM(l.item_discounted_total) AS line_base,
             SUM(CASE WHEN l.item_quantity<=0 OR l.item_unit_price<0 OR l.item_discounted_total<0
                 OR l.item_discount_rate<0 OR l.item_discount_rate>100
@@ -96,14 +96,14 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
                 WHEN l.line_count IS NULL OR l.bad_lines>0 OR ABS(l.line_base-d.total_sub)>0.011 THEN 'Líneas no conciliadas'
                 ELSE 'Base ERP conciliada' END AS classification
             FROM selected d LEFT JOIN line_totals l ON l.doc_type=d.doc_type AND l.doc_id=d.id
-                LEFT JOIN fiscal f ON f.source_type=(CASE d.doc_type WHEN 'credit_note' THEN 'credit-note' ELSE d.doc_type END) COLLATE utf8mb4_unicode_ci AND f.source_id=d.id
+                LEFT JOIN fiscal f ON f.source_id=d.id AND ((d.doc_type='credit_note' AND f.source_type='credit-note') OR (d.doc_type='invoice' AND f.source_type='invoice') OR (d.doc_type='receipt' AND f.source_type='receipt'))
                 LEFT JOIN tbl_invoice oi ON d.doc_type='credit_note' AND d.ref_type=1 AND oi.id=d.ref_id
                 LEFT JOIN tbl_receipt orx ON d.doc_type='credit_note' AND d.ref_type=2 AND orx.id=d.ref_id
                 LEFT JOIN line_totals ol ON d.doc_type='credit_note' AND ol.doc_type=(CASE d.ref_type WHEN 1 THEN 'invoice' WHEN 2 THEN 'receipt' ELSE '' END)
                     AND ol.doc_id=d.ref_id
                 LEFT JOIN credit_totals ct ON d.doc_type='credit_note' AND ct.referenced_doc_type_id=d.ref_type
                     AND ct.referenced_doc_id=d.ref_id AND ct.currency={$currency}
-                LEFT JOIN fiscal fo ON d.doc_type='credit_note' AND fo.source_type=(CASE d.ref_type WHEN 1 THEN 'invoice' WHEN 2 THEN 'receipt' ELSE '' END) COLLATE utf8mb4_unicode_ci AND fo.source_id=d.ref_id) ";
+                LEFT JOIN fiscal fo ON d.doc_type='credit_note' AND fo.source_id=d.ref_id AND ((d.ref_type=1 AND fo.source_type='invoice') OR (d.ref_type=2 AND fo.source_type='receipt'))) ";
     $statement=$pdo->prepare($cte."SELECT COUNT(*) AS total,SUM(classification='Base ERP conciliada') AS covered FROM classified");
     $statement->execute($params);$stats=$statement->fetch();$total=(int)$stats['total'];$covered=(int)$stats['covered'];
     [$page,$size]=app_reporting_page($filters,$total,$export);

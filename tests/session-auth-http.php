@@ -22,6 +22,8 @@ try{
  [$status]=$request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL'],false);authHttpAssert($status===419,'Una lectura POST sin CSRF no fue rechazada.');[$status]=$request('/modules/clientes/consultar-cliente.php',['FILTER'=>'ALL']);authHttpAssert($status===200,'No consulta con permiso y CSRF válido.');
  [$status] = $request($report);
  authHttpAssert($status === 403, 'Report exposed without base permission.');
+ [$status] = $request('/views/productos/detalle-movimiento?record_id=1');
+ authHttpAssert($status === 403, 'El detalle de inventario se expuso sin permiso.');
  [$status] = $request('/modules/reportes/consulta.php?report=R33');
  authHttpAssert($status === 403, 'KPI catalog exposed without reporting permission.');
  $grant = $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id) SELECT ?,id FROM tbl_permission WHERE code=?');
@@ -197,6 +199,18 @@ try{
  authHttpAssert($status === 403, 'R03 exported without export permission.');
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'sales.view']);
  $grant->execute([$role, 'inventory.view']);
+ $qaProduct=(int)$pdo->query('SELECT id FROM tbl_product ORDER BY id LIMIT 1')->fetchColumn();
+ $qaWarehouse=(int)$pdo->query('SELECT id FROM tbl_warehouse ORDER BY id LIMIT 1')->fetchColumn();
+ $pdo->prepare("INSERT INTO tbl_warehouse_movement(type,product_id,warehouse_id,quantity,inventory_value_delta,observation,source_type,source_id,user_id) VALUES(8,?,?,0,73.4321,'QA detalle','credit_return_value_fix',2147482000,?)")->execute([$qaProduct,$qaWarehouse,$user]);
+ $qaMovement=(int)$pdo->lastInsertId();
+ try {
+   [$status,,$detailWithoutCost]=$request('/views/productos/detalle-movimiento?record_id='.$qaMovement);
+   authHttpAssert($status===200 && !str_contains($detailWithoutCost,'73.4321') && !str_contains($detailWithoutCost,'registro-nota-credito?record_id='), 'Detalle expuso costo o documento sin permiso.');
+   $grant->execute([$role,'reports.cost.view']);
+   [$status,,$detailWithCost]=$request('/views/productos/detalle-movimiento?record_id='.$qaMovement);
+   authHttpAssert($status===200 && str_contains($detailWithCost,'73.4321'), 'Detalle ocultó costo a perfil autorizado.');
+   $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.cost.view']);
+ } finally { $pdo->prepare('DELETE FROM tbl_warehouse_movement WHERE id=?')->execute([$qaMovement]); }
  [$status,$inventorySeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-I01&date_from=1984-01-01&date_to=1984-01-31');
  authHttpAssert($status===200 && count($inventorySeries['rows'])===1, 'KPI series denied authorized inventory profile.');
  [$status] = $request('/modules/inventory/counts.php',['action'=>'create','warehouse_id'=>1]);

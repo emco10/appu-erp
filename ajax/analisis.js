@@ -175,6 +175,10 @@ $(function () {
         } else {
           cell.text(row[column.key] ?? 'N/D');
         }
+        if (report === 'R01' && row.fiscal_status === 'Aceptado'
+          && (column.key === 'fiscal_status' || (column.key === 'commercial_status' && row.commercial_status === 'Vigente'))) {
+          cell.addClass('text-success appu-fiscal-accepted font-weight-bold');
+        }
         line[0].appendChild(cell[0]);
       });
       if (data.can_cancel) {

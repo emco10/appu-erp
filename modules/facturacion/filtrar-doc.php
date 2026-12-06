@@ -81,7 +81,9 @@ if ($defaultLoad == 1){
     $limitString = "LIMIT 50";
 }
 
-$sqlStatement = $pdo->prepare("SELECT ti.id AS DOC_ID, ti.series AS DOC_SERIES, ti.number AS DOC_NUMBER, ti.status AS DOC_STATUS_ID, ti.customer_id AS CUSTOMER_ID, ti.name AS CUSTOMER_NAME, ti.date AS DOC_DATE, ti.total_net AS DOC_TOTAL_NET, ti.seller_id AS SELLER_ID, (SELECT CONCAT(e.last_name_1, ' ', e.last_name_2, ', ', e.name) FROM tbl_user u JOIN tbl_employee e ON u.employee_id = e.id WHERE u.id = ti.seller_id) AS SELLER_NAME FROM " . $table . " ti " . $COND_COMP . " ORDER BY ti.id DESC " . $limitString);
+$fiscalAvailable = $tipoDoc === 'CREDIT_NOTE' && (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_sunat_document'")->fetchColumn() === 1;
+$fiscalSelect = $fiscalAvailable ? ", (SELECT COUNT(*) FROM tbl_sunat_document sd WHERE sd.source_type='credit-note' AND sd.source_id=ti.id) AS FISCAL_COUNT, (SELECT MIN(sd.status) FROM tbl_sunat_document sd WHERE sd.source_type='credit-note' AND sd.source_id=ti.id) AS FISCAL_STATUS" : '';
+$sqlStatement = $pdo->prepare("SELECT ti.id AS DOC_ID, ti.series AS DOC_SERIES, ti.number AS DOC_NUMBER, ti.status AS DOC_STATUS_ID, ti.customer_id AS CUSTOMER_ID, ti.name AS CUSTOMER_NAME, ti.date AS DOC_DATE, ti.total_net AS DOC_TOTAL_NET, ti.seller_id AS SELLER_ID, (SELECT CONCAT(e.last_name_1, ' ', e.last_name_2, ', ', e.name) FROM tbl_user u JOIN tbl_employee e ON u.employee_id = e.id WHERE u.id = ti.seller_id) AS SELLER_NAME" . $fiscalSelect . " FROM " . $table . " ti " . $COND_COMP . " ORDER BY ti.id DESC " . $limitString);
 
 $sqlStatement->execute($params);
 
@@ -111,6 +113,14 @@ if ($rowsNumber > 0) {
         }
 
         $DOC['SELLER_NAME'] = $ROW["SELLER_NAME"];
+        if ($tipoDoc === 'CREDIT_NOTE') {
+            $state = !$fiscalAvailable ? 'unavailable' : ((int)$ROW['FISCAL_COUNT']===0 ? 'missing' : ((int)$ROW['FISCAL_COUNT']!==1 ? 'multiple' : (string)$ROW['FISCAL_STATUS']));
+            $labels = ['accepted'=>'Aceptado','observed'=>'Aceptado con observaciones','rejected'=>'Rechazado','voided'=>'Anulado',
+                'draft'=>'Borrador','queued'=>'En cola','processing'=>'En proceso','technical_error'=>'Error técnico',
+                'missing'=>'Sin registro','multiple'=>'Múltiples registros','unavailable'=>'No disponible'];
+            if (!isset($labels[$state])) $state='unavailable';
+            $DOC['SUNAT_STATE']=$state;$DOC['SUNAT_LABEL']=$labels[$state];
+        }
         
         /*
         $DOC['SELLER_ID'] = $ROW["SELLERID"];
