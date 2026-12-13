@@ -71,7 +71,7 @@ $logistics=$home['logistics_counts']??null;
 
             <div class="row dashboard-kpis">
                 <?php
-                if ($inv) $card($inv['expiring_lots'],'Lotes por vencer en 30 días','hourglass-half','productos/stock-por-almacen','Ver lotes');
+                if ($inv) $card($inv['expiring_lots'],'Lotes por vencer en 30 días','hourglass-half','productos/stock-por-almacen?state=expiring&expiring_days=30','Ver lotes');
                 if ($finance) {
                     $card($money($finance['receivableBalances']),'Saldo por cobrar','hand-holding-usd','finanzas/cuentas-por-cobrar','Ver CxC');
                     $card($money($finance['payableBalances']),'Saldo por pagar','file-invoice-dollar','finanzas/cuentas-por-pagar','Ver CxP');

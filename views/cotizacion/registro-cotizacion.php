@@ -243,3 +243,4 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
 </div>
 
 <div class="modal fade" id="customer-list-modal" tabindex="-1" role="dialog" aria-hidden="true"><div class="modal-dialog" role="document"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Elegir cliente de la lista</h5><button type="button" class="close" data-bs-dismiss="modal"><span>&times;</span></button></div><div class="modal-body"><label>Buscar por nombre, nombre comercial o RUC</label><select id="customer-list-select" class="form-control" style="width:100%"></select></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="button" id="btn-use-customer" class="btn btn-primary">Usar cliente</button></div></div></div></div>
+<?php require dirname(__DIR__).'/template/sales-copy.php'; ?>
