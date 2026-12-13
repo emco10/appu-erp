@@ -24,7 +24,9 @@ const {chromium, expect} = require('@playwright/test');
         const link=page.getByRole('link',{name:target.label,exact:true});
         await expect(link).toBeVisible();
         await link.click();
-        await expect(page).toHaveURL(new RegExp(target.route+'\\?record_id='+target.id+'$'));
+        const destination=new URL('/views/facturacion/'+target.route,baseURL);
+        destination.searchParams.set('record_id',target.id);
+        await expect(page).toHaveURL(destination.href);
         await expect(page.locator('input[name="id_factura"]')).toHaveValue(target.id,{timeout:30000});
         await expect(page.locator('input[name="facturacion_nro"]')).toHaveValue(key+(target.suffix==='N'?'A':'R'));
       } finally { await page.close(); }
