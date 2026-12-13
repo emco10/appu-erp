@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/../currency.php';
 
-function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costAllowed): array
+function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costAllowed, bool $valuationMode = false): array
 {
     $scope = ' FROM tbl_warehouse_stock stock
         JOIN tbl_product product ON product.id = stock.product_id
@@ -23,6 +23,7 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
         'active' => 'product.active_status = 1',
         'out_of_stock' => 'stock.quantity = 0',
         'reserved' => 'stock.reserved_quantity > 0',
+        'unvalued' => $valuationMode && $costAllowed ? 'stock.quantity > 0 AND stock.inventory_value <= 0' : null,
         default => null,
     };
     if ($position !== null) {
@@ -36,7 +37,8 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
         COUNT(DISTINCT IF(product.active_status = 1, stock.product_id, NULL)) AS active_items,
         COUNT(CASE WHEN stock.quantity = 0 THEN 1 END) AS out_of_stock,
         COUNT(CASE WHEN stock.reserved_quantity > 0 THEN 1 END) AS with_reservation'
-        . ($costAllowed ? ', SUM(stock.inventory_value) AS inventory_value' : '') . $scope);
+        . ($costAllowed ? ', SUM(stock.inventory_value) AS inventory_value' : '')
+        . ($valuationMode && $costAllowed ? ', SUM(stock.quantity > 0 AND stock.inventory_value <= 0) AS unvalued' : '') . $scope);
     $summary->execute($params);
     $totals = $summary->fetch();
     $totalRows = (int) $totals['total_rows'];
@@ -70,6 +72,13 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
             $warnings[] = 'La moneda base no está configurada. No se muestra valoración.';
         }
     }
+    if ($valuationMode) {
+        $columns[] = ['key'=>'age_days','label'=>'Antigüedad física (días)','numeric'=>true];
+        $columns[] = ['key'=>'kardex','label'=>'Movimientos'];
+        $warnings[] = 'La antigüedad física no se calcula: el costo promedio no identifica una capa de recepción para cada unidad. Los tramos de edad quedan N/D hasta contar con trazabilidad suficiente.';
+        $warnings[] = 'El valor es el saldo actual registrado; una posición positiva con valor no positivo requiere revisión, sin presumir por sí sola un error. No es una valoración histórica ni un conteo físico.';
+        $warnings[] = 'El enlace al Kardex abre los últimos 30 días por fecha de registro; modifica el período allí para revisar movimientos anteriores.';
+    }
     $kpis = [];
     foreach ([
         'active_items' => ['SKU activos', 'SKU', 'active'],
@@ -80,6 +89,10 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
     }
     if ($currency !== null) {
         $kpis[] = ['label' => 'Inventario valorizado', 'value' => $totals['inventory_value'], 'unit' => $currency, 'sample_size' => $totalRows];
+    }
+    if ($valuationMode && $costAllowed) {
+        $kpis[]=['label'=>'Stock positivo con valor no positivo','value'=>$totalRows?(int)$totals['unvalued']:null,
+            'unit'=>'SKU–almacén','sample_size'=>$totalRows,'position'=>'unvalued'];
     }
 
     $order = $filters['sort'] === 'available'
@@ -99,6 +112,16 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
     $query->bindValue(count($params) + 2, ($page - 1) * $size, PDO::PARAM_INT);
     $query->execute();
     $rows = $query->fetchAll();
+    if ($valuationMode) foreach ($rows as &$row) {
+        $row['age_days']=null;
+        $canLink=(int)$row['product_id']>0 && (int)$row['warehouse_id']>0;
+        $row['kardex']=$canLink?'Ver Kardex':'Sin referencia válida';
+        if (!$export && $canLink) $row['kardex_path']='/views/reportes/analisis?'.http_build_query([
+            'report'=>'R09','linked'=>'1','date_from'=>app_reporting_default_date('-29 days'),
+            'date_to'=>app_reporting_default_date('today'),'product_id'=>(int)$row['product_id'],
+            'warehouse_id'=>(int)$row['warehouse_id']]);
+    }
+    unset($row);
 
     $charts = [];
     if (!$export && $totalRows > 0) {
@@ -111,6 +134,18 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
         }
         unset($point);
         $charts[] = ['title' => 'Posiciones por almacén (hasta 12)', 'unit' => 'SKU–almacén', 'series' => $series];
+        if ($valuationMode && $currency !== null) {
+            $chart=$pdo->prepare('SELECT stock.warehouse_id,warehouse.name AS label,SUM(stock.inventory_value) AS value'.$scope
+                .' GROUP BY stock.warehouse_id,warehouse.name ORDER BY value DESC,stock.warehouse_id LIMIT 12');
+            $chart->execute($params);$series=$chart->fetchAll();
+            if (array_filter($series,static fn($point)=>(float)$point['value']<0)) {
+                $warnings[]='El gráfico de valor por almacén no se muestra porque contiene valores negativos; revisa el detalle y los saldos.';
+            } else {
+                foreach ($series as &$point) $point['filter']=['warehouse_id'=>$point['warehouse_id']];
+                unset($point);
+                $charts[]=['title'=>'Valor registrado por almacén (hasta 12)','unit'=>$currency,'series'=>$series];
+            }
+        }
     }
     return [
         'meta' => [

@@ -1,11 +1,15 @@
 # Arquitectura, rutas y acceso
 
+## Estado de Fase 0
+
+El HEAD `c7b3651` mantiene una ruta común `views/reportes/analisis?report=<código>` y un endpoint `modules/reportes/consulta.php`. El catálogo y el contrato son incrementales: el endpoint puede declarar `READY`, `NO_DATA`, `NOT_COMPUTABLE` o `PARTIAL_COVERAGE`, pero la vista solo habilita reportes presentes en el catálogo. Los cambios locales de ciclo comercial no modifican el endpoint legacy ni deben ejecutarse contra producción.
+
 ## Diseño incremental
 
 1. Registro interno por código, con permiso, filtros, fuente, grano, versión y ruta. Una vista recibe el código y renderiza filtros, KPIs con unidad, gráfico, tabla y explicaciones. El registro solo enlaza reportes con servicio disponible. Los accesos contextuales por módulo apuntan a la misma ruta.
 2. Endpoint GET de solo lectura bajo `modules/reportes/`, sesión y lista blanca. Servicio separado de vista y transporte. Repositorios por dominio con PDO, condiciones parametrizadas y ordenamiento desde un mapa constante. Exportación solicita la misma consulta y ámbito. Cada vista nueva se integra con el layout autenticado y sus estados de carga.
 3. Grano, valor y elegibilidad se definen una vez por servicio. Reportes, exportación y dashboard reutilizan las mismas métricas. Los endpoints legacy conservan rutas y forma de respuesta, con adaptadores cuando la definición sea equivalente.
-4. Propuesta de ruta `views/reportes/analisis?report=R08` y catálogo `views/reportes/analisis`. El endpoint GET `modules/reportes/consulta.php?report=R08` responde para un único reporte. La misma ruta con `format=csv` exporta. Exportar exige permiso adicional. R30 enlaza al grafo contextual existente tras aplicar permisos de los documentos.
+4. Propuesta de ruta `views/reportes/analisis?report=R08` y catálogo `views/reportes/analisis`. La regla del front controller en `.htaccess` debe conservar la query original con `QSA`; sin ello Apache descarta `report` y deja la vista en el catálogo, aunque la URL conserve el parámetro. El endpoint GET `modules/reportes/consulta.php?report=R08` responde para un único reporte. La misma ruta con `format=csv` exporta. Exportar exige permiso adicional. R30 enlaza al grafo contextual existente tras aplicar permisos de los documentos.
 5. Consultas acotadas por fechas y paginación estable. Contador, KPIs y página comparten universo y transacción de lectura cuando haga falta un snapshot. Para Kardex, fecha + ID como desempate y filtros de visibilidad posteriores al saldo. Evitar memoria de navegador proporcional a todo el historial.
 
 ## Contrato objetivo

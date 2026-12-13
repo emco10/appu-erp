@@ -117,6 +117,15 @@ function app_reporting_quality_dataset(string $rule): array
     return ['', $dataset, []];
 }
 
+/** Count one rule using its own evaluated universe; shared with the executive dashboard. */
+function app_reporting_quality_counts(PDO $pdo, string $cte, string $dataset, array $params): array
+{
+    if ($dataset==='') return ['universe'=>0,'exceptions'=>0];
+    $query=$pdo->prepare($cte." SELECT COUNT(*) AS universe, COUNT(detail) AS exceptions FROM ({$dataset}) measurement");
+    $query->execute($params);$stats=$query->fetch(PDO::FETCH_ASSOC);
+    return ['universe'=>(int)$stats['universe'],'exceptions'=>(int)$stats['exceptions']];
+}
+
 function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
 {
     $rules = array_filter(app_reporting_quality_rules(), static fn (array $rule): bool => app_can($rule['permission']));
@@ -134,14 +143,8 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
 
     foreach ($rules as $code => $rule) {
         [$cte, $dataset, $params] = app_reporting_quality_dataset($code);
-        $universe = $exceptions = 0;
-        if ($dataset !== '') {
-            $query = $pdo->prepare($cte . " SELECT COUNT(*) AS universe, COUNT(detail) AS exceptions FROM ({$dataset}) measurement");
-            $query->execute($params);
-            $stats = $query->fetch();
-            $universe = (int)$stats['universe'];
-            $exceptions = (int)$stats['exceptions'];
-        }
+        $stats=app_reporting_quality_counts($pdo,$cte,$dataset,$params);
+        $universe=$stats['universe'];$exceptions=$stats['exceptions'];
         $summary[$code] = [
             'label' => $rule['label'], 'universe' => $universe, 'exceptions' => $exceptions,
             'conformity' => $universe === 0 ? null : round(100*($universe-$exceptions)/$universe, 2),

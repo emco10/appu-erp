@@ -3,6 +3,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../global/config.php';
 require_once __DIR__ . '/../global/sales-commitment-history.php';
 require_once __DIR__ . '/../global/process-incident.php';
+require_once __DIR__ . '/../global/sales-cycle-capture.php';
 require_once __DIR__ . '/../global/authorization.php';
 if (!str_ends_with(DB, '_qa') || !in_array(strtolower(SERVER), ['localhost','127.0.0.1','::1'], true)) {
     throw new RuntimeException('La prueba requiere una base QA local.');
@@ -20,6 +21,8 @@ try {
     foreach ([
         'CREATE TABLE tbl_employee (id INT NOT NULL PRIMARY KEY,active_status TINYINT NOT NULL DEFAULT 1) ENGINE=InnoDB',
         'CREATE TABLE tbl_user (id INT NOT NULL PRIMARY KEY,employee_id INT NOT NULL DEFAULT 1,active_status TINYINT NOT NULL DEFAULT 1) ENGINE=InnoDB',
+        'CREATE TABLE tbl_customer (client_id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
+        'CREATE TABLE tbl_quotation (id INT NOT NULL PRIMARY KEY,customer_id INT NOT NULL,date DATE NOT NULL) ENGINE=InnoDB',
         'CREATE TABLE tbl_warehouse (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
         'CREATE TABLE tbl_product (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
         'CREATE TABLE tbl_sales_order (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB',
@@ -36,7 +39,7 @@ try {
     $first='20261128_create_reporting_quality_tracking.sql';
     $expected=['20261128_create_reporting_quality_tracking.sql','20261129_create_demand_observations.sql',
         '20261129_create_inventory_counts.sql','20261129_z_create_demand_cancellations.sql','20261129_zz_create_sales_commitment_events.sql',
-        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql','20261130_z_incident_assignments.sql','20261203_incident_reference_changes.sql','20261203_z_incident_rework_cost.sql'];
+        '20261129_zzz_create_delivery_receipts.sql','20261130_create_process_incidents.sql','20261130_z_incident_assignments.sql','20261203_incident_reference_changes.sql','20261203_z_incident_rework_cost.sql','20261204_create_sales_cycle_capture.sql'];
     $pending=[];
     $insert=$db->prepare('INSERT INTO appu_schema_migrations(version,checksum,baseline) VALUES(?,?,1)');
     foreach ($files as $file) {
@@ -56,13 +59,14 @@ try {
         return $out;
     };
     $out=$run('--apply');
-    if (!str_contains($out,'applied=10')) throw new RuntimeException('El migrador no aplicó las diez migraciones esperadas.');
+    if (!str_contains($out,'applied=11')) throw new RuntimeException('El migrador no aplicó las once migraciones esperadas.');
     if (!str_contains($run('--apply'),'applied=0')) throw new RuntimeException('La segunda ejecución no fue idempotente.');
     $count=(int)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN
         ('tbl_reporting_quality_case','tbl_reporting_quality_event','tbl_reporting_quality_snapshot','tbl_demand_observation',
          'tbl_demand_observation_cancellation','tbl_inventory_count','tbl_inventory_count_line','tbl_inventory_count_capture','tbl_sales_order_commitment_event',
-         'tbl_delivery_receipt_confirmation','tbl_delivery_receipt_confirmation_line','tbl_process_incident','tbl_process_incident_event')")->fetchColumn();
-    if ($count!==13) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
+         'tbl_delivery_receipt_confirmation','tbl_delivery_receipt_confirmation_line','tbl_process_incident','tbl_process_incident_event',
+         'tbl_sales_cycle_request','tbl_sales_cycle_quotation','tbl_sales_cycle_event')")->fetchColumn();
+    if ($count!==16) throw new RuntimeException('Faltan tablas de reportería después de migrar.');
     $_SESSION['loggedInUser']=['ROLE_CODE'=>'admin'];
     $referenceCoverage=app_incident_document_presence($db,[['document_type'=>'invoice','document_id'=>1],['document_type'=>'sales_order','document_id'=>1]]);
     if (empty($referenceCoverage['unavailable']['invoice']) || isset($referenceCoverage['unavailable']['sales_order']) || isset($referenceCoverage['found']['sales_order'][1])) throw new RuntimeException('No se distinguen tabla ausente y documento no encontrado.');
@@ -129,12 +133,35 @@ try {
     $costHidden=app_incident_redact_reference_events($costEvents);
     if (empty($costHidden[0]['cost_redacted']) || $costHidden[0]['new_data']!==null) throw new RuntimeException('El historial expuso costos sin permiso.');
     $_SESSION['loggedInUser']=['ROLE_CODE'=>'admin'];
+    $db->exec('INSERT INTO tbl_customer(client_id) VALUES(1),(2)');
+    $db->exec("INSERT INTO tbl_quotation(id,customer_id,date) VALUES(1,1,'2000-01-01'),(2,2,'2000-01-01')");
+    $request=app_sales_cycle_create($db,'2000-01-01 10:00:00','QA',1,1);
+    try { app_sales_cycle_link_quote($db,$request,1,1,'2000-01-01 09:59:59',1); throw new RuntimeException('Se aceptó una secuencia invertida.'); }
+    catch (InvalidArgumentException $e) { /* No change. */ }
+    try { app_sales_cycle_link_quote($db,$request,1,2,'2000-01-01 11:00:00',1); throw new RuntimeException('Se aceptó otro cliente.'); }
+    catch (InvalidArgumentException $e) { /* No change. */ }
+    app_sales_cycle_link_quote($db,$request,1,1,'2000-01-01 11:00:00',1);
+    app_sales_cycle_link_quote($db,$request,2,1,'2000-01-01 11:00:00',1);
+    try { app_sales_cycle_remove_quote($db,$request,1,1,'',1); throw new RuntimeException('Se aceptó una revisión obsoleta.'); }
+    catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
+    app_sales_cycle_remove_quote($db,$request,2,1,'',1);
+    app_sales_cycle_link_quote($db,$request,3,1,'2000-01-01 11:05:00',1);
+    app_sales_cycle_cancel($db,$request,4,'',1);
+    try { app_sales_cycle_link_quote($db,$request,5,1,'2000-01-01 11:05:00',1); throw new RuntimeException('Una solicitud anulada aceptó cambios.'); }
+    catch (DomainException $e) { if ($e->getCode()!==409) throw $e; }
+    if ((int)$db->query('SELECT COUNT(*) FROM tbl_sales_cycle_event WHERE request_id='.(int)$request)->fetchColumn()!==5) throw new RuntimeException('El historial del ciclo quedó incompleto.');
+    $_SESSION['loggedInUser']=['ROLE_CODE'=>'restricted','PERMISSIONS'=>[]];
+    try { app_sales_cycle_create($db,'2000-01-01 10:00:00','',null,1); throw new RuntimeException('Se aceptó escritura sin permiso.'); }
+    catch (DomainException $e) { if ($e->getCode()!==403) throw $e; }
+    $_SESSION['loggedInUser']=['ROLE_CODE'=>'admin'];
     $db->rollBack();
     if ((int)$db->query('SELECT COUNT(*) FROM tbl_process_incident_event')->fetchColumn()!==0) throw new RuntimeException('El rollback dejó historial parcial.');
+    if ((int)$db->query('SELECT COUNT(*) FROM tbl_sales_cycle_event')->fetchColumn()!==0) throw new RuntimeException('El rollback dejó eventos de ciclo.');
     echo "PASS incident revision conflicts, audit history and transactional rollback\n";
     echo "PASS reporting migration order, foreign keys and repeatable runner on isolated QA database\n";
 } finally {
     if ($previous===false) putenv('APPU_DB_NAME'); else putenv('APPU_DB_NAME='.$previous);
+    if (isset($db) && $db instanceof PDO && $db->inTransaction()) $db->rollBack();
     $db=null;
     if ($created) $admin->exec("DROP DATABASE `{$name}`");
 }

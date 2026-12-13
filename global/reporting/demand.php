@@ -1,5 +1,19 @@
 <?php
 
+/** Shared observation universe for R11 and the cross-domain analysis. */
+function app_reporting_demand_scope(array $filters, bool $cancelTable): array
+{
+    $scope=" FROM tbl_demand_observation d JOIN tbl_product p ON p.id=d.product_id
+        JOIN tbl_warehouse w ON w.id=d.warehouse_id
+        WHERE d.created_at>=? AND d.created_at<DATE_ADD(?,INTERVAL 1 DAY)";
+    if ($cancelTable) $scope.=' AND NOT EXISTS (SELECT 1 FROM tbl_demand_observation_cancellation c WHERE c.observation_id=d.id)';
+    $params=[$filters['date_from'],$filters['date_to']];
+    if ($filters['warehouse_id']) { $scope.=' AND d.warehouse_id=?'; $params[]=$filters['warehouse_id']; }
+    if (!empty($filters['product_id'])) { $scope.=' AND d.product_id=?'; $params[]=$filters['product_id']; }
+    if ($filters['q']!=='') { $scope.=" AND LOCATE(?,CONCAT_WS(' ',p.code,p.name,p.brand))>0"; $params[]=$filters['q']; }
+    return [$scope,$params];
+}
+
 function app_reporting_demand(PDO $pdo, array $filters, bool $export, bool $metricsOnly = false): array
 {
     $columns = [];
@@ -21,19 +35,7 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export, bool $metr
     $cancelTable=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
         AND table_name='tbl_demand_observation_cancellation'")->fetchColumn();
     if (!$cancelTable) $warnings[]='La anulación requiere la migración correspondiente.';
-    $scope=" FROM tbl_demand_observation d JOIN tbl_product p ON p.id=d.product_id
-        JOIN tbl_warehouse w ON w.id=d.warehouse_id
-        WHERE d.created_at>=? AND d.created_at<DATE_ADD(?,INTERVAL 1 DAY)";
-    if ($cancelTable) $scope.=' AND NOT EXISTS (SELECT 1 FROM tbl_demand_observation_cancellation c WHERE c.observation_id=d.id)';
-    $params=[$filters['date_from'],$filters['date_to']];
-    if ($filters['warehouse_id']) {
-        $scope.=' AND d.warehouse_id=?';
-        $params[]=$filters['warehouse_id'];
-    }
-    if ($filters['q']!=='') {
-        $scope.=" AND LOCATE(?,CONCAT_WS(' ',p.code,p.name,p.brand))>0";
-        $params[]=$filters['q'];
-    }
+    [$scope,$params]=app_reporting_demand_scope($filters,(bool)$cancelTable);
     $statement=$pdo->prepare('SELECT COUNT(*) AS total,COUNT(CASE WHEN d.shortage_qty>0 THEN 1 END) AS shortages'.$scope);
     $statement->execute($params);
     $stats=$statement->fetch();

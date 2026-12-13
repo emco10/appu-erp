@@ -34,7 +34,8 @@ try {
     [$status] = $client->request('/modules/reportes/consulta.php?report=R08&page_size=1000');
     reportingAssert($status === 422, 'Se excedió el límite de la página.');
     [$status, , $html] = $client->request('/views/reportes/analisis?report=R08');
-    reportingAssert($status === 200 && str_contains($html, 'id="appu-report"') && str_contains($html, 'id="m_r08_stock_report"'),
+    reportingAssert($status === 200 && str_contains($html, 'id="appu-report"') && str_contains($html, 'id="m_r08_stock_report"')
+        && str_contains($html, 'id="m_inventory_analytics_items"'),
         'La ficha no se integró al layout y al menú.');
 
     $createWarehouse = $pdo->prepare('INSERT INTO tbl_warehouse(code,name) VALUES(?,?)');
@@ -63,6 +64,37 @@ try {
     reportingAssert($first['kpis'][0]['value'] === 2 && $first['kpis'][2]['value'] === 1
         && (float)$first['kpis'][3]['value'] === 52.0 && (float)$first['rows'][0]['available_quantity'] === 5.0,
         'El KPI o la disponibilidad no concilian con el stock de prueba.');
+    $pdo->prepare('UPDATE tbl_warehouse_stock SET quantity=1 WHERE warehouse_id=? AND product_id=?')->execute([$warehouses[0],$products[1]]);
+    $valuationUrl='/modules/reportes/consulta.php?report=R13&q='.$key;
+    [$valuationStatus,$valuation]=$client->request($valuationUrl);
+    reportingAssert($valuationStatus===200 && $valuation['meta']['total_rows']===3
+        && (float)$valuation['kpis'][3]['value']===52.0 && $valuation['kpis'][4]['value']===1
+        && count(array_filter($valuation['rows'],static fn($row)=>array_key_exists('age_days',$row) && $row['age_days']===null))===3
+        && abs(array_sum(array_column($valuation['charts'][1]['series'],'value'))-52.0)<0.001,
+        'R13 no concilia valor actual con R08, antigüedad N/D o posiciones para revisar.');
+    $valuationRow=$valuation['rows'][0];$path=$valuationRow['kardex_path']??'';
+    parse_str((string)parse_url($path,PHP_URL_QUERY),$linkFilters);
+    reportingAssert(($linkFilters['report']??'')==='R09' && ($linkFilters['linked']??'')==='1'
+        && (int)($linkFilters['product_id']??0)===(int)$valuationRow['product_id']
+        && (int)($linkFilters['warehouse_id']??0)===(int)$valuationRow['warehouse_id']
+        && isset($linkFilters['date_from'],$linkFilters['date_to']), 'R13 no enlaza el Kardex de la posición.');
+    unset($linkFilters['linked']);
+    [$kardexStatus,$kardex]=$client->request('/modules/reportes/consulta.php?'.http_build_query($linkFilters));
+    reportingAssert($kardexStatus===200 && ($kardex['meta']['report_code']??'')==='R09', 'El alcance enlazado de R13 no abre Kardex.');
+    [$unvaluedStatus,$unvalued]=$client->request($valuationUrl.'&position=unvalued');
+    [$valuationCsvStatus,,$valuationCsv]=$client->request($valuationUrl.'&position=unvalued&format=csv');
+    reportingAssert($unvaluedStatus===200 && $unvalued['meta']['total_rows']===1
+        && (int)$unvalued['rows'][0]['product_id']===$products[1] && $valuationCsvStatus===200
+        && str_contains($valuationCsv,$key.'-2') && !str_contains($valuationCsv,$key.'-1')
+        && str_contains($valuationCsv,'Antigüedad física'),
+        'R13 no reproduce filtro y estado de antigüedad en detalle y CSV.');
+    $pdo->prepare('UPDATE tbl_warehouse_stock SET inventory_value=-1 WHERE warehouse_id=? AND product_id=?')->execute([$warehouses[0],$products[1]]);
+    [$negativeStatus,$negative]=$client->request($valuationUrl.'&position=unvalued');
+    reportingAssert($negativeStatus===200 && count($negative['charts'])===1
+        && str_contains(implode(' ',$negative['warnings']),'valores negativos'),
+        'R13 debe advertir el valor negativo y evitar un gráfico engañoso.');
+    $pdo->prepare('UPDATE tbl_warehouse_stock SET inventory_value=0 WHERE warehouse_id=? AND product_id=?')->execute([$warehouses[0],$products[1]]);
+    $pdo->prepare('UPDATE tbl_warehouse_stock SET quantity=0 WHERE warehouse_id=? AND product_id=?')->execute([$warehouses[0],$products[1]]);
     [$status, $filtered] = $client->request($empty . '&warehouse_id=' . $warehouses[0] . '&position=reserved');
     reportingAssert($status === 200 && $filtered['meta']['total_rows'] === 1 && $filtered['charts'][0]['series'][0]['warehouse_id'] === $warehouses[0],
         'El detalle y el gráfico no respetan el filtro de reserva y almacén.');
@@ -71,6 +103,30 @@ try {
     reportingAssert($status === 200 && str_starts_with($csv, "\xEF\xBB\xBF") && str_contains($csv, "'=QA")
         && str_contains($csv, 'Filas;1') && str_contains($csv, $key . '-1') && !str_contains($csv, $key . '-2'),
         'La exportación no reproduce los filtros o interpreta etiquetas como fórmulas.');
+    [$xlsxStatus, , $xlsx, $xlsxHeaders] = $client->request($empty . '&warehouse_id=' . $warehouses[0] . '&position=reserved&format=xlsx');
+    $xlsxPath = tempnam(sys_get_temp_dir(), 'appu-qa-xlsx-');
+    try {
+        reportingAssert($xlsxStatus === 200 && str_contains(implode("\n", $xlsxHeaders), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            && file_put_contents($xlsxPath, $xlsx) === strlen($xlsx), 'La exportación XLSX no devolvió un paquete completo.');
+        $archive = new ZipArchive();
+        reportingAssert($archive->open($xlsxPath) === true, 'La descarga XLSX no es un ZIP válido.');
+        $sheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+        $archive->close();
+        $validSheet = is_string($sheet) && str_contains($sheet, $key) && str_contains($sheet, 'Filas')
+            && !str_contains($sheet, '<f>');
+        reportingAssert($validSheet, 'El XLSX no concilió filtros/metadatos o contiene fórmulas (clave='
+            . (is_string($sheet) && str_contains($sheet, $key) ? 'sí' : 'no')
+            . ', filas=' . (is_string($sheet) && str_contains($sheet, 'Filas') ? 'sí' : 'no')
+            . ', fórmula=' . (is_string($sheet) && str_contains($sheet, '<f>') ? 'sí' : 'no') . ').');
+    } finally {
+        if (is_file($xlsxPath) && !unlink($xlsxPath)) throw new RuntimeException('No se pudo limpiar el XLSX temporal de QA.');
+    }
+    [$pdfStatus, , $pdf, $pdfHeaders] = $client->request($empty . '&warehouse_id=' . $warehouses[0] . '&position=reserved&format=pdf');
+    reportingAssert($pdfStatus === 200 && str_starts_with($pdf, '%PDF-') && str_contains($pdf, '%%EOF')
+        && str_contains(implode("\n", $pdfHeaders), 'application/pdf'),
+        'La exportación PDF no es un documento válido: HTTP ' . $pdfStatus . ', EOF=' . (str_contains($pdf, '%%EOF') ? 'sí' : 'no')
+        . ', Content-Type=' . (str_contains(implode("\n", $pdfHeaders), 'application/pdf') ? 'sí' : 'no')
+        . ', cola=' . bin2hex(substr($pdf, -20)));
     echo "PASS HTTP reporting empty state, validated filters, stable pagination, scoped stock and safe CSV\n";
 } finally {
     foreach ($products as $id) {

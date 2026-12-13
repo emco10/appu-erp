@@ -37,7 +37,7 @@ if ($status!==200 || count($second['rows'])!==5 || $second['rows'][0]['id']===$r
 [$status,$found]=$http->request($url.'&q=KPI-I01');
 if ($status!==200 || $found['meta']['total_rows']!==1 || $found['rows'][0]['report']!=='R10' || $found['rows'][0]['target']!==null || $found['rows'][0]['valid_from']!==null) throw new RuntimeException('La ficha de exactitud inventó un objetivo o no enlaza a su fuente.');
 [$status,$all]=$http->request($url.'&versions=all');
-if ($status!==200 || $all['meta']['total_rows']!==12) throw new RuntimeException('No se consultan las versiones históricas.');
+if ($status!==200 || $all['meta']['total_rows']!==13) throw new RuntimeException('No se consultan las versiones históricas.');
 [$status,$none]=$http->request($url.'&q=NO-EXISTE-EN-QA');
 if ($status!==200 || $none['meta']['state']!=='NO_DATA' || $none['meta']['total_rows']!==0) throw new RuntimeException('Una búsqueda vacía debe ser sin datos.');
 [$status]=$http->request($url.'&versions=desconocida');

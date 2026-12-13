@@ -91,7 +91,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export, bool $
     $eligible = (int)$stats['eligible'];
     $converted = (int)$stats['converted'];
     $rateKpi=['label'=>'Tasa observada','value'=>$eligible ? round(100*$converted/$eligible,2) : null,'unit'=>'%',
-        'numerator'=>$converted,'denominator'=>$eligible,'sample_size'=>$eligible];
+        'numerator'=>$converted,'denominator'=>$eligible,'sample_size'=>$eligible,'filter'=>['cohort_state'=>'eligible']];
     if ($metricsOnly) return ['meta'=>['state'=>$total?'PARTIAL_COVERAGE':'NO_DATA'],'kpis'=>[$rateKpi]];
     $lines = $filters['grain'] === 'line';
     $lineEngine = !$lines || app_document_engine_available($pdo);
@@ -219,7 +219,7 @@ function app_reporting_quotations(PDO $pdo, array $filters, bool $export, bool $
                 'filter'=>['cohort_state'=>'converted']],
             $rateKpi,
             ['label'=>'Tiempo medio observado','value'=>$converted ? round((float)$stats['mean_days'],2) : null,
-                'unit'=>'días corridos','sample_size'=>$converted],
+                'unit'=>'días corridos','sample_size'=>$converted,'filter'=>['cohort_state'=>'converted']],
             ['label'=>'Cohortes maduras con evidencia inconsistente','value'=>$total ? (int)$stats['inconsistent'] : null,
                 'unit'=>'documentos','sample_size'=>$total,'filter'=>['cohort_state'=>'inconsistent']],
         ],

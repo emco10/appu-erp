@@ -26,6 +26,7 @@ $requirements = [
     [$htaccess, 'RewriteRule ^([-a-zA-Z0-9/]+)$ index.php?url=$1 [QSA,L]', 'Las rutas limpias deben conservar los parametros de consulta.'],
     [$htaccess, 'RewriteRule ^(?:bin|db|docs|global|tests|', 'No se bloquean los artefactos internos del repositorio.'],
     [$htaccess, '\\.(?:md|py|sql|psd', 'No se bloquean los documentos ni scripts internos.'],
+    [$htaccess, 'RewriteRule ^([-a-zA-Z0-9/]+)$ index.php?url=$1 [QSA,L]', 'La ruta principal descarta los parámetros GET, incluidos los códigos de reporte.'],
     [$migration, 'idx_login_attempt_pair_time', 'La tabla de intentos no tiene el índice esperado.'],
     [$productSave, "if (\$barcode !== '')", 'El guardado de productos no separa la búsqueda opcional por código de barras.'],
 ];

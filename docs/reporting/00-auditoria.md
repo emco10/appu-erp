@@ -1,5 +1,17 @@
 # Fase 0 · Auditoría técnica de reportería
 
+## Estado de reauditoría actual
+
+- Reauditoría realizada el 2026-12-04 sobre el worktree aislado `feature/reporting-bi`, sin modificar producción ni datos comerciales.
+- HEAD observado: `c7b3651` con cambios locales pendientes en 8 archivos rastreados y 6 archivos nuevos relacionados con la captura del ciclo comercial. La rama se mantiene separada del worktree principal.
+- PHP CLI: 8.1.4. El lint de todo el árbol PHP terminó sin errores de sintaxis.
+- Entorno local configurado: servidor local, pero la base activa no termina en `_qa`; las pruebas HTTP y de migraciones se bloquearon antes de conectar.
+- No se realizó una migración ni escritura de QA en esta reauditoría. Las pruebas pendientes requieren `db_appu_qa` u otra base explicitamente etiquetada `_qa`.
+- Fase 1 verificable cerrada el 2026-12-04: suite HTTP QA, sesión real, Chromium, lint PHP y migraciones aisladas pasaron. Los checks PHP/Node/Semgrep/CodeQL del PR borrador #32 están verdes. No hubo despliegue ni intervención en producción.
+- Fase 2 verificable cerrada en QA el 2026-12-04 para R10 y R11: conteos, faltantes, concurrencia y reportes pasan. R08, R09, R30 y R31 continúan parciales por formatos, volumen y cobertura operativa.
+- Funcionalidad verificable existente: catálogo R33, R01, R02, R20, R21, R22, R08–R11, R30, R31 y servicios asociados, con estados parciales documentados. No se considera completo ningún reporte bajo los criterios de R01–R36.
+- Cambios locales pendientes no forman parte de esta conclusión de auditoría hasta ser probados y registrados: catálogo KPI, navegación de filtros, migración de ciclo comercial y pruebas asociadas.
+
 ## Línea base y alcance
 
 - Código comparado con `origin/master` en `434bd3176159e880e1e35745178008f7ee9a526d`. Rama de trabajo `feature/reporting-bi` en un clon separado. La copia original estaba en `feature/identity-autofill-20261107` con cuatro archivos rastreados modificados y archivos nuevos. Se preservó.

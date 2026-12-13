@@ -50,8 +50,15 @@ function app_reporting_sales_orders(PDO $pdo, array $filters, bool $export, bool
         AND cl.promised_date=o.delivery_date THEN ci.promised_date ELSE NULL END":"NULL";
     $commitmentJoin=$hasCommitment?" LEFT JOIN tbl_sales_order_commitment_event ci ON ci.sales_order_id=o.id AND ci.initial_marker=1 AND ci.event_type='INITIAL'
         LEFT JOIN tbl_sales_order_commitment_event cl ON cl.id=(SELECT MAX(ce.id) FROM tbl_sales_order_commitment_event ce WHERE ce.sales_order_id=o.id)":"";
-    $where='o.issue_date>=? AND o.issue_date<DATE_ADD(?,INTERVAL 1 DAY)';
-    $params=[$filters['date_from'],$filters['date_to']];
+    $allOpen=($filters['date_scope']??'')==='all_open';
+    if ($allOpen) {
+        $where="o.issue_date>=DATE('1000-01-01') AND o.issue_date<=CURDATE() AND o.status IN ('Pendiente','Confirmada','Atendida')";
+        $params=[];
+        $result['warnings'][]='Alcance: todas las órdenes vigentes emitidas hasta hoy; las fechas del formulario no restringen este universo.';
+    } else {
+        $where='o.issue_date>=? AND o.issue_date<DATE_ADD(?,INTERVAL 1 DAY)';
+        $params=[$filters['date_from'],$filters['date_to']];
+    }
     if ($filters['q']!=='') { $where.=" AND LOCATE(?,CONCAT_WS(' ',o.number,o.customer_name,o.ruc,o.reference))>0"; $params[]=$filters['q']; }
     if ($filters['warehouse_id']) { $where.=' AND o.warehouse_id=?'; $params[]=$filters['warehouse_id']; }
     if ($filters['order_id']) { $where.=' AND o.id=?'; $params[]=$filters['order_id']; }
