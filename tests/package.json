@@ -2,6 +2,12 @@
   "name": "appu-erp-ui-tests",
   "private": true,
   "type": "commonjs",
-  "scripts": { "test": "node --test --test-concurrency=1 *.test.cjs" },
-  "devDependencies": { "jquery": "3.7.1", "jsdom": "26.1.0" }
+  "scripts": {
+    "test": "node --test --test-concurrency=1 *.test.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "jquery": "3.7.1",
+    "jsdom": "26.1.0"
+  }
 }

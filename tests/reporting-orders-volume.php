@@ -65,6 +65,13 @@ try {
         || $stats['Órdenes con líneas']['value']!==500 || $stats['Órdenes abiertas verificables']['value']!==400
         || $stats['Órdenes completas verificables']['value']!==100
         || $first['kpis']!==$second['kpis']) throw new RuntimeException('El volumen no conserva el grano o la paginación.');
+    $crossFilters=app_reporting_filters(['report'=>'R35','q'=>$key,'page_size'=>'100'],app_reporting_catalog()['R35']);
+    $started=microtime(true);$cross=app_reporting_demand_stock($pdo,$crossFilters,false);$crossMs=(microtime(true)-$started)*1000;
+    if ($cross['meta']['total_rows']!==3 || count($cross['rows'])!==3
+        || count(array_filter($cross['rows'],static fn($row)=>(float)$row['pending_orders']===400.0 && $row['stock']===null))!==3) {
+        throw new RuntimeException('R35 no conserva los pendientes de órdenes por SKU sin posición de stock.');
+    }
+    echo 'PASS R35 500 orders, 1500 lines and three SKU positions: '.round($crossMs).' ms; local QA only'.PHP_EOL;
     $weekly=$first['charts'][1]['series'];$orderCount=0;
     foreach ($weekly as $week) foreach ($week['segments'] as $segment) $orderCount+=$segment['value'];
     if ($orderCount!==500) throw new RuntimeException('El gráfico semanal no concilia órdenes únicas.');

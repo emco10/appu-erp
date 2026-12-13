@@ -1,6 +1,6 @@
 <?php
 
-function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
+function app_reporting_sales_net(PDO $pdo, array $filters, bool $export, bool $scopeOnly = false): array
 {
     $columns=[];
     foreach (['document'=>'Documento','date'=>'Emisión','name'=>'Cliente','seller_id'=>'Vendedor (ID)',
@@ -17,7 +17,7 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
         'La revisión de sobreacreditación considera notas aceptadas u observadas vigentes del origen, incluso fuera del período consultado.',
         'La cobertura es parcial: no se atribuyen impuestos, importes o ajustes a líneas individuales sin evidencia suficiente.',
     ];
-    $result=['meta'=>['page'=>1,'page_size'=>$filters['page_size'],'total_rows'=>0,'currency'=>null,'state'=>'NOT_COMPUTABLE'],
+    $result=['meta'=>['page'=>1,'page_size'=>$filters['page_size'],'total_rows'=>0,'currency'=>null,'state'=>'NOT_COMPUTABLE','source_available'=>false],
         'columns'=>$columns,'rows'=>[],'charts'=>[],'kpis'=>[],'warnings'=>$warnings];
     $exists=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_sunat_document'")->fetchColumn();
     if (!$exists) { $result['warnings'][]='No está disponible la fuente de estado SUNAT.'; return $result; }
@@ -27,6 +27,17 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
     if ($filters['currency']!=='') { $where.=' AND '.app_report_currency_sql('d.currency').'=?';$params[]=$filters['currency']; }
     if ($filters['q']!=='') { $where.=" AND LOCATE(?,CONCAT_WS(' ',d.series,d.number,d.name,d.ruc))>0";$params[]=$filters['q']; }
     foreach (['seller_id','customer_id'] as $key) if ($filters[$key]) { $where.=" AND d.{$key}=?";$params[]=$filters[$key]; }
+    if (!empty($filters['warehouse_id'])) {
+        if (!app_can('inventory.view')) throw new AppReportingPermissionException('No tienes permiso para filtrar por almacén.');
+        $where.=' AND d.warehouse_id=?';$params[]=$filters['warehouse_id'];
+    }
+    if (!empty($filters['product_id'])) {
+        $where.=" AND ((d.doc_type='invoice' AND EXISTS (SELECT 1 FROM tbl_invoice_detail x WHERE x.invoice_id=d.id AND x.item_id=?))
+            OR (d.doc_type='receipt' AND EXISTS (SELECT 1 FROM tbl_receipt_detail x WHERE x.receipt_id=d.id AND x.item_id=?))
+            OR (d.doc_type='credit_note' AND EXISTS (SELECT 1 FROM tbl_credit_note_detail x WHERE x.credit_note_id=d.id AND x.item_id=?)))";
+        array_push($params,$filters['product_id'],$filters['product_id'],$filters['product_id']);
+        $result['warnings'][]='El filtro de artículo selecciona comprobantes que lo contienen; los importes de R01 siguen siendo de todo el documento.';
+    }
     $text=static fn(string $field):string=>"CONVERT({$field} USING utf8mb4) COLLATE utf8mb4_unicode_ci";
     $parts=[];
     foreach ([['invoice','tbl_invoice','document_subtype','rounding_adjustment','0','0'],
@@ -37,7 +48,7 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
         $refTypeSql=$refType==='0'?'0':'x.'.$refType;
         $refIdSql=$refId==='0'?'0':'x.'.$refId;
         $parts[]="SELECT CONVERT('{$type}' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS doc_type,x.id,x.date AS doc_date,".$text('x.series')." AS series,".$text('x.number')." AS number,
-            x.status,".$text($subtypeSql)." AS subtype,x.customer_id,x.seller_id,".$text('x.name')." AS name,".$text('x.ruc')." AS ruc,
+            x.status,".$text($subtypeSql)." AS subtype,x.customer_id,x.seller_id,x.warehouse_id,".$text('x.name')." AS name,".$text('x.ruc')." AS ruc,
             ".$text('x.currency')." AS currency,x.total_sub,x.total_tax,x.total_net,x.discount_rate,x.discount_value,
             {$roundingSql} AS rounding_adjustment,{$refTypeSql} AS ref_type,{$refIdSql} AS ref_id FROM {$table} x";
     }
@@ -104,6 +115,7 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
                 LEFT JOIN credit_totals ct ON d.doc_type='credit_note' AND ct.referenced_doc_type_id=d.ref_type
                     AND ct.referenced_doc_id=d.ref_id AND ct.currency={$currency}
                 LEFT JOIN fiscal fo ON d.doc_type='credit_note' AND fo.source_id=d.ref_id AND ((d.ref_type=1 AND fo.source_type='invoice') OR (d.ref_type=2 AND fo.source_type='receipt'))) ";
+    if ($scopeOnly) return ['sql'=>$cte,'params'=>$params];
     $statement=$pdo->prepare($cte."SELECT COUNT(*) AS total,SUM(classification='Base ERP conciliada') AS covered FROM classified");
     $statement->execute($params);$stats=$statement->fetch();$total=(int)$stats['total'];$covered=(int)$stats['covered'];
     [$page,$size]=app_reporting_page($filters,$total,$export);
@@ -123,6 +135,7 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
         $row['source_subtotal']=$row['total_sub'];$row['source_tax']=$row['total_tax'];$row['source_total']=$row['total_net'];
         $row['net_base']=$row['classification']==='Base ERP conciliada'
             ? ((float)$row['total_sub']*($row['doc_type']==='credit_note'?-1:1)) : null;
+        if (!app_can('inventory.view')) unset($row['warehouse_id']);
     }
     unset($row);
     $kpis=[['label'=>'Documentos consultados','value'=>$total?:null,'unit'=>'documentos','sample_size'=>$total],
@@ -150,7 +163,7 @@ function app_reporting_sales_net(PDO $pdo, array $filters, bool $export): array
                 'continuous'=>true,'observations'=>true,'unit'=>$code,'series'=>$points];
         }
     }
-    $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>'Original',
+    $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>'Original','source_available'=>true,
         'state'=>!$total?'NO_DATA':(!$covered?'NOT_COMPUTABLE':'PARTIAL_COVERAGE')];
     $result['rows']=$rows;$result['charts']=$charts;$result['kpis']=$kpis;
     return $result;

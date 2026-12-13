@@ -6,6 +6,7 @@ $(function () {
   const status = root.find('#appu-report-status');
   const results = root.find('#appu-report-results');
   const download = root.find('#appu-report-export');
+  const exportFormat = root.find('#appu-report-export-format');
   const previous = root.find('#appu-report-previous');
   const next = root.find('#appu-report-next');
   const endpoint = root.data('base') + '/modules/reportes/consulta.php';
@@ -132,7 +133,7 @@ $(function () {
           root.find('#appu-report-position-filter').val(kpi.position);
           form.trigger('submit');
         })
-        : $('<div>').text(kpi.label);
+        : $('<a class="d-block" href="#appu-report-table">').text(kpi.label);
       card.find('.card-body').append(label, $('<strong>').text(kpi.value === null ? 'N/D' : kpi.value + ' ' + kpi.unit));
       if (kpi.numerator !== null && kpi.numerator !== undefined && kpi.denominator !== null && kpi.denominator !== undefined) {
         card.find('.card-body').append($('<small class="d-block text-muted">').text(kpi.numerator + ' de ' + kpi.denominator));
@@ -268,7 +269,7 @@ $(function () {
     previous.prop('disabled', page <= 1);
     next.prop('disabled', page >= pages);
     download.prop('hidden', meta.total_rows === 0 || meta.total_rows > 5000).attr('href',
-      endpoint + '?' + $.param(Object.assign({}, filters, {report, format: 'csv'})));
+      endpoint + '?' + $.param(Object.assign({}, filters, {report, format: exportFormat.val() || 'csv'})));
     results.prop('hidden', false);
   }
 
@@ -301,18 +302,33 @@ $(function () {
   });
   previous.on('click', () => load(page - 1));
   next.on('click', () => load(page + 1));
+  exportFormat.on('change', function () {
+    if (!filters || download.prop('hidden')) return;
+    download.attr('href', endpoint + '?' + $.param(Object.assign({}, filters, {report, format: this.value})));
+  });
   // Explicit report links may restore only this small, validated whitelist.
   const initialQuery = new URLSearchParams(window.location.search);
   let invalidLinkedFilter = false;
   if (initialQuery.get('linked') === '1') {
-    if (initialQuery.getAll('linked').length !== 1 || !initialQuery.has('date_from') || !initialQuery.has('date_to')) invalidLinkedFilter = true;
-    ['date_from', 'date_to', 'maturity'].forEach(name => {
+    const linkFields = {
+      R01: ['date_from','date_to','currency','product_id','warehouse_id'], R02: ['date_from','date_to','maturity'],
+      R03: ['date_from','date_to','fulfillment','date_scope','product_id','warehouse_id'], R04: ['date_from','date_to'], R08: ['position'], R09: ['date_from','date_to','product_id','warehouse_id'],
+      R10: ['date_from','date_to'], R11: ['date_from','date_to','product_id','warehouse_id'],
+      R16: ['date_from','date_to','date_scope','product_id'], R20: ['date_from','date_to'],
+      R22: ['date_from','date_to'], R30: ['date_from','date_to'], R31: ['rule']
+    };
+    const allowed = linkFields[report] || [];
+    if (initialQuery.getAll('linked').length !== 1 || !linkFields[report]
+      || (['R01','R02','R03','R04','R09','R10','R11','R16','R20','R22','R30'].includes(report) && (!initialQuery.has('date_from') || !initialQuery.has('date_to')))
+      || Array.from(initialQuery.keys()).some(name => !['report','linked',...allowed].includes(name))) invalidLinkedFilter = true;
+    allowed.forEach(name => {
       if (!initialQuery.has(name)) return;
       const values = initialQuery.getAll(name);
       const field = form.find('[name]').filter(function () { return this.name === name; });
       if (values.length !== 1 || field.length !== 1) { invalidLinkedFilter = true; return; }
       const value = values[0];
       if ((name === 'date_from' || name === 'date_to') && !/^\d{4}-\d{2}-\d{2}$/.test(value)) { invalidLinkedFilter = true; return; }
+      if ((name === 'product_id' || name === 'warehouse_id') && (!/^[1-9]\d{0,9}$/.test(value) || Number(value)>2147483647)) { invalidLinkedFilter = true; return; }
       if (field.is('select') && !field.find('option').toArray().some(option => option.value === value)) { invalidLinkedFilter = true; return; }
       field.val(value);
       if (field.val() !== value) invalidLinkedFilter = true;

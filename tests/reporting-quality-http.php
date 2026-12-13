@@ -107,6 +107,19 @@ try {
             quality_check(!in_array($validFixture,$ids,true), 'Falso positivo en '.$rule);
         }
     }
+    [$status,$dashboard]=$http->request('/modules/reportes/consulta.php?report=R32');
+    quality_check($status===200,'No cargó el tablero ejecutivo para controles de calidad.');
+    foreach (['stock_total','negative_stock','credit_currency'] as $rule) {
+        [$status,$quality]=$http->request($url.$rule);
+        $items=array_values(array_filter($dashboard['rows'],static fn($row)=>$row['source']==='R31'
+            && str_contains($row['indicator_path']??'', 'rule='.$rule)));
+        quality_check($status===200 && count($items)===1
+            && $items[0]['value']===$quality['meta']['total_rows'] && $items[0]['sample_size']===$quality['meta']['tested_rows'],
+            'El tablero no concilia excepciones o alcance con R31: '.$rule);
+    }
+    [$status,,$dashboardCsv]=$http->request('/modules/reportes/consulta.php?report=R32&format=csv');
+    quality_check($status===200 && str_contains($dashboardCsv,'R31') && !str_contains($dashboardCsv,$key),
+        'La exportación del tablero omite calidad o expone identificadores del detalle.');
     [$status, , $csv] = $http->request($url.'provider_required&format=csv');
     quality_check($status === 200 && str_contains($csv,'provider_required') && str_contains($csv,'Evaluados')
         && !str_contains($csv,$key), 'El CSV no explica el universo o expone datos de proveedor.');

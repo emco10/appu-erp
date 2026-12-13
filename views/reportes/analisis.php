@@ -3,7 +3,7 @@
 require_once dirname(__DIR__, 2) . '/global/reporting/catalog.php';
 
 $catalog = array_filter(app_reporting_catalog(), 'app_reporting_can_view');
-$selected = $_GET['report'] ?? '';
+$selected = $appuSelectedReport ?? ($_GET['report'] ?? '');
 $report = is_string($selected) ? ($catalog[$selected] ?? null) : null;
 if ($selected !== '' && !$report) {
     http_response_code(is_string($selected) && isset(app_reporting_catalog()[$selected]) ? 403 : 404);
@@ -126,11 +126,19 @@ $base = $functions->direct_sistema();
                             <header class="card-header d-flex align-items-center justify-content-between">
                                 <h2 class="h6 mb-0" id="appu-report-table-title"><?= e($report['table_title']) ?></h2>
                                 <?php if (app_can('reports.export')): ?>
-                                    <a class="btn btn-sm btn-outline-primary ml-auto" id="appu-report-export" hidden>Exportar CSV</a>
+                                    <div class="ml-auto d-flex align-items-center">
+                                        <label for="appu-report-export-format" class="sr-only">Formato de exportación</label>
+                                        <select id="appu-report-export-format" class="form-control form-control-sm mr-2">
+                                            <option value="csv">CSV</option>
+                                            <option value="xlsx">XLSX</option>
+                                            <option value="pdf">PDF</option>
+                                        </select>
+                                        <a class="btn btn-sm btn-outline-primary" id="appu-report-export" hidden>Exportar</a>
+                                    </div>
                                 <?php endif; ?>
                             </header>
                             <div class="table-responsive">
-                                <table id="appu-report-table" class="table table-bordered table-sm mb-0">
+                                <table id="appu-report-table" tabindex="-1" class="table table-bordered table-sm mb-0">
                                     <thead></thead>
                                     <tbody></tbody>
                                 </table>

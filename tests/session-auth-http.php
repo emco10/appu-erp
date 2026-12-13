@@ -27,11 +27,95 @@ try{
  [$status] = $request('/modules/reportes/consulta.php?report=R33');
  authHttpAssert($status === 403, 'KPI catalog exposed without reporting permission.');
  $grant = $pdo->prepare('INSERT INTO tbl_role_permission(role_id,permission_id) SELECT ?,id FROM tbl_permission WHERE code=?');
+ $grant->execute([$role, 'dashboard.view']);
+ [$status,,$restrictedHome]=$request('/views/home');
+ authHttpAssert($status===200 && !str_contains($restrictedHome,'data-report="R32"') && !str_contains($restrictedHome,'dashboard-net-sales')
+    && !str_contains($restrictedHome,'Saldo por cobrar'), 'Home exposed metrics without reporting permission.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'dashboard.view']);
  $grant->execute([$role, 'reports.view']);
+ [$status]=$request('/modules/reportes/consulta.php?report=R32');
+ authHttpAssert($status===403, 'Dashboard accepted reporting access without dashboard permission.');
+ $grant->execute([$role, 'dashboard.view']);
+ [$status,$emptyDashboard]=$request('/modules/reportes/consulta.php?report=R32');
+ authHttpAssert($status===200 && ($emptyDashboard['rows']??null)===[], 'Dashboard exposed data without domain permissions.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R32&format=csv');
+ authHttpAssert($status===403, 'Dashboard exported without export permission.');
+ [$status,,$homeDashboard]=$request('/views/home?report=R01');
+ authHttpAssert($status===200 && str_contains($homeDashboard,'data-report="R32"') && !str_contains($homeDashboard,'data-report="R01"'),
+    'Home must use only the authorized executive dashboard.');
+ $grant->execute([$role, 'inventory.view']);
+ [$status]=$request('/modules/reportes/consulta.php?report=R13');
+ authHttpAssert($status===403, 'R13 exposed inventory value without cost permission.');
+ [$status,,$catalogWithoutCost]=$request('/views/reportes/analisis');
+ authHttpAssert($status===200 && !str_contains($catalogWithoutCost,'report=R13'), 'R13 was visible without cost permission.');
+ $grant->execute([$role,'reports.cost.view']);
+ [$status,$valuation]=$request('/modules/reportes/consulta.php?report=R13&q=APPU-QA-NO-EXISTE');
+ authHttpAssert($status===200 && ($valuation['meta']['state']??'')==='NO_DATA', 'R13 denied authorized inventory and cost access.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R13&format=csv');
+ authHttpAssert($status===403, 'R13 exported without export permission.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.cost.view']);
+ [$status]=$request('/modules/reportes/consulta.php?report=R35');
+ authHttpAssert($status===403, 'R35 exposed the cross-domain analysis without sales access.');
+ $grant->execute([$role, 'sales.view']);
+ [$status,$crossWithoutPurchases]=$request('/modules/reportes/consulta.php?report=R35');
+ authHttpAssert($status===200 && !array_filter($crossWithoutPurchases['rows'],static fn($row)=>$row['open_purchases']!==null
+    || $row['uncertain_purchase_lines']!==null || isset($row['purchase_pending_raw']) || isset($row['purchases_view_path'])),
+    'R35 denied access or exposed purchase quantities without purchases permission.');
+ $grant->execute([$role, 'purchases.view']);
+ [$status]=$request('/modules/reportes/consulta.php?report=R17');
+ authHttpAssert($status===403, 'R17 exposed purchase amounts without cost permission.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R17&grain=provider');
+ authHttpAssert($status===403, 'R17 exposed aggregated amounts without cost permission.');
+ $grant->execute([$role,'reports.cost.view']);
+ [$status,$purchaseInvoices]=$request('/modules/reportes/consulta.php?report=R17&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && ($purchaseInvoices['meta']['state']??'')==='NO_DATA', 'R17 denied authorized purchasing and cost access.');
+ [$status,$purchaseLines]=$request('/modules/reportes/consulta.php?report=R17&date_from=1984-01-01&date_to=1984-01-31&grain=line&product_id=1');
+ authHttpAssert($status===200 && ($purchaseLines['meta']['state']??'')==='NO_DATA', 'R17 denied authorized purchase-line access.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R17&format=csv');
+ authHttpAssert($status===403, 'R17 exported without export permission.');
+ [$status,$providers]=$request('/modules/reportes/consulta.php?report=R17&grain=provider&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && $providers['meta']['state']==='NO_DATA' && $providers['rows']===[], 'R17 denied authorized provider access.');
+ foreach (['csv','xlsx','pdf'] as $format) {
+     [$status]=$request('/modules/reportes/consulta.php?report=R17&grain=provider&format='.$format);
+     authHttpAssert($status===403, 'R17 exported provider amounts without export permission.');
+ }
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.cost.view']);
+ [$status,$crossWithPurchases]=$request('/modules/reportes/consulta.php?report=R35');
+ authHttpAssert($status===200 && !array_filter($crossWithPurchases['rows'],static fn($row)=>!isset($row['purchases_view_path'])),
+    'R35 denied authorized purchase drilldown.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'purchases.view']);
+ [$status]=$request('/modules/reportes/consulta.php?report=R35&format=csv');
+ authHttpAssert($status===403, 'R35 exported without export permission.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'sales.view']);
+ $pdo->prepare("INSERT INTO tbl_product(code,brand,name,description,stock_quantity,unit_price,unit_value,active_status) VALUES(?,'QA','QA dashboard','',1,0,'UND',1)")->execute([$key]);
+ $dashboardProduct=(int)$pdo->lastInsertId();
+ try {
+ [$status,$inventoryDashboard]=$request('/modules/reportes/consulta.php?report=R32');
+ authHttpAssert($status===200 && !array_filter($inventoryDashboard['rows'],static fn($row)=>$row['source']!=='R08' || $row['indicator']==='Inventario valorizado'),
+    'Dashboard exposed another domain or restricted inventory costs.');
+ $grant->execute([$role, 'reports.audit.view']);
+ [$status,$inventoryAuditDashboard]=$request('/modules/reportes/consulta.php?report=R32');
+ authHttpAssert($status===200 && !array_filter($inventoryAuditDashboard['rows'],static fn($row)=>$row['source']==='R31'
+    && !str_contains($row['indicator_path']??'','rule=stock_total') && !str_contains($row['indicator_path']??'','rule=negative_stock')),
+    'Dashboard exposed quality rules outside the authorized domain.');
+ authHttpAssert((bool)array_filter($inventoryAuditDashboard['rows'],static fn($row)=>$row['source']==='R31'
+    && str_contains($row['indicator_path']??'','rule=stock_total') && $row['value']>=1),
+    'Dashboard did not expose an authorized quality exception.');
+ } finally { $pdo->prepare('DELETE FROM tbl_product WHERE id=?')->execute([$dashboardProduct]); }
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.audit.view']);
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'inventory.view']);
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'dashboard.view']);
  [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-I01');
  authHttpAssert($status===403, 'KPI series exposed inventory measurements without inventory permission.');
  [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V02');
  authHttpAssert($status===403, 'Quotation KPI series exposed sales measurements without sales permission.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V03');
+ authHttpAssert($status===403, 'Response KPI series exposed sales measurements without sales permission.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V01&series_currency=PEN');
+ authHttpAssert($status===403, 'Sales KPI series exposed amounts without sales permission.');
+ [$status,,$kpiPageWithoutSales]=$request('/views/reportes/analisis?report=R33');
+ authHttpAssert($status===200 && !str_contains($kpiPageWithoutSales,'value="KPI-V03"'), 'Response KPI option was visible without sales permission.');
+ authHttpAssert(!str_contains($kpiPageWithoutSales,'name="series_currency"') && !str_contains($kpiPageWithoutSales,'value="KPI-V01"'), 'Sales KPI currency or option was visible without sales permission.');
  [$status,$kpiCatalog] = $request('/modules/reportes/consulta.php?report=R33');
  authHttpAssert($status === 200 && $kpiCatalog['meta']['total_rows']===0, 'KPI catalog exposed domain definitions without domain permission.');
  [$status] = $request($report);
@@ -42,9 +126,72 @@ try{
  authHttpAssert($status === 403, 'R03 exposed sales data without sales permission.');
  [$status] = $request('/modules/reportes/consulta.php?report=R01');
  authHttpAssert($status === 403, 'R01 exposed sales data without sales permission.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R05');
+ authHttpAssert($status === 403, 'R05 exposed channel sales without sales permission.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R07');
+ authHttpAssert($status === 403, 'R07 exposed credit notes without sales permission.');
+ [$status] = $request('/views/reportes/analisis?report=R07');
+ authHttpAssert($status === 403, 'R07 page exposed credit notes without sales permission.');
+ foreach (['registro-factura','registro-boleta'] as $originRoute) {
+    [$status]=$request('/views/facturacion/'.$originRoute.'?record_id=1');
+    authHttpAssert($status===403, 'Credit-note origin page exposed sales documents without sales permission.');
+ }
+ [$status] = $request('/modules/reportes/consulta.php?report=R16');
+ authHttpAssert($status === 403, 'R16 exposed purchasing data without purchasing permission.');
+ [$status] = $request('/views/reportes/analisis?report=R16');
+ authHttpAssert($status === 403, 'R16 page exposed purchasing data without permission.');
+ $grant->execute([$role, 'purchases.view']);
+ [$status,$purchaseReport] = $request('/modules/reportes/consulta.php?report=R16');
+ authHttpAssert($status === 200 && !in_array('pending_value',array_column($purchaseReport['columns'],'key'),true)
+    && !array_filter($purchaseReport['rows'],static fn($row)=>array_key_exists('pending_value',$row)||array_key_exists('line_base',$row)||array_key_exists('currency',$row)),
+    'R16 denied purchasing access or exposed costs without cost permission.');
+ $grant->execute([$role,'reports.cost.view']);
+ [$status,$costReport] = $request('/modules/reportes/consulta.php?report=R16');
+ authHttpAssert($status === 200 && in_array('pending_value',array_column($costReport['columns'],'key'),true), 'R16 denied authorized cost coverage.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.cost.view']);
+ [$status] = $request('/modules/reportes/consulta.php?report=R16&format=csv');
+ authHttpAssert($status === 403, 'R16 exported without export permission.');
+ $grant->execute([$role,'reports.export']);
+ [$status,,$purchaseCsv] = $request('/modules/reportes/consulta.php?report=R16&format=csv');
+ authHttpAssert($status === 200 && !str_contains($purchaseCsv,'Importe pendiente sin IGV') && !str_contains($purchaseCsv,'Moneda original'),
+    'R16 exported cost fields without cost permission.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'reports.export']);
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'purchases.view']);
  $grant->execute([$role, 'sales.view']);
+ [$status,$channels]=$request('/modules/reportes/consulta.php?report=R05&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && $channels['meta']['state']==='NO_DATA', 'Authorized sales profile could not consult channel sales.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R05&format=csv');
+ authHttpAssert($status===403, 'R05 exported without export permission.');
+ [$status,$notes]=$request('/modules/reportes/consulta.php?report=R07&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && $notes['meta']['state']==='NO_DATA'
+    && !in_array('physical_evidence',array_column($notes['columns'],'key'),true),
+    'Authorized sales profile could not consult credit notes or saw inventory evidence without permission.');
+ [$status,$filteredNotes]=$request('/modules/reportes/consulta.php?report=R07&date_from=1984-01-01&date_to=1984-01-31&product_id=1');
+ authHttpAssert($status===200 && $filteredNotes['meta']['state']==='NO_DATA'
+    && !in_array('physical_evidence',array_column($filteredNotes['columns'],'key'),true),
+    'R07 product filter denied sales access or exposed inventory evidence.');
+ [$status,$reasonNotes]=$request('/modules/reportes/consulta.php?report=R07&date_from=1984-01-01&date_to=1984-01-31&reason_scope=missing');
+ authHttpAssert($status===200 && $reasonNotes['meta']['state']==='NO_DATA', 'R07 reason filter denied authorized sales access.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R07&format=csv');
+ authHttpAssert($status===403, 'R07 exported without export permission.');
+ $grant->execute([$role,'reports.export']);
+ [$status,,$creditCsv]=$request('/modules/reportes/consulta.php?report=R07&date_from=1984-01-01&date_to=1984-01-31&format=csv');
+ authHttpAssert($status===200 && !str_contains($creditCsv,'Evidencia de devolución'), 'R07 exported inventory evidence without inventory permission.');
+ [$status,,$creditLineCsv]=$request('/modules/reportes/consulta.php?report=R07&date_from=1984-01-01&date_to=1984-01-31&grain=line&format=csv');
+ authHttpAssert($status===200 && str_contains($creditLineCsv,'Código registrado') && !str_contains($creditLineCsv,'Evidencia de devolución'),
+    'R07 line export denied sales access or exposed inventory evidence.');
+ $grant->execute([$role,'inventory.view']);
+ [$status,,$creditInventoryCsv]=$request('/modules/reportes/consulta.php?report=R07&date_from=1984-01-01&date_to=1984-01-31&format=csv');
+ authHttpAssert($status===200 && str_contains($creditInventoryCsv,'Evidencia de devolución'), 'R07 failed to export evidence with inventory permission.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code IN (?,?)')->execute([$role,'reports.export','inventory.view']);
  [$status,$quoteSeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V02&date_from=1984-01-01&date_to=1984-01-31');
  authHttpAssert($status===200 && count($quoteSeries['rows'])===1, 'Authorized sales profile could not consult quotation KPI series.');
+ [$status,$responseSeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V03&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && count($responseSeries['rows'])===1 && $responseSeries['rows'][0]['value']===null, 'Authorized sales profile could not consult empty response KPI series.');
+ [$status,$salesSeries]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V01&series_currency=PEN&date_from=1984-01-01&date_to=1984-01-31');
+ authHttpAssert($status===200 && count($salesSeries['rows'])===1 && $salesSeries['rows'][0]['value']===null, 'Authorized sales profile could not consult empty sales series.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R33&metric=KPI-V03&format=csv');
+ authHttpAssert($status===403, 'Response KPI series exported without export permission.');
  [$status,$kpiCatalog] = $request('/modules/reportes/consulta.php?report=R33');
  $kpiIds=array_column($kpiCatalog['rows'],'id');
  authHttpAssert($status===200 && in_array('KPI-V01',$kpiIds,true) && in_array('KPI-V02',$kpiIds,true) && !in_array('KPI-V04',$kpiIds,true) && !in_array('KPI-I01',$kpiIds,true) && !in_array('KPI-G02',$kpiIds,true), 'KPI catalog failed to enforce domain and combined permissions.');
@@ -53,8 +200,23 @@ try{
  [$status,$salesReport] = $request('/modules/reportes/consulta.php?report=R03');
  authHttpAssert($status === 200 && !in_array('available',array_column($salesReport['columns'],'key'),true),
     'R03 failed or exposed warehouse availability without inventory permission.');
- [$status] = $request('/modules/reportes/consulta.php?report=R01');
- authHttpAssert($status === 200, 'R01 did not accept sales and reporting permissions.');
+ [$status,$salesNet] = $request('/modules/reportes/consulta.php?report=R01');
+ authHttpAssert($status === 200 && !array_filter($salesNet['rows']??[],static fn($row)=>array_key_exists('warehouse_id',$row)), 'R01 denied sales access or exposed warehouse identifiers.');
+ [$status] = $request('/modules/reportes/consulta.php?report=R01&warehouse_id=1');
+ authHttpAssert($status === 403, 'R01 accepted a warehouse filter without inventory permission.');
+ [$status]=$request('/modules/reportes/consulta.php?report=R04');
+ authHttpAssert($status===200, 'R04 denied an authorized sales reader.');
+ [$status]=$request('/modules/ventas/solicitudes-comerciales.php');
+ authHttpAssert($status===200, 'Sales cycle list denied an authorized reader.');
+ $cycleInput=['action'=>'create','request_key'=>$key.'_cycle','received_at'=>'invalid','external_reference'=>'','customer_id'=>''];
+ [$status]=$request('/modules/ventas/solicitudes-comerciales.php',$cycleInput,false);
+ authHttpAssert($status===419, 'Sales cycle write accepted missing CSRF.');
+ [$status]=$request('/modules/ventas/solicitudes-comerciales.php',$cycleInput);
+ authHttpAssert($status===403, 'Sales reader could mutate sales cycle.');
+ $grant->execute([$role,'sales.manage']);
+ [$status]=$request('/modules/ventas/solicitudes-comerciales.php',$cycleInput);
+ authHttpAssert($status===422, 'Sales manager did not reach validated sales cycle write.');
+ $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'sales.manage']);
  [$status] = $request('/modules/reportes/consulta.php?report=R21');
  authHttpAssert($status === 403, 'R21 exposed logistics references without logistics permission.');
  [$status] = $request('/modules/reportes/consulta.php?report=R20');
@@ -109,6 +271,10 @@ try{
  authHttpAssert($status === 200, 'R22 no aceptó los permisos de reporte, logística y auditoría.');
  [$status] = $request('/modules/reportes/consulta.php?report=R22&format=csv');
  authHttpAssert($status === 403, 'R22 exportó sin el permiso correspondiente.');
+ foreach (['xlsx', 'pdf'] as $format) {
+    [$status] = $request('/modules/reportes/consulta.php?report=R22&format=' . $format);
+    authHttpAssert($status === 403, 'R22 exportó ' . strtoupper($format) . ' sin el permiso correspondiente.');
+ }
  $pdo->prepare("INSERT INTO tbl_process_incident(process_code,stage_code,type_code,symptom,occurred_at,document_type,document_id,severity,created_by,responsible_id) VALUES('VENTAS','ORDEN','RETRASO','QA referencia','2000-01-01 12:00:00','sales_order',2147482801,'LOW',?,?)")->execute([$user,$user]);
  $incidentId=(int)$pdo->lastInsertId();
  $pdo->prepare('DELETE assignment FROM tbl_role_permission assignment JOIN tbl_permission permission ON permission.id=assignment.permission_id WHERE assignment.role_id=? AND permission.code=?')->execute([$role,'sales.view']);
@@ -252,6 +418,10 @@ try{
  authHttpAssert($status===200,'R02 no admite el permiso de ventas y reportes.');
  [$status]=$request('/modules/reportes/consulta.php?report=R02&format=csv');
  authHttpAssert($status===403,'R02 permite exportar sin permiso.');
+ foreach (['xlsx', 'pdf'] as $format) {
+    [$status]=$request('/modules/reportes/consulta.php?report=R02&format=' . $format);
+    authHttpAssert($status===403,'R02 permite exportar ' . strtoupper($format) . ' sin permiso.');
+ }
  $edge = $pdo->prepare("INSERT INTO tbl_document_flow(source_type,source_id,target_type,target_id,relationship_type,created_by,registration_date)
     VALUES('sales_order',2147482801,?,2147482802,?,?,'2041-03-02')");
  foreach (['invoice','remission_guide'] as $target) {
