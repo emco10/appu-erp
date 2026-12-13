@@ -831,3 +831,50 @@ body:is([data-appu-startup="loading"], [data-appu-startup="failed"]) .content-wr
 .appu-startup-message p { margin: 0; }
 .appu-fiscal-accepted { color: #126136 !important; }
 .appu-sunat-accepted { background-color: #126136 !important; color: #fff !important; }
+
+/* Documento comercial para el cliente */
+.appu-sales-copy { white-space: nowrap; margin-right: .35rem; }
+#sales-copy-dialog {
+    width: min(58rem, 96vw); max-height: 94vh; padding: 1rem;
+    color: var(--appu-primary-dark); border: 0; border-radius: .5rem;
+    box-shadow: 0 1rem 3rem #102d3d40;
+}
+#sales-copy-dialog::backdrop { background: #102d3da8; }
+#sales-copy-dialog .sales-copy-actions:not([hidden]) { display: flex; flex-wrap: wrap; gap: .5rem; }
+#sales-copy-dialog iframe { width: 100%; height: 62vh; margin-top: .75rem; border: 1px solid #d9e0e2; }
+
+.appu-stock .stock-shortcuts { display:flex; flex-wrap:wrap; gap:.45rem; }
+.appu-stock .stock-totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.75rem; }
+.appu-stock .stock-totals > div {
+    background:white; color:var(--appu-primary); border:1px solid #dae3e6;
+    border-radius:.35rem; padding:.75rem 1rem;
+}
+.appu-stock .stock-totals strong { display:block; font-size:1.45rem; }
+.appu-stock table { font-variant-numeric:tabular-nums; }
+.appu-stock table :is(td,th) { padding:.65rem .8rem; vertical-align:middle; }
+.appu-stock table th { background:#edf1f2; white-space:nowrap; }
+.appu-stock table td:first-child { min-width:11rem; }
+.appu-stock .table-responsive { max-height:60vh; }
+.appu-stock thead { position:sticky; top:0; z-index:1; }
+.appu-stock .text-right { white-space:nowrap; }
+@media(max-width:767.98px) {
+    .appu-stock .stock-totals { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .appu-stock .stock-totals > div { padding:.6rem; }
+}
+
+.appu-stock #stock-pages:not([hidden]) { display:flex; }
+.appu-stock .stock-shortcuts button:is([aria-pressed="true"],:hover,:focus-visible) {
+    color:white !important; background:var(--appu-primary) !important; border-color:var(--appu-primary);
+}
+@media(max-width:767.98px) {
+    .appu-stock #stock-query-table thead { position:absolute; clip-path:inset(50%); height:1px; overflow:hidden; }
+    .appu-stock #stock-query-table, .appu-stock #stock-query-table tbody { display:block; }
+    .appu-stock #stock-query-table tr { display:block; padding:.5rem .8rem; border-top:2px solid #dae3e6; }
+    .appu-stock #stock-query-table td {
+        display:flex; gap:.8rem; justify-content:space-between; padding:.35rem 0;
+        text-align:right; border:none; overflow-wrap:anywhere;
+    }
+    .appu-stock #stock-query-table td:not([colspan])::before {
+        content:attr(data-label); text-align:left; color:#526773; flex-shrink:0; font-weight:500;
+    }
+}

@@ -183,3 +183,4 @@
         <td><input class="form-control form-control-sm sales-order-expiration" aria-label="Vencimiento" type="date"></td>
     </tr>
 </template>
+<?php require dirname(__DIR__).'/template/sales-copy.php'; ?>
