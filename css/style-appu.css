@@ -393,6 +393,33 @@ table.dataTable tr:hover {
     .appu-permission-group legend { align-items: flex-start; flex-direction: column; }
 }
 
+/* Inicio uses the operational cards even when the sidebar is expanded. */
+.appu-workspace .appu-home .card.appu-due-alerts { border-top-color: #ffc107; }
+.appu-home .appu-welcome-card .card-header { padding: .65rem 1rem; }
+.appu-home .appu-welcome-title { font-size: 1.1rem; }
+.appu-home .dashboard-kpis .small-box { margin-bottom: 1rem; }
+.appu-home .dashboard-kpis .small-box .inner { text-align: left; padding-right: 4.8rem; }
+.appu-home .dashboard-kpis .small-box .inner p { font-size: .9rem; }
+.appu-home .dashboard-kpis .small-box .icon { position: absolute; }
+.appu-home .dashboard-kpis .small-box .icon > :is(i,svg) {
+    position: static !important;
+    font-size: 3.15rem !important;
+}
+.appu-home .dashboard-kpis .small-box-footer { padding: .3rem; }
+.appu-home .dashboard-sales-amount { overflow-wrap: anywhere; }
+@media (max-width: 1199.98px) {
+    .appu-home .dashboard-kpis .small-box .inner { padding-right: 3.6rem; }
+    .appu-home .dashboard-kpis .small-box .icon { width: 2.4rem; height: 2.4rem; }
+    .appu-home .dashboard-kpis .small-box .icon > :is(i,svg) { font-size: 2.25rem !important; }
+}
+@media (max-width: 575.98px) {
+    .appu-home .dashboard-kpis .small-box .inner { min-height: 0; }
+    .appu-home .content-header > .container-fluid { gap: .4rem; }
+    .appu-home .appu-due-alerts .card-body { gap: .35rem 1rem; }
+    .appu-home .dashboard-sales-row { grid-template-columns: 1fr 1fr; }
+    .appu-home .dashboard-sales-progress { grid-row: 2; grid-column: 1 / -1; }
+}
+
 .dashboard-sales-row {
     display: grid;
     grid-template-columns: minmax(130px, 1fr) minmax(100px, 3fr) minmax(110px, 1fr);
