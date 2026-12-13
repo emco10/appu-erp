@@ -49,8 +49,10 @@ function app_reporting_inventory_count(PDO $pdo, array $filters, bool $export, b
         ['label'=>'Completitud', 'value'=>$total ? round(100*$captured/$total,2) : null,'unit'=>'%',
             'numerator'=>$captured,'denominator'=>$total],
     ];
+    $state = !$total ? 'NO_DATA' : (!$captured ? 'NOT_COMPUTABLE' : ($captured<$total ? 'PARTIAL_COVERAGE' : 'READY'));
     if ($metricsOnly) {
-        $result['meta']['state']=$captured?'READY':'NO_DATA';
+        $result['meta']['state']=$state;
+        $result['meta']['source_available']=true;
         $result['kpis']=[$kpis[0]];
         return $result;
     }
@@ -108,7 +110,10 @@ function app_reporting_inventory_count(PDO $pdo, array $filters, bool $export, b
             },$series)],
         ];
     }
-    $result['meta'] = ['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$captured ? 'READY' : 'NOT_COMPUTABLE'];
+    $kpis[]=['label'=>'Líneas pendientes de conteo','value'=>$total ? $total-$captured : null,'unit'=>'líneas','sample_size'=>$total];
+    if (!$total) $result['warnings'][]='No hay líneas de sesiones cerradas para el período y los filtros seleccionados.';
+    elseif ($captured<$total) $result['warnings'][]='Hay líneas pendientes. La exactitud solo representa las líneas contadas.';
+    $result['meta'] = ['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>null,'state'=>$state];
     $result['rows']=$rows;
     $result['charts']=$charts;
     $result['kpis']=$kpis;

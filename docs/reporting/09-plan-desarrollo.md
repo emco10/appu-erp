@@ -26,7 +26,8 @@ El primer bloque completa una entrega pequeña ya iniciada. Después se prioriza
 ## Avance de ejecución
 
 - Bloque 1 completado en QA local con R17 0.2. Ver [evidencia por formato y perfil](04-plan-de-pruebas.md). La conciliación fiscal y las notas de crédito permanecen en el bloque 6.
-- Bloque 2 iniciado. La [comparación de tres versiones](05-plan-despliegue.md) identificó 20 bloques de conflicto en 12 rutas, cuatro combinaciones sin conflicto textual y una coincidencia. El siguiente paso es ensayar la integración aislada, empezando por el ejecutor y las pruebas de compras. Se preparó una rama de integración independiente desde la referencia de master. Se preservaron los permisos desplegados, las acciones de notas de crédito y el estado fiscal, con una única entrada por reporte en el menú.
+- Bloque 2 publicado por el PR 39, commit `7f80cc2`. Se resolvieron las 17 rutas y se verificaron 96 migraciones aplicadas.
+- Bloque 3 implementado sobre esa versión. La [conciliación de inventario](10-inventario-trazabilidad.md) documenta los filtros, las reglas, las exclusiones y los casos de QA. El siguiente bloque cubre ventas, entregas e incidencias.
 
 ## Verificación por entrega
 

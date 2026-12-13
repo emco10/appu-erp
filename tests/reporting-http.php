@@ -64,6 +64,17 @@ try {
     reportingAssert($first['kpis'][0]['value'] === 2 && $first['kpis'][2]['value'] === 1
         && (float)$first['kpis'][3]['value'] === 52.0 && (float)$first['rows'][0]['available_quantity'] === 5.0,
         'El KPI o la disponibilidad no concilian con el stock de prueba.');
+    reportingAssert($first['rows'][0]['reservation_status']==='Reserva parcial'
+        && $second['rows'][0]['reservation_status']==='Sin reserva'
+        && str_contains($first['rows'][0]['kardex_path'],'warehouse_id='.$warehouses[0]),'R08 perdió la reserva o el enlace por almacén.');
+    $changeReserve=$pdo->prepare('UPDATE tbl_warehouse_stock SET reserved_quantity=? WHERE warehouse_id=? AND product_id=?');
+    foreach ([8=>'Reserva total',9=>'Reserva superior al físico'] as $qty=>$expected) {
+        $changeReserve->execute([$qty,$warehouses[0],$products[0]]);
+        [$status,$held]=$client->request($empty.'&position=reserved');
+        reportingAssert($status===200 && $held['meta']['total_rows']===1 && $held['rows'][0]['reservation_status']===$expected
+            && (float)$held['rows'][0]['available_quantity']===8.0-$qty,'R08 ocultó una reserva total o excesiva.');
+    }
+    $changeReserve->execute([3,$warehouses[0],$products[0]]);
     $pdo->prepare('UPDATE tbl_warehouse_stock SET quantity=1 WHERE warehouse_id=? AND product_id=?')->execute([$warehouses[0],$products[1]]);
     $valuationUrl='/modules/reportes/consulta.php?report=R13&q='.$key;
     [$valuationStatus,$valuation]=$client->request($valuationUrl);

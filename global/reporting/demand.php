@@ -82,6 +82,15 @@ function app_reporting_demand(PDO $pdo, array $filters, bool $export, bool $metr
         $result['kpis'][]=['label'=>'Cantidad no atendida','value'=>$group['shortage'],
             'unit'=>$group['unit'] ?: 'unidad sin especificar','sample_size'=>(int)$group['sample']];
     }
+    if ($cancelTable) {
+        [$allScope,$allParams]=app_reporting_demand_scope($filters,false);
+        $excluded=$pdo->prepare('SELECT COUNT(*)'.$allScope.' AND EXISTS (SELECT 1 FROM tbl_demand_observation_cancellation c WHERE c.observation_id=d.id)');
+        $excluded->execute($allParams);
+        $cancelled=(int)$excluded->fetchColumn();
+        $result['kpis'][]=['label'=>'Evaluaciones anuladas excluidas','value'=>$cancelled,'unit'=>'eventos','sample_size'=>$total+$cancelled];
+        $result['warnings'][]='Se excluyeron '.$cancelled.' evaluaciones anuladas según la fecha de la evaluación original. La tasa usa solo las evaluaciones vigentes.';
+    }
+    if (!$total) $result['warnings'][]='Sin evaluaciones vigentes no se puede calcular la tasa de faltantes.';
     if (!$export && $total) {
         $chartQueries = [
             ['Faltantes por fecha', "SELECT DATE(d.created_at) AS label,COUNT(*) AS value", ' GROUP BY DATE(d.created_at) ORDER BY label'],

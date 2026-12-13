@@ -72,8 +72,8 @@ try {
         VALUES(3,?,?,-4,-40,'QA','remission_guide',?,?,?)")->execute([$product,$warehouse,$guides[0],$guideLines[0],$user]);
     $pdo->prepare('UPDATE tbl_document_flow SET registration_date=? WHERE (source_type=? AND source_id=?) OR (target_type=? AND target_id=?)')
         ->execute([$date,'sales_order',$order,'invoice',$invoice]);
-    $pdo->prepare('UPDATE tbl_document_line_application SET created_at=? WHERE (source_type=? AND source_id=?) OR (target_type=? AND target_id=?)')
-        ->execute([$date,'sales_order',$order,'invoice',$invoice]);
+    $pdo->prepare('UPDATE tbl_document_line_application SET created_at=?,reversed_at=IF(status=\'REVERSED\',?,NULL) WHERE (source_type=? AND source_id=?) OR (target_type=? AND target_id=?)')
+        ->execute([$date,$date,'sales_order',$order,'invoice',$invoice]);
     $pdo->commit();
 
     $url = '/modules/reportes/consulta.php?report=R30&date_from='.$date.'&date_to='.$date.'&q='.$key;
@@ -96,6 +96,19 @@ try {
     flow_check(count($billing) === 2 && $billing[0]['target_line_id'] === $billing[1]['target_line_id'], 'Falta la aplicación de dos orígenes.');
     $reversal = array_values(array_filter($lines['rows'], static fn ($row) => $row['application_status'] === 'REVERSED'))[0];
     flow_check((float)$reversal['open_qty'] === 4.0 && $reversal['reversed_at'] !== null, 'Se descontó una línea revertida.');
+    $setReversal=$pdo->prepare('UPDATE tbl_document_line_application SET reversed_at=? WHERE id=?');
+    foreach ([[$reversal['id'],null,'Reversión sin fecha'],[$reversal['id'],'2040-01-01','Reversión anterior a la aplicación'],
+        [$billing[0]['id'],$date,'Aplicación activa con fecha de reversión']] as [$id,$stamp,$expected]) {
+        $setReversal->execute([$stamp,$id]);
+        [$status,$invalid]=$http->request($url.'&grain=line');
+        $byId=array_column($invalid['rows']??[],null,'id');
+        flow_check($status===200 && ($byId[$id]['integrity']??'')===$expected && $invalid['kpis'][1]['numerator']===4
+            && $invalid['kpis'][1]['denominator']===5,'R30 aceptó una fecha de reversión incoherente.');
+        [$status,$audit]=$http->request('/modules/reportes/consulta.php?report=R31&rule=line_integrity&sort=highest');
+        flow_check($status===200 && $audit['meta']['definition_version']==='1.1'
+            && in_array($id,array_column($audit['rows'],'entity_id'),true),'R31 omitió la incoherencia temporal de R30.');
+        $setReversal->execute([$id===$reversal['id']?$date:null,$id]);
+    }
     $stockLink = array_values(array_filter($lines['rows'], static fn ($row) => $row['movements'] > 0))[0];
     flow_check((int)$stockLink['movements'] === 1 && str_contains($stockLink['target_document_path'],'type=remission_guide'),
         'Falta la traza del movimiento o el enlace al mapa existente.');
