@@ -29,7 +29,7 @@ try {
     $user = (int)$pdo->query('SELECT id FROM tbl_user ORDER BY id LIMIT 1')->fetchColumn();
     $product = $pdo->prepare("INSERT INTO tbl_product(code,brand,name,description,stock_quantity,unit_price,unit_value,active_status)
         VALUES(?,'QA','QA Kardex','',0,0,'UND',1)");
-    foreach (['balanced', 'legacy', 'volume'] as $suffix) {
+    foreach (['balanced', 'legacy', 'volume', 'missing', 'opening', 'empty'] as $suffix) {
         $product->execute([$key . '-' . $suffix]);
         $products[$suffix] = (int)$pdo->lastInsertId();
     }
@@ -51,6 +51,9 @@ try {
     $stock->execute([$warehouse,$products['balanced'],26,110,4.230769]);
     $stock->execute([$warehouse,$products['legacy'],13,52,4]);
     $stock->execute([$warehouse,$products['volume'],10000,10000,1]);
+    $movement->execute([1,$products['missing'],$warehouse,1,4,$key.'-MISSING',$user,'2026-01-16 10:00:00']);
+    $stock->execute([$warehouse,$products['opening'],5,20,4]);
+    $stock->execute([$warehouse,$products['empty'],0,0,0]);
     $batchRow = "(1, ?, ?, 1, 1, 'QA volume', ?, '2026-01-21 09:00:00')";
     $batch = $pdo->prepare('INSERT INTO tbl_warehouse_movement (type,product_id,warehouse_id,quantity,inventory_value_delta,observation,user_id,registration_date) VALUES '
         . implode(',', array_fill(0, 500, $batchRow)));
@@ -76,8 +79,16 @@ try {
     [$status,$filtered] = $http->request($root.$products['balanced'].'&movement_type=9&document='.rawurlencode($key.'-ISSUE').'&user_id='.$user);
     kardex_check($status === 200 && $filtered['meta']['total_rows'] === 1 && $filtered['rows'][0]['id'] === $issue['id']
         && (float)$filtered['rows'][0]['cumulative_qty'] === 18.0, 'Los filtros cambiaron indebidamente el saldo.');
+    $filteredRow=$filtered['rows'][0];
+    kardex_check((float)$filteredRow['period_qty']===-2.0 && (float)$filteredRow['closing_qty']===18.0
+        && (float)$filteredRow['period_value']===2.0 && (float)$filteredRow['closing_value']===82.0
+        && (float)$filteredRow['qty_gap']===0.0 && $filteredRow['balance_status']==='Conciliado',
+        'El cierre filtrado no conserva la entrada, salida y ajuste del período.');
+    [$status,$single]=$http->request($root.$products['balanced'].'&page_size=1&sort=newest&page=3');
+    kardex_check($status===200 && (float)$single['rows'][0]['closing_qty']===18.0
+        && (float)$single['rows'][0]['cumulative_qty']===25.0,'R09 confundió el acumulado de la página con el cierre.');
     [$status, , $csv] = $http->request($root.$products['balanced'].'&movement_type=9&format=csv');
-    kardex_check($status === 200 && str_contains($csv,$key.'-ISSUE') && !str_contains($csv,$key.'-ENTRY'), 'El CSV no respeta el filtro.');
+    kardex_check($status === 200 && str_contains($csv,$key.'-ISSUE') && !str_contains($csv,$key.'-ENTRY') && str_contains($csv,'Saldo al cierre'), 'El CSV no respeta el filtro.');
     $later = str_replace('2026-01-17','2026-01-20',$root).$products['balanced'];
     [$status,$laterRows] = $http->request($later);
     kardex_check($status === 200 && $laterRows['meta']['state'] === 'PARTIAL_COVERAGE'
@@ -88,6 +99,22 @@ try {
         && $legacy['rows'][0]['opening_qty'] === null && $legacy['rows'][0]['cumulative_qty'] === null
         && $legacy['rows'][0]['cumulative_value'] === null && (float)$legacy['rows'][0]['incoming'] === 3.0,
         'Se publicó una apertura histórica que no concilia.');
+    kardex_check((float)$legacy['rows'][0]['qty_gap']===10.0 && (float)$legacy['rows'][0]['value_gap']===40.0
+        && $legacy['rows'][0]['closing_qty']===null && $legacy['rows'][0]['closing_value']===null,
+        'Se ocultó la diferencia o se inventó un saldo de cierre.');
+    [$status,$missing]=$http->request($root.$products['missing']);
+    kardex_check($status===200 && $missing['rows'][0]['qty_gap']===null && $missing['rows'][0]['closing_qty']===null
+        && $missing['rows'][0]['balance_status']==='Sin saldo en almacén','R09 convirtió un saldo ausente en cero.');
+    $quality='/modules/reportes/consulta.php?report=R31&rule=stock_ledger&page_size=100&sort=highest';
+    [$status,$reconciliation]=$http->request($quality);
+    $exceptions=array_column(array_filter($reconciliation['rows']??[],static fn($r)=>(int)$r['scope_id']===$warehouse),null,'entity_id');
+    kardex_check($status===200 && count($exceptions)===3
+        && str_contains($exceptions[$products['legacy']]['detail']??'','10.000')
+        && str_contains($exceptions[$products['opening']]['detail']??'','sin movimientos')
+        && str_contains($exceptions[$products['missing']]['detail']??'','sin saldo')
+        && str_contains($exceptions[$products['legacy']]['detail_path']??'','warehouse_id='.$warehouse)
+        && $reconciliation['kpis'][2]['denominator']-$reconciliation['kpis'][2]['numerator']===$reconciliation['meta']['total_rows'],
+        'R31 no conserva las tres excepciones, el enlace o el denominador por posición.');
     $large = str_replace('2026-01-17','2026-01-21',$root).$products['volume'].'&page_size=100';
     $start = microtime(true);
     [$status,$last] = $http->request($large.'&page=100');

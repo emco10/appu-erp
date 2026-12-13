@@ -93,6 +93,9 @@ try {
     [$status,$r11]=$http->request('/modules/reportes/consulta.php?'.http_build_query(['report'=>'R11','date_from'=>$today,'date_to'=>$today,'product_id'=>$product,'warehouse_id'=>$warehouses[0]]));
     r35_check($status===200 && $r11['meta']['total_rows']===2 && str_contains($a['demand_view_path'],'product_id='.$product),
         'El detalle R11 no conserva el SKU y almacén.');
+    $excluded=end($r11['kpis']);
+    r35_check($r11['kpis'][2]['denominator']===2 && $excluded['value']===1 && $excluded['sample_size']===3,
+        'R11 no separa las anulaciones del denominador de faltantes.');
     [$status,$second]=$http->request($url.'&warehouse_id='.$warehouses[1]);
     r35_check($status===200 && $second['meta']['total_rows']===1 && $second['kpis'][1]['value']===null,'El filtro de almacén o N/D falló.');
     [$status,,$csv]=$http->request($url.'&format=csv');

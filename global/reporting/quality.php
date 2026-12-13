@@ -53,7 +53,8 @@ function app_reporting_quality_line_dataset(bool $overapplied): array
         $failure = "integrity IN ({$excess})";
     } else {
         $scope = "'Verificada',{$excess},'Documento ausente','Línea ausente o ajena','Etapa incompatible',
-            'Aplicación inválida','Aplicación activa sobre documento cerrado','Artículos incompatibles'";
+            'Aplicación inválida','Reversión sin fecha','Reversión anterior a la aplicación',
+            'Aplicación activa con fecha de reversión','Aplicación activa sobre documento cerrado','Artículos incompatibles'";
         $failure = "integrity NOT IN ('Verificada',{$excess})";
     }
     return [
@@ -82,6 +83,16 @@ function app_reporting_quality_dataset(string $rule): array
             CASE WHEN quantity<0 OR reserved_quantity<0 THEN 'Existe un saldo físico o reservado negativo.'
                  WHEN reserved_quantity>quantity THEN 'La reserva excede el saldo físico.' END AS detail
             FROM tbl_warehouse_stock",
+        'stock_ledger' => "SELECT 'Existencia por almacén' AS entity,product_id AS entity_id,warehouse_id AS scope_id,
+            CASE WHEN MAX(stock_qty) IS NULL THEN 'Hay movimientos sin saldo registrado en almacén.'
+                 WHEN SUM(delta) IS NULL THEN 'Hay saldo físico sin movimientos registrados.'
+                 WHEN MAX(stock_qty)<>SUM(delta) THEN CONCAT('Saldo vigente menos historial de movimientos: ',MAX(stock_qty)-SUM(delta)) END AS detail
+            FROM (
+                SELECT product_id,warehouse_id,quantity AS stock_qty,NULL AS delta FROM tbl_warehouse_stock
+                UNION ALL
+                SELECT product_id,warehouse_id,NULL,quantity FROM tbl_warehouse_movement
+            ) positions GROUP BY product_id,warehouse_id
+            HAVING SUM(delta) IS NOT NULL OR MAX(stock_qty)<>0",
         'movement_reference' => app_reporting_quality_movement_dataset(),
         'duplicate_code' => "SELECT 'Artículo' AS entity,id AS entity_id,NULL AS scope_id,
             CASE WHEN COUNT(*) OVER (PARTITION BY UPPER(TRIM(code)))>1
@@ -173,6 +184,11 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
                     $row['review_fields'] = ['status'=>$case['review_status'] ?? 'OPEN', 'version'=>$case['version'] ?? 0];
                 }
             }
+            if ($code==='stock_ledger' && !$export && $row['entity_id']>0 && $row['scope_id']>0) {
+                $row['detail_path']='/views/reportes/analisis?'.http_build_query([
+                    'report'=>'R09','linked'=>'1','product_id'=>(int)$row['entity_id'],'warehouse_id'=>(int)$row['scope_id'],
+                    'date_from'=>app_reporting_default_date('-29 days'),'date_to'=>app_reporting_default_date('today')]);
+            }
             $row['rule'] = $rule['label'];
             $row['severity'] = $rule['severity'];
             $row['detected_at'] = $checkedAt;
@@ -211,7 +227,7 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
     return [
         'tracking' => ['can_review'=>$manage && !$export,'can_capture'=>$manage && $fullScope && !$export && $current['universe'] > 0,
             'states'=>$manage && !$export ? app_reporting_quality_review_states() : []],
-        'meta' => ['page' => $page, 'page_size' => $size, 'total_rows' => $total, 'currency' => null,
+        'meta' => ['definition_version'=>app_reporting_quality_rule_version($selected ?? ''), 'page' => $page, 'page_size' => $size, 'total_rows' => $total, 'currency' => null,
             'state' => !$current['universe'] ? 'NOT_COMPUTABLE' : 'READY', 'selected_rule' => $selected, 'selected_rule_label' => $current['label'], 'tested_rows' => $current['universe']],
         'columns' => [
             ['key' => 'rule', 'label' => 'Regla'], ['key' => 'severity', 'label' => 'Severidad'],
@@ -229,6 +245,7 @@ function app_reporting_quality(PDO $pdo, array $filters, bool $export): array
         ],
         'warnings' => [
             'Regla en detalle: ' . $current['label'] . '. Cada regla conserva su propio universo.',
+            ...($selected==='stock_ledger' ? ['Se evalúa una vez cada artículo y almacén con movimientos o saldo físico distinto de cero. Se compara el saldo actual con todo el historial firmado. El detalle abre los últimos 30 días del Kardex.'] : []),
             $trackingAvailable
                 ? 'La revisión no corrige la excepción. La tendencia usa la primera observación guardada de cada día con alcance completo.'
                 : 'El seguimiento requiere la migración de calidad. Esta consulta muestra el estado actual.',

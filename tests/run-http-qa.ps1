@@ -1,6 +1,6 @@
-param([switch]$RealSession,[switch]$IncidentBrowserOnly,[switch]$IncidentHttpOnly,[switch]$KpiHttpOnly,[switch]$SalesCycleHttpOnly,[switch]$PurchaseHttpOnly,[Alias('SalesNetOnly')][switch]$SalesNetHttpOnly,[switch]$MasterFlowsOnly,[switch]$DemandStockHttpOnly,[switch]$ReportingHttpOnly)
+param([switch]$RealSession,[switch]$IncidentBrowserOnly,[switch]$IncidentHttpOnly,[switch]$KpiHttpOnly,[switch]$SalesCycleHttpOnly,[switch]$PurchaseHttpOnly,[Alias('SalesNetOnly')][switch]$SalesNetHttpOnly,[switch]$MasterFlowsOnly,[switch]$DemandStockHttpOnly,[switch]$ReportingHttpOnly,[switch]$InventoryReportingOnly)
 $ErrorActionPreference = 'Stop'
-if (@($RealSession,$IncidentBrowserOnly,$IncidentHttpOnly,$KpiHttpOnly,$SalesCycleHttpOnly,$PurchaseHttpOnly,$SalesNetHttpOnly,$MasterFlowsOnly,$DemandStockHttpOnly,$ReportingHttpOnly).Where({$_}).Count -gt 1) { throw 'Los modos de prueba son excluyentes.' }
+if (@($RealSession,$IncidentBrowserOnly,$IncidentHttpOnly,$KpiHttpOnly,$SalesCycleHttpOnly,$PurchaseHttpOnly,$SalesNetHttpOnly,$MasterFlowsOnly,$DemandStockHttpOnly,$ReportingHttpOnly,$InventoryReportingOnly).Where({$_}).Count -gt 1) { throw 'Los modos de prueba son excluyentes.' }
 $root = Split-Path -Parent $PSScriptRoot
 $php = 'C:\xampp\php\php.exe'
 $port = if($RealSession){8769}else{8765}
@@ -25,12 +25,15 @@ try {
         if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { $ready = $true; break }
     }
     if (-not $ready) { throw 'El servidor HTTP QA no inició.' }
-    $tests = if($MasterFlowsOnly){@('legacy-sales-http.php','purchase-process-http.php')}elseif($ReportingHttpOnly){@('reporting-http.php')}elseif($DemandStockHttpOnly){@('reporting-demand-stock-http.php')}elseif($SalesNetHttpOnly){@('reporting-sales-net-http.php')}elseif($PurchaseHttpOnly){@('purchase-process-http.php')}elseif($SalesCycleHttpOnly){@('reporting-sales-cycle-http.php')}elseif($KpiHttpOnly){@('reporting-kpi-http.php','reporting-kpi-quality-http.php')}elseif($IncidentBrowserOnly -or $IncidentHttpOnly){@()}elseif($RealSession){@('session-auth-http.php')}else{@('navigation-http.php','masters-navigation-http.php','product-master-http.php','sales-order-http.php','sales-fulfillment-http.php','legacy-sales-http.php','delivery-receipt-http.php','purchase-goods-receipt-http.php','purchase-process-http.php','service-order-http.php','inventory-document-http.php','inventory-transfer-http.php','reports-http.php','inventory-valuation-http.php','reporting-http.php','reporting-security-http.php','reporting-sales-net-http.php','reporting-quotations-http.php','reporting-kardex-http.php','reporting-flow-http.php','reporting-quality-http.php','reporting-counts-http.php','demand-concurrency.php','reporting-demand-stock-http.php','reporting-orders-volume.php','reporting-kpi-http.php','reporting-kpi-quality-http.php','reporting-sales-cycle-http.php','finance-payment-http.php','management-http.php')}
+    $tests = if($InventoryReportingOnly){
+        @('reporting-http.php','reporting-kardex-http.php','reporting-counts-http.php','reporting-demand-stock-http.php',
+          'reporting-flow-http.php','reporting-quality-http.php','reporting-kpi-quality-http.php','reporting-security-http.php')
+    }elseif($MasterFlowsOnly){@('legacy-sales-http.php','purchase-process-http.php')}elseif($ReportingHttpOnly){@('reporting-http.php')}elseif($DemandStockHttpOnly){@('reporting-demand-stock-http.php')}elseif($SalesNetHttpOnly){@('reporting-sales-net-http.php')}elseif($PurchaseHttpOnly){@('purchase-process-http.php')}elseif($SalesCycleHttpOnly){@('reporting-sales-cycle-http.php')}elseif($KpiHttpOnly){@('reporting-kpi-http.php','reporting-kpi-quality-http.php')}elseif($IncidentBrowserOnly -or $IncidentHttpOnly){@()}elseif($RealSession){@('session-auth-http.php')}else{@('navigation-http.php','masters-navigation-http.php','product-master-http.php','sales-order-http.php','sales-fulfillment-http.php','legacy-sales-http.php','delivery-receipt-http.php','purchase-goods-receipt-http.php','purchase-process-http.php','service-order-http.php','inventory-document-http.php','inventory-transfer-http.php','reports-http.php','inventory-valuation-http.php','reporting-http.php','reporting-security-http.php','reporting-sales-net-http.php','reporting-quotations-http.php','reporting-kardex-http.php','reporting-flow-http.php','reporting-quality-http.php','reporting-counts-http.php','demand-concurrency.php','reporting-demand-stock-http.php','reporting-orders-volume.php','reporting-kpi-http.php','reporting-kpi-quality-http.php','reporting-sales-cycle-http.php','finance-payment-http.php','management-http.php')}
     foreach ($test in $tests) {
         & $php (Join-Path $PSScriptRoot $test)
         if ($LASTEXITCODE -ne 0) { throw "Falló $test" }
     }
-    if (!$RealSession -and !$IncidentBrowserOnly -and !$KpiHttpOnly -and !$SalesCycleHttpOnly -and !$PurchaseHttpOnly -and !$SalesNetHttpOnly -and !$MasterFlowsOnly -and !$DemandStockHttpOnly -and !$ReportingHttpOnly) {
+    if (!$RealSession -and !$IncidentBrowserOnly -and !$KpiHttpOnly -and !$SalesCycleHttpOnly -and !$PurchaseHttpOnly -and !$SalesNetHttpOnly -and !$MasterFlowsOnly -and !$DemandStockHttpOnly -and !$ReportingHttpOnly -and !$InventoryReportingOnly) {
         & $php (Join-Path $PSScriptRoot 'incident-http.php')
         if ($LASTEXITCODE -ne 0) { throw 'Falló incident-http.php' }
         & $php (Join-Path $PSScriptRoot 'reporting-incidents-http.php')
@@ -64,7 +67,8 @@ try {
         & node (Join-Path $PSScriptRoot 'incidents.browser.cjs')
         if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión visual de incidencias.' }
     }
-    if ($ReportingHttpOnly) { Write-Host 'PASS reporting HTTP QA' }
+    if ($InventoryReportingOnly) { Write-Host 'PASS inventory reporting HTTP QA' }
+    elseif ($ReportingHttpOnly) { Write-Host 'PASS reporting HTTP QA' }
     elseif ($DemandStockHttpOnly) { Write-Host 'PASS demand-stock HTTP QA' }
     elseif ($SalesNetHttpOnly) { Write-Host 'PASS sales net HTTP QA' }
     elseif ($PurchaseHttpOnly) { Write-Host 'PASS purchase HTTP QA' }

@@ -115,6 +115,9 @@ function app_reporting_flow_cte(array $catalog, array $scope, bool $lines): stri
             WHEN a.matched_line IS NULL OR z.matched_line IS NULL THEN 'Línea ausente o ajena'
             WHEN NOT ({$eligible}) THEN 'Etapa incompatible'
             WHEN e.application_status NOT IN ('ACTIVE','REVERSED') OR e.quantity<=0 THEN 'Aplicación inválida'
+            WHEN e.application_status='REVERSED' AND e.reversed_at IS NULL THEN 'Reversión sin fecha'
+            WHEN e.application_status='REVERSED' AND e.reversed_at<e.event_date THEN 'Reversión anterior a la aplicación'
+            WHEN e.application_status='ACTIVE' AND e.reversed_at IS NOT NULL THEN 'Aplicación activa con fecha de reversión'
             WHEN e.application_status='ACTIVE' AND (a.doc_status IN ('2','4','Anulada','Anulado','Cancelada','Cancelado')
                 OR z.doc_status IN ('2','4','Anulada','Anulado','Cancelada','Cancelado')) THEN 'Aplicación activa sobre documento cerrado'
             WHEN a.product_id IS NULL OR z.product_id IS NULL THEN 'Artículo sin evidencia'
@@ -269,6 +272,7 @@ function app_reporting_document_flow(PDO $pdo, array $filters, bool $export, boo
         'warnings' => [
             'Cada vista mide un solo nivel, cabecera o línea. Solo se incluyen relaciones entre tipos autorizados.',
             'Las cabeceras se verifican por existencia de ambos documentos. Los saldos por línea usan aplicaciones activas de la misma etapa.',
+            'El saldo se calcula con el estado vigente. Se informa como excepción una reversión sin fecha, anterior al vínculo o registrada en una aplicación activa.',
             'Una aplicación revertida conserva su cantidad registrada y deja de consumir saldo. El porcentaje excluye casos sin evidencia o con alcance parcial.',
         ],
     ];

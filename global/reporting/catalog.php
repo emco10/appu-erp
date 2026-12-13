@@ -319,7 +319,7 @@ function app_reporting_catalog(): array
             'purpose' => 'Consulta el saldo físico, reservado y disponible por artículo y almacén.',
             'source' => 'Existencias por almacén y maestro de artículos',
             'definition' => 'Disponible = físico − reservado. El corte corresponde a la consulta actual.',
-            'version' => '1.0',
+            'version' => '1.1',
             'filters' => [
                 'warehouse_id' => ['type' => 'warehouse', 'label' => 'Almacén', 'empty' => 'Todos'],
                 'q' => ['type' => 'text', 'label' => 'SKU, nombre o marca'],
@@ -354,8 +354,8 @@ function app_reporting_catalog(): array
             'permission' => 'inventory.view',
             'purpose' => 'Consulta movimientos, saldo inicial y saldo acumulado por artículo y almacén.',
             'source' => 'Movimientos y existencias por almacén',
-            'definition' => 'Saldo inicial más movimientos en orden de registro. La cobertura se verifica contra el saldo vigente.',
-            'version' => '1.0',
+            'definition' => 'Cierre por artículo y almacén = apertura + variación del período. Se contrasta todo el historial con el saldo vigente.',
+            'version' => '1.1',
             'filters' => [
                 'date_from' => ['type' => 'date', 'label' => 'Desde', 'offset' => '-29 days'],
                 'date_to' => ['type' => 'date', 'label' => 'Hasta', 'offset' => 'today'],
@@ -377,7 +377,7 @@ function app_reporting_catalog(): array
             'purpose' => 'Compara cantidades contadas con la existencia al corte de cada sesión cerrada.',
             'source' => 'Sesiones y líneas de conteo físico',
             'definition' => 'Coincidencia cuando la diferencia absoluta no excede la tolerancia del conteo.',
-            'version' => '1.0',
+            'version' => '1.1',
             'capture_path' => 'productos/conteos-fisicos',
             'filters' => [
                 'date_from' => ['type'=>'date','label'=>'Desde','offset'=>'-29 days'],
@@ -395,7 +395,7 @@ function app_reporting_catalog(): array
             'purpose'=>'Consulta demanda evaluada y faltantes observados.',
             'source'=>'Observaciones de demanda registradas',
             'definition'=>'Faltante = máximo entre cero y cantidad solicitada menos disponibilidad observada.',
-            'version'=>'1.0',
+            'version'=>'1.1',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-29 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
@@ -412,8 +412,8 @@ function app_reporting_catalog(): array
             'permission' => 'reports.view',
             'purpose' => 'Sigue relaciones y aplicaciones desde el documento de origen hasta el destino.',
             'source' => 'Relaciones, aplicaciones por línea y movimientos vinculados',
-            'definition' => 'La verificación compara extremos autorizados, líneas, etapa y cantidades.',
-            'version' => '1.0',
+            'definition' => 'La verificación compara extremos autorizados, líneas, etapa, cantidades y fechas de reversión.',
+            'version' => '1.1',
             'filters' => [
                 'date_from' => ['type' => 'date', 'label' => 'Desde', 'offset' => '-29 days'],
                 'date_to' => ['type' => 'date', 'label' => 'Hasta', 'offset' => 'today'],

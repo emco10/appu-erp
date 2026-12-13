@@ -74,11 +74,14 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
     }
     if ($valuationMode) {
         $columns[] = ['key'=>'age_days','label'=>'Antigüedad física (días)','numeric'=>true];
-        $columns[] = ['key'=>'kardex','label'=>'Movimientos'];
         $warnings[] = 'La antigüedad física no se calcula: el costo promedio no identifica una capa de recepción para cada unidad. Los tramos de edad quedan N/D hasta contar con trazabilidad suficiente.';
         $warnings[] = 'El valor es el saldo actual registrado; una posición positiva con valor no positivo requiere revisión, sin presumir por sí sola un error. No es una valoración histórica ni un conteo físico.';
-        $warnings[] = 'El enlace al Kardex abre los últimos 30 días por fecha de registro; modifica el período allí para revisar movimientos anteriores.';
+    } else {
+        $columns[] = ['key'=>'reservation_status','label'=>'Control de reserva'];
+        $warnings[] = 'La reserva se contrasta con el físico del almacén. La disponibilidad conserva el signo si se excede el saldo.';
     }
+    $columns[] = ['key'=>'kardex','label'=>'Movimientos'];
+    $warnings[] = 'El enlace al Kardex abre los últimos 30 días por fecha de registro. Amplía el período para consultar movimientos anteriores.';
     $kpis = [];
     foreach ([
         'active_items' => ['SKU activos', 'SKU', 'active'],
@@ -112,8 +115,18 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
     $query->bindValue(count($params) + 2, ($page - 1) * $size, PDO::PARAM_INT);
     $query->execute();
     $rows = $query->fetchAll();
-    if ($valuationMode) foreach ($rows as &$row) {
-        $row['age_days']=null;
+    foreach ($rows as &$row) {
+        if ($valuationMode) {
+            $row['age_days']=null;
+        } else {
+            $row['reservation_status']=match (true) {
+                $row['quantity']<0 || $row['reserved_quantity']<0 => 'Saldo negativo',
+                $row['reserved_quantity']>$row['quantity'] => 'Reserva superior al físico',
+                $row['reserved_quantity']==0 => 'Sin reserva',
+                $row['available_quantity']==0 => 'Reserva total',
+                default => 'Reserva parcial',
+            };
+        }
         $canLink=(int)$row['product_id']>0 && (int)$row['warehouse_id']>0;
         $row['kardex']=$canLink?'Ver Kardex':'Sin referencia válida';
         if (!$export && $canLink) $row['kardex_path']='/views/reportes/analisis?'.http_build_query([

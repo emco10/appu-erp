@@ -56,7 +56,7 @@ function app_reporting_quality_observations(PDO $pdo, string $rule, ?string $fro
     $query = $pdo->prepare('SELECT observation_date AS label,evaluated_rows,exception_rows AS value,captured_at
         FROM tbl_reporting_quality_snapshot WHERE rule_code=? AND definition_version=?'
         .($dated?' AND observation_date>=? AND observation_date<=? ORDER BY observation_date':' ORDER BY observation_date DESC LIMIT 90'));
-    $query->execute($dated?[$rule,APPU_REPORTING_QUALITY_VERSION,$from,$to]:[$rule,APPU_REPORTING_QUALITY_VERSION]);
+    $query->execute($dated?[$rule,app_reporting_quality_rule_version($rule),$from,$to]:[$rule,app_reporting_quality_rule_version($rule)]);
     $rows=$query->fetchAll();
     return $dated?$rows:array_reverse($rows);
 }
@@ -85,7 +85,7 @@ function app_reporting_quality_capture(PDO $pdo, string $rule, int $actor): arra
     $insert = $pdo->prepare('INSERT INTO tbl_reporting_quality_snapshot
         (rule_code,definition_version,observation_date,evaluated_rows,exception_rows,created_by) VALUES(?,?,?,?,?,?)
         ON DUPLICATE KEY UPDATE observation_date=tbl_reporting_quality_snapshot.observation_date');
-    $insert->execute([$rule,APPU_REPORTING_QUALITY_VERSION,$date,$counts['evaluated'],$counts['exceptions'],$actor]);
+    $insert->execute([$rule,app_reporting_quality_rule_version($rule),$date,$counts['evaluated'],$counts['exceptions'],$actor]);
     if (!$insert->rowCount()) {
         return ['created'=>false,'message'=>'La observación de hoy ya está registrada.'];
     }

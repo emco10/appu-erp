@@ -47,6 +47,8 @@ La ruta propuesta para cada código es `views/reportes/analisis?report=<código>
 | R35 | P1 | Parcial (versión 0.1 local) | Análisis comercial, R01, R03, R11 y R16 | Demanda observada, stock actual, órdenes vigentes y comprobantes conciliados | Volumen facturado bruto y devoluciones físicas conciliadas por SKU–almacén registrado; stock/órdenes compartidos; OC por SKU sin destino | Ventas + Inventario; compras exige permiso adicional | Canales, almacenes, comprobantes y devoluciones conciliables/no conciliables; faltan ventas netas por línea, cobertura, umbrales y rendimiento representativo |
 | R36 | P2 | Pendiente | FPDF legacy reutilizable | Servicios R32, ventas, compras, inventario y operación | Informe con mismos KPI, período y ámbitos | Dirección + exportación | Confidencialidad, moneda, corte y vista previa |
 
+**Bloque 3.** R08 incorpora el estado de reserva y un vínculo al Kardex. R09 explica la variación, el cierre y la diferencia con el historial. R10 distingue cobertura incompleta de ausencia de conteos. R11 identifica anulaciones excluidas. R30 y R31 verifican coherencia temporal de las reversiones y R31 incorpora un duodécimo control, saldo físico frente a Kardex. Véanse [criterios y evidencia del bloque](10-inventario-trazabilidad.md). Los apartados siguientes describen las entregas anteriores.
+
 **Avance en la rama.** R08 ya tiene ruta de consulta local con paginación, permisos, gráfico por almacén y exportación CSV. Su estado sigue parcial por los campos de mínimo y aprovisionamiento y los formatos pendientes.
 
 **Avance de R09.** Disponible en QA con apertura, acumulados físicos y valorizados, filtros que preservan el saldo, paginación completa del rango, cobertura y CSV. Pendientes XLSX/PDF y validación con volumen de staging.

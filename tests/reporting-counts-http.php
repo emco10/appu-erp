@@ -85,6 +85,10 @@ try {
         && (float)$metrics['kpis'][1]['value']===75.0,'El reporte mezcla cancelados o denominadores.');
     count_check(count($metrics['charts'])===2 && (float)$metrics['kpis'][3]['value']===8.004,
         'El ajuste posterior altero la diferencia valorizada del corte.');
+    count_check($metrics['meta']['state']==='PARTIAL_COVERAGE' && end($metrics['kpis'])['value']===1,'Falta informar la línea de conteo pendiente.');
+    [$status,$cancelled]=$http->request($report.'&count_id='.$extra['count_id']);
+    count_check($status===200 && $cancelled['meta']['state']==='NO_DATA' && $cancelled['kpis'][0]['value']===null
+        && $cancelled['kpis'][0]['denominator']===0,'Una sesión anulada generó exactitud o se confundió con conteo incompleto.');
     $today=(new DateTimeImmutable('today',new DateTimeZone('America/Lima')))->format('Y-m-d');
     [$sourceStatus,$source]=$http->request('/modules/reportes/consulta.php?report=R10&date_from='.$today.'&date_to='.$today);
     [$seriesStatus,$series]=$http->request('/modules/reportes/consulta.php?report=R33&metric=KPI-I01&date_from='.$today.'&date_to='.$today);

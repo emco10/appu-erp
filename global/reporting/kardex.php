@@ -65,12 +65,16 @@ function app_reporting_kardex(PDO $pdo, array $filters, bool $export, bool $cost
         GROUP BY p.product_id,p.warehouse_id
     ), running AS (
         SELECT d.*, (s.quantity = h.total_qty) AS qty_reconciled, (s.inventory_value = h.total_value) AS value_reconciled,
+               s.quantity-h.total_qty AS qty_gap,s.inventory_value-h.total_value AS value_gap,
                h.opening_qty,h.opening_value,
+               SUM(d.quantity) OVER position_window AS period_qty,
+               SUM(d.inventory_value_delta) OVER position_window AS period_value,
                h.opening_qty+SUM(d.quantity) OVER movement_window AS cumulative_qty,
                h.opening_value+SUM(d.inventory_value_delta) OVER movement_window AS cumulative_value
         FROM dated d JOIN history h ON h.product_id=d.product_id AND h.warehouse_id=d.warehouse_id
         LEFT JOIN tbl_warehouse_stock s ON s.product_id=d.product_id AND s.warehouse_id=d.warehouse_id
-        WINDOW movement_window AS (PARTITION BY d.product_id,d.warehouse_id ORDER BY d.registration_date,d.id ROWS UNBOUNDED PRECEDING)
+        WINDOW position_window AS (PARTITION BY d.product_id,d.warehouse_id),
+               movement_window AS (PARTITION BY d.product_id,d.warehouse_id ORDER BY d.registration_date,d.id ROWS UNBOUNDED PRECEDING)
     ) ';
     $params['opening_qty'] = $params['opening_value'] = $filters['date_from'];
     $selection = ' FROM running b' . ($visible ? ' WHERE ' . implode(' AND ', $visible) : '');
@@ -91,15 +95,19 @@ function app_reporting_kardex(PDO $pdo, array $filters, bool $export, bool $cost
         b.source_type,b.source_id,b.document_line_id,b.doc_reference,
         GREATEST(b.quantity,0) AS incoming,GREATEST(-b.quantity,0) AS outgoing,
         IF(b.qty_reconciled,b.opening_qty,NULL) AS opening_qty,
-        IF(b.qty_reconciled,b.cumulative_qty,NULL) AS cumulative_qty'
+        IF(b.qty_reconciled,b.cumulative_qty,NULL) AS cumulative_qty,
+        b.period_qty,IF(b.qty_reconciled,b.opening_qty+b.period_qty,NULL) AS closing_qty,b.qty_gap,
+        CASE WHEN b.qty_reconciled IS NULL THEN \'Sin saldo en almacén\'
+             WHEN b.qty_reconciled THEN \'Conciliado\' ELSE \'Diferencia con el historial\' END AS balance_status'
         . ($actorAllowed ? ', b.user_id' : '')
         . ($currency !== '' ? ',
             CASE WHEN b.quantity<>0 AND b.inventory_value_delta<>0
                  THEN ROUND(ABS(b.inventory_value_delta/b.quantity),6) END AS unit_cost,
             b.inventory_value_delta AS value_delta,
             IF(b.value_reconciled,b.opening_value,NULL) AS opening_value,
-            IF(b.value_reconciled,b.cumulative_value,NULL) AS cumulative_value' : '')
-        . ' FROM running b JOIN tbl_product p ON p.id=b.product_id JOIN tbl_warehouse w ON w.id=b.warehouse_id'
+            IF(b.value_reconciled,b.cumulative_value,NULL) AS cumulative_value,
+            b.period_value,IF(b.value_reconciled,b.opening_value+b.period_value,NULL) AS closing_value,b.value_gap' : '')
+        . ' FROM running b JOIN tbl_product p ON p.id=b.product_id LEFT JOIN tbl_warehouse w ON w.id=b.warehouse_id'
         . ($visible ? ' WHERE ' . implode(' AND ', $visible) : '')
         . " ORDER BY {$order} LIMIT {$size} OFFSET " . (($page - 1) * $size));
     $rowsQuery->execute($params);
@@ -143,13 +151,18 @@ function app_reporting_kardex(PDO $pdo, array $filters, bool $export, bool $cost
         ['key' => 'outgoing', 'label' => 'Salida', 'numeric' => true],
         ['key' => 'opening_qty', 'label' => 'Saldo inicial', 'numeric' => true],
         ['key' => 'cumulative_qty', 'label' => 'Saldo acumulado', 'numeric' => true],
+        ['key' => 'period_qty', 'label' => 'Variación del período', 'numeric' => true],
+        ['key' => 'closing_qty', 'label' => 'Saldo al cierre', 'numeric' => true],
+        ['key' => 'balance_status', 'label' => 'Conciliación física'],
+        ['key' => 'qty_gap', 'label' => 'Diferencia actual', 'numeric' => true],
     ];
     if ($actorAllowed) {
         $columns[] = ['key' => 'user_id', 'label' => 'Usuario (ID)', 'numeric' => true];
     }
     if ($currency !== '') {
         foreach (['unit_cost' => 'Costo unitario', 'value_delta' => 'Variación de valor',
-            'opening_value' => 'Valor inicial', 'cumulative_value' => 'Valor acumulado'] as $key => $label) {
+            'opening_value' => 'Valor inicial', 'cumulative_value' => 'Valor acumulado',
+            'period_value' => 'Variación del período', 'closing_value' => 'Valor al cierre', 'value_gap' => 'Diferencia actual de valor'] as $key => $label) {
             $columns[] = ['key' => $key, 'label' => $label . ' (' . $currency . ')', 'numeric' => true];
         }
     }
@@ -195,6 +208,8 @@ function app_reporting_kardex(PDO $pdo, array $filters, bool $export, bool $cost
         'columns' => $columns, 'rows' => $rows, 'kpis' => $kpis, 'charts' => $charts,
         'warnings' => [
             'El saldo se muestra si el historial registrado concilia con la existencia vigente. Una diferencia de apertura se muestra como N/D.',
+            'El cierre suma la apertura y la variación neta del período completo por SKU y almacén. Estas cifras se repiten por movimiento y no se suman entre filas.',
+            'La diferencia actual resta al saldo vigente la suma de todo el historial, incluidos movimientos posteriores al período. Sin saldo registrado se muestra N/D.',
             'Los filtros de tipo, documento y usuario solo cambian qué filas se ven. Los saldos conservan todos los movimientos de la posición.',
             'La fecha es la de registro del movimiento. Un movimiento físico a valor cero no acredita su costo unitario.',
         ],

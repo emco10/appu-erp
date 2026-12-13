@@ -64,7 +64,7 @@ function app_reporting_kpi_quality_series(PDO $pdo, array $filters, bool $export
             $value=$valid?round(100*($evaluated-$exceptions)/$evaluated,2):null;
             $numerator=$valid?$evaluated-$exceptions:null;
             $rows[]=['period_start'=>$observation['label'],'value'=>$value,'numerator'=>$numerator,'denominator'=>$evaluated,
-                'exceptions'=>$exceptions,'source_version'=>APPU_REPORTING_QUALITY_VERSION,'captured_at'=>$observation['captured_at'],'source'=>'R31'];
+                'exceptions'=>$exceptions,'source_version'=>app_reporting_quality_rule_version($rule),'captured_at'=>$observation['captured_at'],'source'=>'R31'];
             if ($value!==null) $points[]=['label'=>$observation['label'],'value'=>$value,'numerator'=>$numerator,'evaluated_rows'=>$evaluated];
         }
         $warnings[]='Regla seleccionada: '.$rules[$rule]['label'].'.';
