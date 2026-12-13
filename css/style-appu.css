@@ -358,6 +358,7 @@ table.dataTable tr:hover {
 .appu-role-picker { max-width: 28rem; }
 .appu-permission-tree { display: grid; gap: .5rem; margin-bottom: 1rem; }
 .appu-permission-tree .appu-permission-group { margin: 0; padding: 0; }
+.appu-permission-tree .appu-permission-group legend.sr-only { width: 1px; height: 1px; margin: -1px; padding: 0; }
 .appu-permission-group details > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; padding: .75rem; font-weight: 600; list-style: none; }
 .appu-permission-group details > summary::before { content: '\25B8'; color: #52696f; }
 .appu-permission-group details[open] > summary::before { content: '\25BE'; }

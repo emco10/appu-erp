@@ -73,12 +73,8 @@ function app_reporting_demand_stock(PDO $pdo, array $filters, bool $export): arr
         $purchasePrefix=", filtered AS (SELECT NULL AS item_id,NULL AS ordered,NULL AS observed_received,NULL AS evidence WHERE 1=0)";
         $warnings[]='El pendiente de compras requiere permiso de consulta de compras y permanece N/D.';
     }
-    $params=[...($ordersAvailable?$orderScope['params']:[]),...$salesParams,...$purchaseParams,...$params,...$stockParams,...$stockParams,...$stockParams,...$stockParams,...($filters['warehouse_id']?[]:($filters['q']!==''?[$filters['q']]:[]))];
-    $orderOnlyScope=str_replace('s.warehouse_id','op.warehouse_id',$stockScope);
-    $purchaseOnlyScope=$filters['warehouse_id']?'1=0':'1=1';
-    if (!$filters['warehouse_id'] && $filters['q']!=='') $purchaseOnlyScope.=" AND LOCATE(?,CONCAT_WS(' ',p.code,p.name,p.brand))>0";
-    $salesOnlyScope=str_replace('s.warehouse_id','sp.warehouse_id',$stockScope);
-    $returnsOnlyScope=str_replace('s.warehouse_id','rp.warehouse_id',$stockScope);
+    $params=[...($ordersAvailable?$orderScope['params']:[]),...$salesParams,...$purchaseParams,...$params,...$stockParams];
+    $positionScope=str_replace('s.warehouse_id','pos.warehouse_id',$stockScope);
     $returnsDataset=$salesAvailable?"SELECT c.id,c.classification,n.warehouse_id,l.item_id AS product_id,
             COUNT(*) AS line_count,SUM(l.item_quantity) AS quantity,
             SUM(l.item_quantity IS NULL OR l.item_quantity<=0) AS bad_lines
@@ -127,45 +123,39 @@ function app_reporting_demand_stock(PDO $pdo, array $filters, bool $export): arr
         COUNT(*) AS observations,SUM(d.requested_qty) AS requested,SUM(d.shortage_qty) AS shortage,
         SUM(d.shortage_qty>0) AS shortage_events {$scope}
         GROUP BY d.product_id,d.warehouse_id,COALESCE(NULLIF(TRIM(d.channel),''),'')),
-        positions AS (SELECT d.product_id,d.warehouse_id,d.channel_key,d.observations,d.requested,d.shortage,d.shortage_events FROM demand d
-        UNION ALL SELECT s.product_id,s.warehouse_id,'' AS channel_key,0 AS observations,NULL AS requested,NULL AS shortage,0 AS shortage_events
-        FROM tbl_warehouse_stock s JOIN tbl_product p ON p.id=s.product_id WHERE {$stockScope}
-          AND NOT EXISTS (SELECT 1 FROM demand d WHERE d.product_id=s.product_id AND d.warehouse_id=s.warehouse_id)
-        UNION ALL SELECT op.product_id,op.warehouse_id,'' AS channel_key,0 AS observations,NULL AS requested,NULL AS shortage,0 AS shortage_events
-        FROM order_positions op JOIN tbl_product p ON p.id=op.product_id WHERE {$orderOnlyScope}
-          AND NOT EXISTS (SELECT 1 FROM demand d WHERE d.product_id=op.product_id AND d.warehouse_id=op.warehouse_id)
-          AND NOT EXISTS (SELECT 1 FROM tbl_warehouse_stock s WHERE s.product_id=op.product_id AND s.warehouse_id=op.warehouse_id)
-        UNION ALL SELECT sp.product_id,sp.warehouse_id,'' AS channel_key,0 AS observations,NULL AS requested,NULL AS shortage,0 AS shortage_events
-        FROM sales_positions sp JOIN tbl_product p ON p.id=sp.product_id WHERE {$salesOnlyScope}
-          AND NOT EXISTS (SELECT 1 FROM demand d WHERE d.product_id=sp.product_id AND d.warehouse_id <=> sp.warehouse_id)
-          AND NOT EXISTS (SELECT 1 FROM tbl_warehouse_stock s WHERE s.product_id=sp.product_id AND s.warehouse_id <=> sp.warehouse_id)
-          AND NOT EXISTS (SELECT 1 FROM order_positions op WHERE op.product_id=sp.product_id AND op.warehouse_id <=> sp.warehouse_id)
-        UNION ALL SELECT rp.product_id,rp.warehouse_id,'' AS channel_key,0 AS observations,NULL AS requested,NULL AS shortage,0 AS shortage_events
-        FROM return_positions rp JOIN tbl_product p ON p.id=rp.product_id WHERE {$returnsOnlyScope}
-          AND NOT EXISTS (SELECT 1 FROM demand d WHERE d.product_id=rp.product_id AND d.warehouse_id <=> rp.warehouse_id)
-          AND NOT EXISTS (SELECT 1 FROM tbl_warehouse_stock s WHERE s.product_id=rp.product_id AND s.warehouse_id <=> rp.warehouse_id)
-          AND NOT EXISTS (SELECT 1 FROM order_positions op WHERE op.product_id=rp.product_id AND op.warehouse_id <=> rp.warehouse_id)
-          AND NOT EXISTS (SELECT 1 FROM sales_positions sp WHERE sp.product_id=rp.product_id AND sp.warehouse_id <=> rp.warehouse_id)
-        UNION ALL SELECT pp.product_id,NULL AS warehouse_id,'' AS channel_key,0 AS observations,NULL AS requested,NULL AS shortage,0 AS shortage_events
-        FROM purchase_positions pp JOIN tbl_product p ON p.id=pp.product_id WHERE {$purchaseOnlyScope}
-          AND NOT EXISTS (SELECT 1 FROM demand d WHERE d.product_id=pp.product_id)
-          AND NOT EXISTS (SELECT 1 FROM tbl_warehouse_stock s WHERE s.product_id=pp.product_id)
-          AND NOT EXISTS (SELECT 1 FROM order_positions op WHERE op.product_id=pp.product_id)
-          AND NOT EXISTS (SELECT 1 FROM sales_positions sp WHERE sp.product_id=pp.product_id)
-          AND NOT EXISTS (SELECT 1 FROM return_positions rp WHERE rp.product_id=pp.product_id)),
-        result AS (SELECT positions.*,p.code AS product_code,p.name AS product_name,p.brand,p.unit_value AS unit,
-            CASE WHEN positions.warehouse_id IS NULL THEN 'Sin almacén de destino' WHEN w.id IS NULL THEN 'Almacén no reconocido' ELSE w.name END AS warehouse,w.id AS warehouse_exists,
+        /* Una sola referencia por origen evita expandir repetidamente las CTE de R01, R03 y R16.
+           Las compras sin destino se muestran solas únicamente si el SKU no tiene otra posición. */
+        sources AS (
+            SELECT product_id,warehouse_id,1 AS located,NULL AS pending_orders,NULL AS uncertain_order_lines,
+                NULL AS sales_qty,NULL AS valid_sales_lines,NULL AS unverified_sales_lines,
+                NULL AS returns_qty,NULL AS unverified_returns,NULL AS pending_purchases,NULL AS uncertain_purchase_lines
+            FROM tbl_warehouse_stock
+            UNION ALL SELECT DISTINCT product_id,warehouse_id,1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM demand
+            UNION ALL SELECT product_id,warehouse_id,1,pending_orders,uncertain_order_lines,NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM order_positions
+            UNION ALL SELECT product_id,warehouse_id,1,NULL,NULL,sales_qty,valid_sales_lines,unverified_sales_lines,NULL,NULL,NULL,NULL FROM sales_positions
+            UNION ALL SELECT product_id,warehouse_id,1,NULL,NULL,NULL,NULL,NULL,returns_qty,unverified_returns,NULL,NULL FROM return_positions
+            UNION ALL SELECT product_id,NULL,0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,pending_purchases,uncertain_purchase_lines FROM purchase_positions),
+        positions AS (
+            SELECT product_id,warehouse_id,MAX(located) AS located,MAX(MAX(located)) OVER (PARTITION BY product_id) AS has_position,
+                MAX(pending_orders) AS pending_orders,MAX(uncertain_order_lines) AS uncertain_order_lines,
+                MAX(sales_qty) AS sales_qty,MAX(valid_sales_lines) AS valid_sales_lines,MAX(unverified_sales_lines) AS unverified_sales_lines,
+                MAX(returns_qty) AS returns_qty,MAX(unverified_returns) AS unverified_returns,
+                MAX(MAX(pending_purchases)) OVER (PARTITION BY product_id) AS pending_purchases,
+                MAX(MAX(uncertain_purchase_lines)) OVER (PARTITION BY product_id) AS uncertain_purchase_lines
+            FROM sources GROUP BY product_id,warehouse_id),
+        result AS (SELECT pos.product_id,pos.warehouse_id,COALESCE(d.channel_key,'') AS channel_key,
+            COALESCE(d.observations,0) AS observations,d.requested,d.shortage,COALESCE(d.shortage_events,0) AS shortage_events,
+            p.code AS product_code,p.name AS product_name,p.brand,p.unit_value AS unit,
+            CASE WHEN pos.warehouse_id IS NULL THEN 'Sin almacén de destino' WHEN w.id IS NULL THEN 'Almacén no reconocido' ELSE w.name END AS warehouse,w.id AS warehouse_exists,
             s.quantity AS stock,s.reserved_quantity AS reserved,s.quantity-s.reserved_quantity AS available,
-            COALESCE(op.pending_orders,0) AS order_pending_raw,COALESCE(op.uncertain_order_lines,0) AS uncertain_order_lines,
-            COALESCE(pp.pending_purchases,0) AS purchase_pending_raw,COALESCE(pp.uncertain_purchase_lines,0) AS uncertain_purchase_lines,
-            sp.sales_qty AS sales_raw,sp.valid_sales_lines,sp.unverified_sales_lines,
-            rp.returns_qty,rp.unverified_returns
-        FROM positions JOIN tbl_product p ON p.id=positions.product_id LEFT JOIN tbl_warehouse w ON w.id=positions.warehouse_id
-        LEFT JOIN tbl_warehouse_stock s ON s.product_id=positions.product_id AND s.warehouse_id=positions.warehouse_id
-        LEFT JOIN order_positions op ON op.product_id=positions.product_id AND op.warehouse_id=positions.warehouse_id
-        LEFT JOIN purchase_positions pp ON pp.product_id=positions.product_id
-        LEFT JOIN sales_positions sp ON sp.product_id=positions.product_id AND sp.warehouse_id <=> positions.warehouse_id
-        LEFT JOIN return_positions rp ON rp.product_id=positions.product_id AND rp.warehouse_id <=> positions.warehouse_id) ";
+            COALESCE(pos.pending_orders,0) AS order_pending_raw,COALESCE(pos.uncertain_order_lines,0) AS uncertain_order_lines,
+            COALESCE(pos.pending_purchases,0) AS purchase_pending_raw,COALESCE(pos.uncertain_purchase_lines,0) AS uncertain_purchase_lines,
+            pos.sales_qty AS sales_raw,pos.valid_sales_lines,pos.unverified_sales_lines,
+            pos.returns_qty,pos.unverified_returns
+        FROM positions pos JOIN tbl_product p ON p.id=pos.product_id LEFT JOIN tbl_warehouse w ON w.id=pos.warehouse_id
+        LEFT JOIN tbl_warehouse_stock s ON s.product_id=pos.product_id AND s.warehouse_id=pos.warehouse_id
+        LEFT JOIN demand d ON d.product_id=pos.product_id AND d.warehouse_id=pos.warehouse_id
+        WHERE pos.located=pos.has_position AND {$positionScope}) ";
     $q=$pdo->prepare($cte.'SELECT COUNT(*) AS total,COUNT(DISTINCT product_id,COALESCE(warehouse_id,0)) AS positions,
         COALESCE(SUM(observations),0) AS observations,COALESCE(SUM(shortage_events),0) AS shortage_events FROM result');
     $q->execute($params);$stats=$q->fetch(PDO::FETCH_ASSOC);$total=(int)$stats['total'];
