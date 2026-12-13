@@ -37,7 +37,9 @@ try {
     $pdf='/modules/ventas/documento-comercial.php?';
     foreach (['quotation'=>$quote,'sales_order'=>$order] as $type=>$id) {
         [$status,,$raw,$headers]=$http->request($pdf.http_build_query(compact('type','id')));
-        commercialCheck($status===200 && str_starts_with($raw,'%PDF-') && str_contains(implode(' ',$headers),'application/pdf'),'Error PDF '.$type.' '.$status.' '.substr($raw,0,100));
+        commercialCheck($status===200 && str_starts_with($raw,'%PDF-') && str_ends_with(rtrim($raw),'%%EOF')
+            && str_contains(implode(' ',$headers),'application/pdf')
+            && str_contains(implode(' ',$headers),'nosniff') && str_contains(implode(' ',$headers),'private, no-store'),'Error PDF '.$type.' '.$status.' '.substr($raw,0,100));
     }
     commercialCheck($http->request($pdf.'type=invoice&id=1')[0]===422,'Tipo incorrecto');
     commercialCheck($http->request($pdf.'type=quotation&id=0')[0]===422,'ID incorrecto');

@@ -17,10 +17,15 @@ try {
     if (!$id || !is_string($type)) throw new InvalidArgumentException();
     $copy=app_sales_copy($pdo,$type,$id);
     $bytes=(new AppSalesCopyPdf($copy))->render($copy['lines']);
+    if (!str_starts_with($bytes,'%PDF-') || !str_ends_with(rtrim($bytes),'%%EOF')) {
+        throw new UnexpectedValueException('Salida PDF incompleta');
+    }
     $mode=($_GET['download']??'')==='1'?'attachment':'inline';
     header('Content-Type: application/pdf');
     header('Content-Disposition: '.$mode.'; filename="'.$copy['filename'].'"');
-    echo $bytes;
+    header('Content-Length: '.strlen($bytes));
+    header("Content-Security-Policy: default-src 'none'; frame-ancestors 'self'");
+    file_put_contents('php://output',$bytes);
     exit;
 } catch (InvalidArgumentException $e) {
     http_response_code(422);
