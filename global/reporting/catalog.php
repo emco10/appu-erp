@@ -240,10 +240,10 @@ function app_reporting_catalog(): array
         'R20' => [
             'title'=>'Cumplimiento de entregas y OTIF', 'group'=>'Ventas', 'permission'=>'sales.view',
             'additional_permissions'=>['logistics.view'],
-            'purpose'=>'Consulta la cobertura del compromiso original y la evidencia disponible por orden.',
-            'source'=>'Órdenes, historial de compromiso, aplicaciones y movimientos de almacén',
+            'purpose'=>'Consulta la cobertura del compromiso original y las recepciones declaradas por orden.',
+            'source'=>'Órdenes, historial de compromiso, aplicaciones, movimientos y declaraciones de recepción',
             'definition'=>'OTIF requiere compromiso original y recepción del cliente por línea; no se calcula sin evidencia verificable.',
-            'version'=>'0.1',
+            'version'=>'0.2',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
@@ -254,6 +254,9 @@ function app_reporting_catalog(): array
                     'open'=>'Abiertas verificables','unstarted'=>'Sin salida verificable','partial'=>'Parciales verificables',
                     'complete'=>'Completas verificables','overdue'=>'Vencidas: compromiso actual',
                     'uncertain'=>'Sin evidencia suficiente','cancelled'=>'Anuladas']],
+                'declaration'=>['type'=>'select','label'=>'Recepción declarada','empty'=>'Todas',
+                    'options'=>['none'=>'Sin declaración activa','partial'=>'Declaración parcial','complete'=>'Declaración completa',
+                        'invalid'=>'Declaración inconsistente','cancelled'=>'Orden anulada','unavailable'=>'Fuente no disponible']],
                 'commitment_coverage'=>['type'=>'select','label'=>'Compromiso original','empty'=>'Todos',
                     'options'=>['known'=>'Con captura concordante','unknown'=>'Sin captura concordante']],
             ],
@@ -263,10 +266,10 @@ function app_reporting_catalog(): array
         'R21' => [
             'title'=>'Entregas parciales y saldos por atender', 'group'=>'Ventas', 'permission'=>'sales.view',
             'additional_permissions'=>['logistics.view'],
-            'purpose'=>'Consulta el saldo por línea de orden y sus aplicaciones de salida relacionadas.',
-            'source'=>'Órdenes, aplicaciones documentales, guías y movimientos de almacén',
+            'purpose'=>'Consulta el saldo por línea de orden y compara salidas físicas con recepciones declaradas.',
+            'source'=>'Órdenes, aplicaciones documentales, guías, movimientos y declaraciones de recepción',
             'definition'=>'Saldo verificable = cantidad solicitada menos salidas físicas trazables vigentes; las aplicaciones se muestran como referencias, no como prueba de recepción.',
-            'version'=>'0.5',
+            'version'=>'0.6',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],

@@ -410,3 +410,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/run-http-qa.ps1 -P
 ```
 
 La inspección opcional recibe los bytes de las descargas por entrada estándar. Para validar permisos ejecutar `-RealSession` por separado. El lector de la prueba CSV admite terminadores LF y CRLF. Falta repetir la suite HTTP general, medir volumen representativo y comprobar la versión integrada. Sin validación fiscal de proveedor, notas de crédito de compras ni cambios productivos.
+
+### Bloque 4 · Ventas y logística
+
+El modo `-SalesReportingOnly` comprueba los siete reportes de ventas y logística, el flujo documental y los saldos. Ver [casos, cantidades esperadas y límites](11-ventas-logistica.md). Ejecutar también `-RealSession` para probar permisos y revocación.
