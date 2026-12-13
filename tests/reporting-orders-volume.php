@@ -35,12 +35,16 @@ try {
     $line=$pdo->prepare("INSERT INTO tbl_sales_order_detail(sales_order_id,item_id,item_code,item_name,item_description,item_quantity,item_unit_price,item_total)
         VALUES(?,?,?,'Producto volumen R03','',1,1,1)");
     $guide=$pdo->prepare("INSERT INTO tbl_remission_guide(number,status,source_type,source_id,warehouse_id,issue_date,transfer_date,created_by,inventory_posted)
-        VALUES(?,'Registrada','sales_order',?,?,CURDATE(),CURDATE(),?,1)");
+        VALUES(?,'Entregada','sales_order',?,?,CURDATE(),CURDATE(),?,1)");
     $guideLine=$pdo->prepare('INSERT INTO tbl_remission_guide_detail(remission_guide_id,source_detail_id,product_id,quantity) VALUES(?,?,?,1)');
     $application=$pdo->prepare("INSERT INTO tbl_document_line_application(source_type,source_id,source_line_id,target_type,target_id,target_line_id,stage,quantity,status,created_by)
         VALUES('sales_order',?,?,'remission_guide',?,?,'FULFILLMENT',1,'ACTIVE',?)");
     $movement=$pdo->prepare("INSERT INTO tbl_warehouse_movement(type,product_id,warehouse_id,quantity,inventory_value_delta,observation,source_type,source_id,document_line_id,user_id)
         VALUES(3,?,?,-1,0,'QA volumen','remission_guide',?,?,?)");
+    $confirmation=$pdo->prepare("INSERT INTO tbl_delivery_receipt_confirmation(guide_id,sales_order_id,received_date,created_by)
+        VALUES(?,?,CURDATE(),?)");
+    $confirmedLine=$pdo->prepare('INSERT INTO tbl_delivery_receipt_confirmation_line(confirmation_id,guide_line_id,order_line_id,received_qty)
+        VALUES(?,?,?,?)');
     for ($i=0;$i<500;$i++) {
         $order->execute([$key.'-'.$i,$customer,$warehouse,$key,$key,$user]);$id=(int)$pdo->lastInsertId();
         $lineIds=[];
@@ -49,10 +53,14 @@ try {
         }
         if ($i<100) {
             $guide->execute([$key.'-G'.$i,$id,$warehouse,$user]);$guideId=(int)$pdo->lastInsertId();
+            $confirmation->execute([$guideId,$id,$user]);$receiptId=(int)$pdo->lastInsertId();
             foreach ($products as $position=>$productId) {
                 $guideLine->execute([$guideId,$lineIds[$position],$productId]);$guideLineId=(int)$pdo->lastInsertId();
                 $application->execute([$id,$lineIds[$position],$guideId,$guideLineId,$user]);
                 $movement->execute([$productId,$warehouse,$guideId,$guideLineId,$user]);
+                if ($i<50 || $position===0) {
+                    $confirmedLine->execute([$receiptId,$guideLineId,$lineIds[$position],$i===0 && $position===0?'1.001':'1']);
+                }
             }
         }
     }
@@ -92,6 +100,19 @@ try {
     $indexed=count(array_filter($accesses,static fn($row)=>$row['key']!==null));
     $full=count(array_filter($accesses,static fn($row)=>$row['access']==='ALL'));
     $_SESSION['loggedInUser']=['USERID'=>$user,'ROLE_CODE'=>'admin','PERMISSIONS'=>[]];
+    $coverage=app_reporting_filters(['q'=>$key,'page_size'=>'100','sort'=>'oldest'],app_reporting_catalog()['R20']);
+    $start=microtime(true);
+    $pageOne=app_reporting_delivery_otif($pdo,$coverage,false);
+    $coverage['page']=2;
+    $pageTwo=app_reporting_delivery_otif($pdo,$coverage,false);
+    $counts=array_column($pageOne['charts'][1]['series'],'value','label');
+    if ($pageOne['meta']['total_rows']!==500 || $pageOne['charts']!==$pageTwo['charts'] || $pageOne['kpis']!==$pageTwo['kpis']
+        || $counts!==['Sin declaración activa'=>400,'Declaración parcial'=>50,'Declaración completa'=>49,'Declaración inconsistente'=>1]
+        || (int)$pageOne['rows'][50]['complete_lines']!==1 || (int)$pageOne['rows'][50]['line_count']!==3
+        || $pageOne['rows'][0]['first_declared']!==null || (int)$pageTwo['rows'][0]['declared_lines']!==0) {
+        throw new RuntimeException('R20 no conserva el grano de orden o la cobertura entre páginas.');
+    }
+    echo sprintf("PASS R20 500 orders, 3 SKUs, 49 complete declarations, 50 partial, 400 missing, 1 excessive, two pages %.0f ms\n",(microtime(true)-$start)*1000);
     $deliveryFilters=app_reporting_filters(['report'=>'R21','q'=>$key,'page_size'=>'100',
         'product_id'=>(string)$products[0],'breakdown'=>'channel'],app_reporting_catalog()['R21']);
     $start=microtime(true);$delivery=app_reporting_delivery_balances($pdo,$deliveryFilters,false);$deliveryMs=(microtime(true)-$start)*1000;

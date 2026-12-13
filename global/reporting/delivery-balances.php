@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__.'/delivery-declarations.php';
+
 /** R21 reuses R03's reconciliation; references below are evidence to inspect, not a second quantity calculation. */
 function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export): array
 {
@@ -24,6 +26,7 @@ function app_reporting_delivery_balances(PDO $pdo, array $filters, bool $export)
     if (($filters['grain'] ?? '') === 'application') {
         return app_reporting_delivery_applications($pdo, $filters, $export, $result);
     }
+    app_reporting_declaration_detail($pdo,$result);
     $result['warnings'][] = 'Se muestran hasta 20 aplicaciones por línea; la ruta de trazabilidad permite investigar relaciones adicionales. Las relaciones históricas ausentes no pueden reconstruirse automáticamente.';
     if (!$result['rows']) return $result;
 

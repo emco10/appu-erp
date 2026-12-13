@@ -157,6 +157,52 @@ try {
     flowAssert($stock()===['quantity'=>0.0,'reserved_quantity'=>0.0,'inventory_value'=>0.0],'No concilia el flujo completo.');
     $r03=$report();flowAssert((float)$r03['delivered']===10.0 && (float)$r03['pending']===0.0,'R03 no concilia las dos salidas.');
     $r21=$deliveryReport();flowAssert((float)$r21['delivered']===10.0 && (float)$r21['pending']===0.0 && substr_count($r21['applications'],'Guía ')===2,'R21 no muestra las dos entregas.');
+    // Local delivered-guide fixture, separate from GRE issuance.
+    $coverage=function(string $filter)use($http,$order):array {
+        [$status,$data]=$http->request('/modules/reportes/consulta.php?report=R20&order_id='.$order.'&declaration='.$filter);
+        flowAssert($status===200 && $data['meta']['total_rows']===1 && $data['meta']['state']==='NOT_COMPUTABLE'
+            && $data['rows'][0]['otif']===null && $data['rows'][0]['last_receipt']===null
+            && (int)$data['rows'][0]['line_count']===1 && $data['charts'][1]['series'][0]['filter']['declaration']===$filter
+            && $data['charts'][1]['series'][0]['value']===1,'R20 no concilia la cobertura '.$filter);
+        return $data['rows'][0];
+    };
+    flowAssert((int)$coverage('none')['declared_lines']===0 && $r21['declared_qty']===null,'Una factura se contó como recepción.');
+    $setGuide=$pdo->prepare('UPDATE tbl_remission_guide SET status=? WHERE id=? AND source_id=?');
+    foreach ($guides as $id) $setGuide->execute(['Entregada',$id,$order]);
+    $endpoint='/modules/logistica/recepciones-cliente.php';
+    $confirmations=[];
+    foreach ([[$first,2],[$first,4],[$second,4]] as $index=>[$doc,$qty]) {
+        $q=$pdo->prepare('SELECT id FROM tbl_remission_guide_detail WHERE remission_guide_id=?');
+        $q->execute([$doc['guide_id']]);
+        $payload=['action'=>'create','request_key'=>$key.'-rcpt-'.$index,'guide_id'=>$doc['guide_id'],
+            'received_date'=>date('Y-m-d'),'note'=>'Nota privada '.$key,
+            'lines'=>json_encode([['guide_line_id'=>(int)$q->fetchColumn(),'quantity'=>(string)$qty]])];
+        [$status,$createdReceipt]=$http->request($endpoint,$payload);
+        flowAssert($status===200,'No se creó la declaración QA '.json_encode($createdReceipt));
+        $confirmations[]=$createdReceipt['confirmation_id'];
+        $row=$coverage($index===2?'complete':'partial');
+        $line=$deliveryReport();
+        flowAssert((int)$row['declared_lines']===1 && (int)$row['complete_lines']===($index===2?1:0)
+            && $row['first_declared']===date('Y-m-d') && $row['last_declared']===$line['last_declared']
+            && (float)$line['declared_qty']===[2.0,6.0,10.0][$index] && (float)$line['pending']===0.0
+            && (float)$line['delivered']===10.0 && $row['declaration']===$line['declaration'],'R20 y R21 discrepan por línea.');
+    }
+    [$status,,$csv]=$http->request('/modules/reportes/consulta.php?report=R20&format=csv&order_id='.$order.'&declaration=complete');
+    flowAssert($status===200 && str_contains($csv,'Declaración completa') && !str_contains($csv,'Nota privada'),'CSV de R20 incorrecto.');
+    [$status,$none]=$http->request('/modules/reportes/consulta.php?report=R20&order_id='.$order.'&declaration=none');
+    flowAssert($status===200 && $none['meta']['total_rows']===0 && !$none['rows'],'R20 ignoró el filtro de declaración.');
+    $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=NULL WHERE id=?')->execute([$movement['id']]);
+    flowAssert($coverage('invalid')['first_declared']===null && $deliveryReport()['declared_qty']===null,'Se aceptó una recepción sin movimiento trazable.');
+    $pdo->prepare('UPDATE tbl_warehouse_movement SET document_line_id=? WHERE id=?')->execute([$movement['document_line_id'],$movement['id']]);
+    foreach (array_reverse($confirmations) as $index=>$id) {
+        [$status]=$http->request($endpoint,['action'=>'cancel','request_key'=>$key.'-void-'.$index,
+            'confirmation_id'=>$id,'reason'=>'Reversión QA de recepción']);
+        flowAssert($status===200,'No se anuló la declaración QA.');
+        $coverage($index===2?'none':'partial');
+    }
+    flowAssert($deliveryReport()['declared_qty']===null,'R21 sumó declaraciones anuladas.');
+    foreach ($guides as $id) $setGuide->execute(['Registrada',$id,$order]);
+    echo "PASS R20/R21 receipt coverage, two guides, reconciliation, CSV and cancellations\n";
     [$status,$detail]=$http->request('/modules/reportes/consulta.php?report=R21&grain=application&order_id='.$order.'&page_size=1&page=2');
     flowAssert($status===200 && $detail['meta']['total_rows']===2 && $detail['meta']['page']===2 && count($detail['rows'])===1
         && (float)$detail['rows'][0]['application_quantity']===4.0 && $detail['rows'][0]['application_status']==='Activa'
@@ -237,6 +283,10 @@ finally {
     foreach($invoices as $id){$pdo->prepare('DELETE FROM tbl_sales_advance_application WHERE final_invoice_id=?')->execute([$id]);$pdo->prepare("DELETE FROM tbl_accounts_receivable WHERE document_type='invoice' AND document_id=?")->execute([$id]);$pdo->prepare('DELETE FROM tbl_invoice_detail WHERE invoice_id=?')->execute([$id]);$pdo->prepare('DELETE FROM tbl_invoice WHERE id=?')->execute([$id]);}
     foreach($receipts as $id){$pdo->prepare("DELETE FROM tbl_accounts_receivable WHERE document_type='receipt' AND document_id=?")->execute([$id]);$pdo->prepare('DELETE FROM tbl_receipt_detail WHERE receipt_id=?')->execute([$id]);$pdo->prepare('DELETE FROM tbl_receipt WHERE id=?')->execute([$id]);}
     if($order){$q=$pdo->prepare("SELECT id FROM tbl_remission_guide WHERE source_type='sales_order' AND source_id=?");$q->execute([$order]);$guides=$q->fetchAll(PDO::FETCH_COLUMN);}
+    foreach ($guides as $id) {
+        $pdo->prepare('DELETE l FROM tbl_delivery_receipt_confirmation_line l JOIN tbl_delivery_receipt_confirmation h ON h.id=l.confirmation_id WHERE h.guide_id=?')->execute([$id]);
+        $pdo->prepare('DELETE FROM tbl_delivery_receipt_confirmation WHERE guide_id=?')->execute([$id]);
+    }
     foreach($guides as $id){$pdo->prepare('DELETE FROM tbl_remission_guide_detail WHERE remission_guide_id=?')->execute([$id]);$pdo->prepare('DELETE FROM tbl_remission_guide WHERE id=?')->execute([$id]);}
     foreach(['sales_order'=>$order,'remission_guide'=>null,'invoice'=>null,'receipt'=>null] as $type=>$id){$ids=$type==='sales_order'?($id?[$id]:[]):($type==='invoice'?$invoices:($type==='receipt'?$receipts:$guides));foreach($ids as $record){$pdo->prepare('DELETE FROM tbl_document_status_history WHERE document_type=? AND document_id=?')->execute([$type,$record]);$pdo->prepare('DELETE FROM tbl_document_flow WHERE (source_type=? AND source_id=?) OR (target_type=? AND target_id=?)')->execute([$type,$record,$type,$record]);$pdo->prepare('DELETE FROM tbl_document_line_application WHERE (source_type=? AND source_id=?) OR (target_type=? AND target_id=?)')->execute([$type,$record,$type,$record]);$pdo->prepare('DELETE FROM tbl_custom_field_value WHERE entity=? AND record_id=?')->execute([$type,$record]);}}
     if($order){$pdo->prepare('DELETE FROM tbl_sales_order_detail WHERE sales_order_id=?')->execute([$order]);app_qa_cleanup_commitment($pdo,(int)$order); $pdo->prepare('DELETE FROM tbl_sales_order WHERE id=?')->execute([$order]);}

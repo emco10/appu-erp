@@ -126,7 +126,7 @@ Una nota elegible requiere origen factura o boleta vigente con estado fiscal reg
 
 La primera vista de R20 tiene una fila por orden e informa la cobertura del compromiso original y su fecha actual, los cambios registrados y el estado de salida física conciliada. La cantidad de cambios solo se muestra cuando la captura inicial está acreditada. Para datos históricos o divergentes el original y su historial de cambios quedan N/D. El indicador OTIF, la primera y la última recepción permanecen N/D: ninguna salida, guía o factura se interpreta como recepción. El despacho interno existente registra estado y hora sobre factura o boleta, pero aún no acredita la cantidad recibida por cada línea de orden.
 
-La vista es parcial: faltan captura y validación de recepción por línea, universo elegible, devoluciones, primera entrega, puntualidad, gráficos de cumplimiento y pruebas de volumen y concurrencia. El acceso requiere reportería, ventas y logística, y la descarga requiere exportación.
+R20 0.2 distingue la declaración manual por orden de la recepción acreditada. Para acceder al indicador de puntualidad aún faltan evidencia independiente y criterios de elegibilidad, devoluciones y entregas parciales. Ver [cobertura por orden y línea](11-ventas-logistica.md). El acceso requiere reportería, ventas y logística, y la descarga requiere exportación.
 
 ## R21: saldos y aplicaciones relacionadas, versión inicial
 
@@ -140,7 +140,7 @@ La comparación por canal usa únicamente el campo personalizado `canal_venta` d
 
 El análisis de atrasos cuenta órdenes únicas confirmadas, con saldo verificable y fecha actual de compromiso anterior a hoy en Lima, en intervalos de 1–7, 8–30 y 31 o más días. Los intervalos filtran la misma población; no son una medida histórica de puntualidad ni prueban recepción. La fecha es mutable y no se presenta como compromiso original.
 
-Esta versión aún no cumple toda la especificación R21: faltan referencias históricas ausentes, evidencia de recepción, compromiso original y pruebas de rendimiento representativas. El reporte no se considera certificado ni listo para producción por esta implementación parcial.
+R21 0.6 agrega cantidad y última fecha declarada a cada línea conciliada. Se excluyen las anulaciones y se conservan los saldos de R03. En el detalle por aplicación se omite la declaración para evitar duplicaciones. Permanecen pendientes la cobertura histórica y la evidencia independiente de recepción.
 
 ## Investigación R03: cumplimiento y reserva
 
