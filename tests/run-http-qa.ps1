@@ -42,6 +42,10 @@ try {
         & $php (Join-Path $PSScriptRoot 'reporting-incidents-http.php')
         if ($LASTEXITCODE -ne 0) { throw 'Falló reporting-incidents-http.php' }
     }
+    if (!$RealSession -and $env:APPU_HOME_BROWSER_QA -eq '1') {
+        & node (Join-Path $PSScriptRoot 'home.browser.cjs')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la revisión de Inicio.' }
+    }
     if (!$RealSession -and $env:APPU_MANAGEMENT_BROWSER_QA -eq '1') {
         & node (Join-Path $PSScriptRoot 'management-layout.browser.cjs')
         if ($LASTEXITCODE -ne 0) { throw 'Fallo la revision visual de Gestion.' }
