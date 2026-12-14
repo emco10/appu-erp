@@ -10196,13 +10196,13 @@
       "path": "modules/inventory/counts.php",
       "fingerprint": "ebe5eef29ef14d5b24d9499f7078aec92404ff5bf977602901fdcf01016d6e97",
       "source_sha256": "cf320be01b9999419dd50f1822d0add347658aa172463417346342cb1edcd062",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "d3fa79d968afd660dc3f92af98aa400586d9cd53",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-01",
       "disposition": "false_positive",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
-      "analysis_run": 49058776034,
+      "reviewer": "Codex reporting boundary review",
+      "reviewed_on": "2026-12-13",
+      "analysis_run": 49215064948,
       "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
       "dependencies": [
         {
@@ -10219,7 +10219,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "d616820ccd0e05c9ec34400f0da328229fc4c0dc6ec46e6057cc9d582eac723e"
+          "sha256": "e795b70eaaaa12f750b286b3e5cc8cbed164b27ff347d44ca1b326cec5d1a777"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10234,7 +10234,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The client still renders values as text and restricts linked inputs to declared fields. The format selector generates query parameters only. The report endpoint checks report and export permissions before dispatching a fixed format map. The JSON response retains application/json and nosniff. Session and browser tests extend the scope without changing the JSON boundary.",
+      "dependency_review": "Counts still serialize the session-authorized result with json_encode. The updated analysis client limits linked filters to explicit names, validates identifiers and assigns form values with .val(). Count text rendering is unchanged.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10264,13 +10264,13 @@
       "path": "modules/inventory/demand-observation.php",
       "fingerprint": "4f2e423afc7f82dc2251867bd9e3c37b54197cfe35bb5e002657d0cb7281fb5e",
       "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "d3fa79d968afd660dc3f92af98aa400586d9cd53",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-02",
       "disposition": "false_positive",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
-      "analysis_run": 49058776034,
+      "reviewer": "Codex reporting boundary review",
+      "reviewed_on": "2026-12-13",
+      "analysis_run": 49215064948,
       "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
       "dependencies": [
         {
@@ -10287,7 +10287,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "d616820ccd0e05c9ec34400f0da328229fc4c0dc6ec46e6057cc9d582eac723e"
+          "sha256": "e795b70eaaaa12f750b286b3e5cc8cbed164b27ff347d44ca1b326cec5d1a777"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10302,7 +10302,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The client still renders values as text and restricts linked inputs to declared fields. The format selector generates query parameters only. The report endpoint checks report and export permissions before dispatching a fixed format map. The JSON response retains application/json and nosniff. Session and browser tests extend the scope without changing the JSON boundary.",
+      "dependency_review": "Demand cancellation still emits an integer identifier and a fixed message as JSON. No new linked field is interpolated in markup. The inventory client and nosniff boundary are unchanged.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10332,13 +10332,13 @@
       "path": "modules/inventory/demand-observation.php",
       "fingerprint": "4367b9648e995233779a02e1eb132e06875ada2080dcbdd0e32f800ba42f4e8b",
       "source_sha256": "ec7d81798b8b5fcd9d6ce904e3ccca9b058af1c83259c11e06f96e076f9fb0fa",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "d3fa79d968afd660dc3f92af98aa400586d9cd53",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-03",
       "disposition": "false_positive",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
-      "analysis_run": 49058776034,
+      "reviewer": "Codex reporting boundary review",
+      "reviewed_on": "2026-12-13",
+      "analysis_run": 49215064948,
       "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
       "dependencies": [
         {
@@ -10355,7 +10355,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "d616820ccd0e05c9ec34400f0da328229fc4c0dc6ec46e6057cc9d582eac723e"
+          "sha256": "e795b70eaaaa12f750b286b3e5cc8cbed164b27ff347d44ca1b326cec5d1a777"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10370,7 +10370,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The client still renders values as text and restricts linked inputs to declared fields. The format selector generates query parameters only. The report endpoint checks report and export permissions before dispatching a fixed format map. The JSON response retains application/json and nosniff. Session and browser tests extend the scope without changing the JSON boundary.",
+      "dependency_review": "Demand evaluation results remain JSON. The new analysis links allow only predefined form fields and still render returned measurements with text nodes. HTTP checks cover hostile values.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10400,13 +10400,13 @@
       "path": "modules/reportes/consulta.php",
       "fingerprint": "88c0d44ea932a8f4ec18b738621f95f2e753bf7c2e5021abe92caaeac52eb767",
       "source_sha256": "ac351de892e10f98ac6f96567e8a661e8731d36231ad928ca6131d9f475c660b",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "d3fa79d968afd660dc3f92af98aa400586d9cd53",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-04",
       "disposition": "false_positive",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
-      "analysis_run": 49058776034,
+      "reviewer": "Codex reporting boundary review",
+      "reviewed_on": "2026-12-13",
+      "analysis_run": 49215064948,
       "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
       "dependencies": [
         {
@@ -10423,7 +10423,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "d616820ccd0e05c9ec34400f0da328229fc4c0dc6ec46e6057cc9d582eac723e"
+          "sha256": "e795b70eaaaa12f750b286b3e5cc8cbed164b27ff347d44ca1b326cec5d1a777"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10439,10 +10439,10 @@
         },
         {
           "path": "global/reporting/query.php",
-          "sha256": "400f6b6035d724fad97752fa1c3dce84563d21192efeeb29f045c2531883e37b"
+          "sha256": "048a7857aca8cbb0655027bb28714b9d81b82bea60a4f233bdc95379d84eec93"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Rechecked the exact scanner sink in run 46303650390: report permission checks were added before output; path validation, asset resolution, JSON serialization and response headers are unchanged. Real-session QA checks R21 permissions and 403 responses. The real-session evidence adds R20 permission and export-denial assertions; prior R21 and output checks remain intact and passed in local QA. The session regression now also checks receipt endpoint access and CSRF; prior report permission and output checks remain unchanged and passed in local QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The client still renders values as text and restricts linked inputs to declared fields. The format selector generates query parameters only. The report endpoint checks report and export permissions before dispatching a fixed format map. The JSON response retains application/json and nosniff. Session and browser tests extend the scope without changing the JSON boundary.",
+      "dependency_review": "Consultation now checks domain and export permissions again at dispatch. Its JSON branch still uses json_encode with nosniff. Analysis links are generated from fixed report identifiers and validated parameters. Hostile row text and restricted profiles were checked in QA.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10473,6 +10473,11 @@
           "path": "docs/security/inventory-cost-trace-review-20261206.md",
           "sha256": "48499dc0b3cf222a22e398db20054aeeac2beccff701a89af720691a7d07a31d",
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
+        },
+        {
+          "path": "tests/reporting-management-http.php",
+          "sha256": "799a45dee6274db1e12e94bc10ab63e13544f491e040189f553ad8837846e317",
+          "description": "Isolated HTTP checks of dispatch and format signatures for all fifteen reports, including JSON and XLSX."
         }
       ]
     },
@@ -10482,13 +10487,13 @@
       "path": "modules/reportes/seguimiento-calidad.php",
       "fingerprint": "e33c7459e57d26a5507fb176b27f743169e0e9bac051a42d18254a0ac476baa6",
       "source_sha256": "de750b88384461b5ac09c28d305bb790d861b56b0353bf71de02b434d6551773",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "d3fa79d968afd660dc3f92af98aa400586d9cd53",
       "scanner_version": "1.184.0",
       "id": "reporting-json-20261129-05",
       "disposition": "false_positive",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
-      "analysis_run": 49058776034,
+      "reviewer": "Codex reporting boundary review",
+      "reviewed_on": "2026-12-13",
+      "analysis_run": 49215064948,
       "rationale": "This echo serializes a JSON response, served as application/json with nosniff; the reviewed first-party clients insert variable content as text or values, not HTML. The rule does not distinguish this output context from HTML.",
       "dependencies": [
         {
@@ -10505,7 +10510,7 @@
         },
         {
           "path": "ajax/analisis.js",
-          "sha256": "d616820ccd0e05c9ec34400f0da328229fc4c0dc6ec46e6057cc9d582eac723e"
+          "sha256": "e795b70eaaaa12f750b286b3e5cc8cbed164b27ff347d44ca1b326cec5d1a777"
         },
         {
           "path": "ajax/conteos-fisicos.js",
@@ -10520,7 +10525,7 @@
           "sha256": "1c7f92d87f6961e4f1101dba7cef85a2bc92a0bb6cdec2341af400d9ad2f2f9c"
         }
       ],
-      "dependency_review": "Reviewed the exact session, response-header and first-party DOM consumer sources at the cited commit; JSON MIME, nosniff and hostile text behavior were exercised in isolated QA. Reviewed report-link query values: fixed form-field whitelist, strict date and option checks, text/value DOM handling, and server-side revalidation; desktop/mobile QA covers invalid dates and missing bounds. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The client still renders values as text and restricts linked inputs to declared fields. The format selector generates query parameters only. The report endpoint checks report and export permissions before dispatching a fixed format map. The JSON response retains application/json and nosniff. Session and browser tests extend the scope without changing the JSON boundary.",
+      "dependency_review": "Quality tracking still serializes its transaction result as JSON. Changes to the report client concern URL filter names and numeric ID validation only. The hostile data HTTP and DOM regressions passed.",
       "evidence": [
         {
           "path": "tests/reporting-security-http.php",
@@ -10717,7 +10722,7 @@
       "id": "reporting-xlsx-cleanup-20261212",
       "disposition": "false_positive",
       "rationale": "The unlink argument comes only from tempnam with a fixed prefix in the server temporary directory. The file path is local to the invocation, checked for creation failure and never assigned a request value. The finally block removes that same temporary workbook.",
-      "dependency_review": "The authorized endpoint dispatches fixed exporter names. The filename in the response is independent from the server temporary path. The export tests open the resulting workbook and verify the filtered rows.",
+      "dependency_review": "Reviewed query.php from tempnam to finally. The workbook path is assigned once with a fixed prefix, checked before use and removed locally. Only dispatch and PDF presentation changed. The purchase test adds an R16 to R33 comparison and retains its workbook checks.",
       "dependencies": [
         {
           "path": "modules/reportes/consulta.php",
@@ -10727,20 +10732,25 @@
       "evidence": [
         {
           "path": "tests/purchase-process-http.php",
-          "sha256": "817b863e2f7cd9678cab97e480aedd297f6ca1c0353841884cea9955e7486b12",
+          "sha256": "e38fb58705c80fbb176819fedd6caf9373834d46a9a297dbbc2662ade88d7ea3",
           "description": "HTTP exercises XLSX output for synthetic supplier groups and filtered pages."
         },
         {
           "path": "tests/reporting-purchase-inspect.py",
           "sha256": "a1f52237d5f4df6f509501304d8c4ea93f1e68fb42a4c9f397209c6e0800e656",
           "description": "Validates workbook cells, amounts and missing values for the HTTP fixture."
+        },
+        {
+          "path": "tests/reporting-management-http.php",
+          "sha256": "799a45dee6274db1e12e94bc10ab63e13544f491e040189f553ad8837846e317",
+          "description": "Isolated HTTP checks of dispatch and format signatures for all fifteen reports, including JSON and XLSX."
         }
       ],
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
-      "analysis_run": 49058776034,
-      "source_sha256": "400f6b6035d724fad97752fa1c3dce84563d21192efeeb29f045c2531883e37b"
+      "reviewer": "Codex reporting boundary review",
+      "reviewed_on": "2026-12-13",
+      "reviewed_commit": "d3fa79d968afd660dc3f92af98aa400586d9cd53",
+      "analysis_run": 49215064948,
+      "source_sha256": "048a7857aca8cbb0655027bb28714b9d81b82bea60a4f233bdc95379d84eec93"
     },
     {
       "engine": "semgrep",
