@@ -10717,12 +10717,12 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.unlink-use",
       "path": "global/reporting/query.php",
-      "fingerprint": "fbf171fc2d7c5e1ee5493816fa7aaf43fbc6e1c8f55eabf217bb4420ab165694",
+      "fingerprint": "71201f44f11a6c0ebf846a7ac2dc80b9222d560810dcd5470af5fd12eafccd4c",
       "scanner_version": "1.184.0",
       "id": "reporting-xlsx-cleanup-20261212",
       "disposition": "false_positive",
       "rationale": "The unlink argument comes only from tempnam with a fixed prefix in the server temporary directory. The file path is local to the invocation, checked for creation failure and never assigned a request value. The finally block removes that same temporary workbook.",
-      "dependency_review": "Reviewed query.php from tempnam to finally. The workbook path is assigned once with a fixed prefix, checked before use and removed locally. Only dispatch and PDF presentation changed. The purchase test adds an R16 to R33 comparison and retains its workbook checks.",
+      "dependency_review": "Reviewed query.php from tempnam to finally. The workbook path is assigned once with a fixed prefix, checked before use and removed locally. Only dispatch and PDF presentation changed. The purchase test adds an R16 to R33 comparison and retains its workbook checks. Run 49215064948 places the same cleanup at line 335. The optional R17 inspection opened the exported workbook and PDF successfully.",
       "dependencies": [
         {
           "path": "modules/reportes/consulta.php",
