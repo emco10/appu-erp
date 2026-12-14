@@ -311,15 +311,17 @@ $(function () {
   let invalidLinkedFilter = false;
   if (initialQuery.get('linked') === '1') {
     const linkFields = {
-      R01: ['date_from','date_to','currency','product_id','warehouse_id'], R02: ['date_from','date_to','maturity'],
+      R01: ['date_from','date_to','currency','customer_id','product_id','warehouse_id'], R02: ['date_from','date_to','maturity'],
       R03: ['date_from','date_to','fulfillment','date_scope','product_id','warehouse_id'], R04: ['date_from','date_to'], R08: ['position'], R09: ['date_from','date_to','product_id','warehouse_id'],
       R10: ['date_from','date_to'], R11: ['date_from','date_to','product_id','warehouse_id'],
-      R16: ['date_from','date_to','date_scope','product_id'], R20: ['date_from','date_to'],
+      R16: ['date_from','date_to','date_scope','product_id','purchase_state','currency'],
+      R17: ['date_from','date_to','currency'], R19: ['date_from','date_to','currency'],
+      R26: ['date_from','date_to','currency'], R27: ['date_from','date_to','currency'], R35: ['date_from','date_to'], R20: ['date_from','date_to'],
       R22: ['date_from','date_to'], R30: ['date_from','date_to'], R31: ['rule']
     };
     const allowed = linkFields[report] || [];
     if (initialQuery.getAll('linked').length !== 1 || !linkFields[report]
-      || (['R01','R02','R03','R04','R09','R10','R11','R16','R20','R22','R30'].includes(report) && (!initialQuery.has('date_from') || !initialQuery.has('date_to')))
+      || (['R01','R02','R03','R04','R09','R10','R11','R16','R17','R19','R26','R27','R35','R20','R22','R30'].includes(report) && (!initialQuery.has('date_from') || !initialQuery.has('date_to')))
       || Array.from(initialQuery.keys()).some(name => !['report','linked',...allowed].includes(name))) invalidLinkedFilter = true;
     allowed.forEach(name => {
       if (!initialQuery.has(name)) return;
@@ -328,7 +330,7 @@ $(function () {
       if (values.length !== 1 || field.length !== 1) { invalidLinkedFilter = true; return; }
       const value = values[0];
       if ((name === 'date_from' || name === 'date_to') && !/^\d{4}-\d{2}-\d{2}$/.test(value)) { invalidLinkedFilter = true; return; }
-      if ((name === 'product_id' || name === 'warehouse_id') && (!/^[1-9]\d{0,9}$/.test(value) || Number(value)>2147483647)) { invalidLinkedFilter = true; return; }
+      if ((name === 'product_id' || name === 'warehouse_id' || name === 'customer_id') && (!/^[1-9]\d{0,9}$/.test(value) || Number(value)>2147483647)) { invalidLinkedFilter = true; return; }
       if (field.is('select') && !field.find('option').toArray().some(option => option.value === value)) { invalidLinkedFilter = true; return; }
       field.val(value);
       if (field.val() !== value) invalidLinkedFilter = true;

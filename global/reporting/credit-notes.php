@@ -142,6 +142,20 @@ function app_reporting_credit_notes(PDO $pdo, array $filters, bool $export): arr
         }
         $kpis[]=$baseCard;$kpis[]=$coverageCard;
     }
+    if ($canInventory) {
+        // Count notes once even when the report shows several detail lines.
+        $statement=$pdo->prepare($cte.$evidenceCte."SELECT COUNT(*) AS n,
+            SUM(c.classification='Base ERP conciliada' AND COALESCE(e.positions,0)>0
+                AND e.discrepancies=0 AND COALESCE(o.orphans,0)=0 AND c.warehouse_id>0) AS matched
+            FROM report_notes c {$evidenceJoin}
+            WHERE c.reason_bucket IN ('devolucion_item','devolucion_total') AND c.status IN (1,3)");
+        $statement->execute($params);
+        $physical=$statement->fetch(PDO::FETCH_ASSOC);
+        $n=(int)$physical['n'];$matched=(int)$physical['matched'];
+        $kpis[]=['label'=>'Devoluciones con movimientos conciliados','value'=>$n?round(100*$matched/$n,2):null,
+            'unit'=>'%','numerator'=>$matched,'denominator'=>$n,'sample_size'=>$n];
+        $result['warnings'][]='La tasa compara notas de devolución conciliadas con las notas de devolución vigentes filtradas. No mide el porcentaje de ventas devueltas.';
+    }
     if (!$export && $total) {
         $statement=$pdo->prepare($cte."SELECT DATE_FORMAT(doc_date,'%Y-%m') AS month,normalized_currency AS currency,
             COUNT(*) AS covered,SUM(total_sub) AS base FROM report_notes

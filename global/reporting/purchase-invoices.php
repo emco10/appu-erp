@@ -20,6 +20,7 @@ function app_reporting_purchase_invoices(PDO $pdo, array $filters, bool $export)
             'purchase_type'=>'Tipo','documents'=>'Facturas','covered'=>'Conciliadas','exceptions'=>'Excepciones',
             'base'=>'Base conciliada sin IGV','first_date'=>'Primera emisión','last_date'=>'Última emisión'];
     }
+    if (!$byProvider) $labels+=['reference_check'=>'Control de referencia','fiscal_check'=>'Validación fiscal','provider_credits'=>'Notas de proveedor'];
     $columns=[];foreach ($labels as $key=>$label) $columns[]=['key'=>$key,'label'=>$label,
         'numeric'=>in_array($key,['position','documents','covered','exceptions','base','tax','total','item_quantity','item_price','item_discount'],true)];
     $warnings=[
@@ -103,10 +104,15 @@ function app_reporting_purchase_invoices(PDO $pdo, array $filters, bool $export)
         $order=$filters['sort']==='oldest'?'c.issue_date,c.id':'c.issue_date DESC,c.id DESC';
         if ($byLine) $order.=',line.id';
         $lineSelect=$byLine?',line.id AS detail_id,line.item_code,line.item_description,line.item_unit_value,line.item_quantity,line.item_unit_price,line.item_discount_rate,line.item_discounted_total,line.project_code,line.cost_center_code':'';
-        $q=$pdo->prepare($cte."SELECT c.* {$lineSelect} FROM classified c {$lineJoin} ORDER BY {$order} LIMIT {$size} OFFSET ".(($page-1)*$size));$q->execute($params);
+        $q=$pdo->prepare($cte."SELECT c.*,CASE
+            WHEN TRIM(COALESCE(c.supplier_reference,''))='' THEN 'Sin referencia'
+            WHEN EXISTS(SELECT 1 FROM tbl_purchase other WHERE other.provider_id=c.provider_id
+                AND other.id<>c.id AND UPPER(TRIM(other.supplier_reference))=UPPER(TRIM(c.supplier_reference))) THEN 'Repetida para el proveedor'
+            ELSE 'Referencia única' END AS reference_check {$lineSelect} FROM classified c {$lineJoin} ORDER BY {$order} LIMIT {$size} OFFSET ".(($page-1)*$size));$q->execute($params);
         $rows=[];foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $item) {
             $covered=$item['coverage']==='Base ERP conciliada';
-            $row=['document'=>$item['number'],'supplier_reference'=>$item['supplier_reference'],'date'=>$item['issue_date'],
+            $row=['reference_check'=>$item['reference_check'],'fiscal_check'=>'Sin cotejo con SUNAT',
+                'provider_credits'=>null,'document'=>$item['number'],'supplier_reference'=>$item['supplier_reference'],'date'=>$item['issue_date'],
                 'provider'=>$item['provider_name']??'Proveedor no identificado',
                 'purchase_type'=>match ((int)$item['type']) {1=>'Mercancías',2=>'Servicios',default=>'No reconocido'},
                 'subtype'=>match ($item['document_subtype']) {'STANDARD'=>'Estándar','RESERVE'=>'Reserva',default=>'No reconocida'},

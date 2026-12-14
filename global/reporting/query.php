@@ -20,6 +20,10 @@ require_once __DIR__ . '/sales-cycle.php';
 require_once __DIR__ . '/purchase-orders.php';
 require_once __DIR__ . '/purchase-invoices.php';
 require_once __DIR__ . '/executive.php';
+require_once __DIR__ . '/receipt-cost.php';
+require_once __DIR__ . '/customers.php';
+require_once __DIR__ . '/aging.php';
+require_once __DIR__ . '/history.php';
 require_once __DIR__ . '/demand-stock.php';
 require_once __DIR__ . '/../reporting.php';
 
@@ -95,12 +99,20 @@ function app_reporting_filters(array $input, array $report): array
 
 function app_reporting_run(PDO $pdo, string $code, array $report, array $filters, bool $export = false): array
 {
+    if (!app_reporting_can_view($report) || ($export && !app_can('reports.export'))) {
+        throw new AppReportingPermissionException('No tienes acceso a esta consulta.');
+    }
     $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
     $pdo->beginTransaction();
 
     try {
         $cutoff = new DateTimeImmutable((string) $pdo->query('SELECT NOW(6)')->fetchColumn(), new DateTimeZone('America/Lima'));
         $data = match ($code) {
+            'R19' => app_reporting_receipt_cost($pdo,$filters,$export),
+            'R23', 'R24' => app_reporting_customers($pdo,$filters,$export,$code==='R24'),
+            'R26', 'R27' => app_reporting_aging($pdo,$filters,$export,$code==='R26'),
+            'R34' => app_reporting_history($pdo,$filters,$export),
+            'R36' => app_reporting_executive($pdo,$filters,$export,true),
             'R32' => app_reporting_executive($pdo, $filters, $export),
             'R35' => app_reporting_demand_stock($pdo, $filters, $export),
             'R33' => app_reporting_kpi_catalog($pdo, $filters, $export),
@@ -387,7 +399,8 @@ function app_reporting_export_pdf(array $result): void
         }
     }
     $pdf = new AppuReportingPdf('L', 'mm', 'A4');
-    $pdf->reportTitle = $result['meta']['report_code'] . ' · ' . $result['meta']['source'];
+    $manager=$result['meta']['report_code']==='R36';
+    $pdf->reportTitle = $manager?'APPU   /   Informe gerencial     '.$result['meta']['filters']['date_from'].'   -   '.$result['meta']['filters']['date_to']:$result['meta']['report_code'] . ' · ' . $result['meta']['source'];
     $pdf->generatedAt = (string) $result['meta']['generated_at'];
     $pdf->SetMargins(8, 10, 8);
     $pdf->SetAutoPageBreak(true, 14);
@@ -398,6 +411,12 @@ function app_reporting_export_pdf(array $result): void
         'Corte: ' . $result['meta']['data_as_of'] . ' · Zona: ' . $result['meta']['timezone'],
         'Cobertura: ' . $result['meta']['state'] . ' · Filtros: ' . json_encode($result['meta']['filters'], JSON_UNESCAPED_UNICODE),
     ];
+    if ($manager) {
+        $metaLines=[$metaLines[1]];
+        // R36 already contains its indicators in the table with source and coverage.
+        $result['kpis']=[];
+        $result['charts']=[];
+    }
     foreach (array_merge($metaLines, $result['warnings']) as $line) {
         $pdf->MultiCell(0, 4, app_reporting_pdf_text($line));
     }
@@ -433,7 +452,7 @@ function app_reporting_export_pdf(array $result): void
     $pageWidth = $pdf->GetPageWidth() - 16;
     // Repeat the first column as a row identifier in each band of a wide report.
     $allColumns = $result['columns'];
-    $bands = count($allColumns) > 5
+    $bands = !$manager && count($allColumns) > 5
         ? array_map(static fn(array $rest) => array_merge([$allColumns[0]], $rest), array_chunk(array_slice($allColumns, 1), 4))
         : [$allColumns];
     foreach ($bands as $bandIndex => $columns) {

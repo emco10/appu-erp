@@ -17,6 +17,14 @@ function purchaseReportBalance(AppQaHttpClient $http,int $order,string $date,int
  $amounts=array_values(array_filter($report['kpis']??[],static fn($kpi)=>$kpi['label']==='Importe pendiente sin IGV' && $kpi['unit']==='PEN'));
  purchaseHttpAssert(count($amounts)===1 && (float)$amounts[0]['value']===(float)$row['pending_value'],
   'R16 no concilia el indicador monetario con el detalle filtrado.');
+ $period='&date_from='.$date.'&date_to='.$date;
+ [$detailStatus,$all]=$http->request('/modules/reportes/consulta.php?report=R16&currency=PEN'.$period);
+ [$seriesStatus,$series]=$http->request('/modules/reportes/consulta.php?report=R33&metric=KPI-C02&purchase_currency=PEN'.$period);
+ $pending=array_values(array_filter($all['kpis'],static fn($x)=>$x['label']==='Importe pendiente sin IGV'));
+ $point=$series['rows'][0]??[];
+ purchaseHttpAssert($detailStatus===200 && $seriesStatus===200 && count($pending)===1 && $pending[0]['value']===$point['value']
+    && $pending[0]['sample_size']===$point['coverage_numerator'] && $point['coverage_denominator']===$all['meta']['total_rows']
+    && str_contains($point['source_path'],'currency=PEN'),'R33 no reproduce la cohorte PEN de R16.');
 }
 function purchaseCrossBalance(AppQaHttpClient $http,string $sku,string $date,int $expectedPending, bool $withoutDestination=false):void
 {
