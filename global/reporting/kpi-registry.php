@@ -73,6 +73,12 @@ function app_reporting_kpi_definitions(): array
          'unit'=>'%','grain'=>'Regla y universo evaluado','denominator'=>'Registros examinados por la regla; N=0 es N/D.',
          'scope'=>'No mezclar ni promediar denominadores de reglas heterogéneas.','source'=>'Controles de calidad por regla y sus universos',
          'availability'=>'Parcial: reglas y denominadores de R31, sin tendencia histórica.'],
+        ['id'=>'KPI-C02','name'=>'Saldo de compras por mes de emisión','domain'=>'Compras','report'=>'R16','permissions'=>['purchases.view','reports.cost.view'],
+         'objective'=>'Cuantificar la base todavía por recibir de cada cohorte de órdenes.',
+         'formula'=>'Suma de la base proporcional pendiente, redondeada por línea conciliada de R16.',
+         'unit'=>'PEN, USD o EUR','grain'=>'Mes de emisión y moneda original','denominator'=>'Líneas consultadas de la misma moneda para medir cobertura.',
+         'scope'=>'Saldo actual de órdenes emitidas en cada mes. No reconstruye saldos al cierre mensual.',
+         'source'=>'Órdenes, detalles, recepciones y movimientos','availability'=>'Depende de la conciliación de cantidades e importes.'],
     ];
     return array_map(static fn(array $item): array => $item + $common, $items);
 }

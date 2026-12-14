@@ -10,6 +10,7 @@ function app_sidebar_catalog(): array
                 'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
                 'm_r31_quality_report' => ['Calidad e integridad', 'tasks', 'reportes/analisis?report=R31'],
                 'm_r33_kpi_catalog' => ['Indicadores de procesos', 'chart-line', 'reportes/analisis?report=R33'],
+                'm_r34_history' => ['Historial de estados', 'history', 'reportes/analisis?report=R34'],
             ]],
             'm_gestion_general' => ['Configuración general', 'cog', 'gestion/index'],
             'm_almacenes' => ['Almacenes', 'warehouse', 'productos/almacenes'],
@@ -51,6 +52,8 @@ function app_sidebar_catalog(): array
                 'm_r05_channels' => ['Ventas por canal', 'chart-bar', 'reportes/analisis?report=R05'],
                 'm_r07_credit_notes' => ['Notas de crédito y devoluciones', 'undo', 'reportes/analisis?report=R07'],
                 'm_r35_demand_stock' => ['Demanda y disponibilidad', 'chart-bar', 'reportes/analisis?report=R35'],
+                'm_r24_concentration' => ['Concentración ABC', 'chart-pie', 'reportes/analisis?report=R24'],
+                'm_r23_activity' => ['Actividad de clientes', 'users', 'reportes/analisis?report=R23'],
                 'm_sales_delivery_analytics' => ['Entregas y cumplimiento', 'truck', [
                     'm_r20_otif' => ['Cumplimiento de entregas', 'chart-bar', 'reportes/analisis?report=R20'],
                     'm_r21_deliveries' => ['Entregas parciales y saldos', 'chart-bar', 'reportes/analisis?report=R21'],
@@ -73,6 +76,7 @@ function app_sidebar_catalog(): array
             'm_costos_entrega' => ['Costos de entrega', 'coins', 'compras/costos-entrega'],
             'm_r16_purchase_orders' => ['Seguimiento de órdenes de compra', 'chart-bar', 'reportes/analisis?report=R16'],
             'm_r17_purchases' => ['Compras por proveedor', 'chart-bar', 'reportes/analisis?report=R17'],
+            'm_r19_cost' => ['Evolución de costos', 'coins', 'reportes/analisis?report=R19'],
         ]],
         'm_almacen' => ['Inventario', 'boxes-stacked', [
             'm_registro_producto' => ['Maestro de artículos', 'cube', 'productos/registro-producto'],
@@ -96,6 +100,8 @@ function app_sidebar_catalog(): array
             'm_cuentas_cobrar' => ['Cuentas por cobrar', 'hand-holding-usd', 'finanzas/cuentas-por-cobrar'],
             'm_cuentas_pagar' => ['Cuentas por pagar', 'file-invoice-dollar', 'finanzas/cuentas-por-pagar'],
             'm_cuentas_general' => ['Resumen financiero', 'chart-bar', 'finanzas/cuentas'],
+            'm_r27_payable' => ['Antigüedad de pagos', 'calendar-alt', 'reportes/analisis?report=R27'],
+            'm_r26_receivable' => ['Antigüedad de cobros', 'calendar-check', 'reportes/analisis?report=R26'],
         ]],
         'm_logistica' => ['Logística', 'truck', [
             'm_incidents' => ['Registrar incidencias', 'exclamation-circle', 'logistica/incidencias'],
@@ -105,6 +111,7 @@ function app_sidebar_catalog(): array
         'm_reportes' => ['Reportes', 'chart-line', [
             'm_report_catalog' => ['Catálogo de reportes', 'chart-line', 'reportes/analisis'],
             'm_r32_executive' => ['Dashboard ejecutivo', 'chart-bar', 'reportes/analisis?report=R32'],
+            'm_r36_management' => ['Informe gerencial', 'file-alt', 'reportes/analisis?report=R36'],
             'm_rpt_clientes' => ['Clientes', 'file-alt', 'reportes/clientes'],
             'm_rpt_productos' => ['Inventario y productos', 'file-alt', 'reportes/productos'],
             'm_ventas_periodo' => ['Análisis de ventas', 'chart-bar', 'reportes/ventas-periodo'],
@@ -148,6 +155,13 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
         }
         if ($permission !== null && app_can($permission)) {
             $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
+                'm_r34_history' => $reportCode === 'R34',
+                'm_r23_activity' => $reportCode === 'R23',
+                'm_r24_concentration' => $reportCode === 'R24',
+                'm_r19_cost' => $reportCode === 'R19',
+                'm_r26_receivable' => $reportCode === 'R26',
+                'm_r27_payable' => $reportCode === 'R27',
+                'm_r36_management' => $reportCode === 'R36',
                 'm_r01_sales' => $reportCode === 'R01',
                 'm_r02_quotations' => $reportCode === 'R02',
                 'm_r03_orders' => $reportCode === 'R03',

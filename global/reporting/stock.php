@@ -73,6 +73,12 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
         }
     }
     if ($valuationMode) {
+        $valuationColumns.=', (SELECT MAX(m.registration_date) FROM tbl_warehouse_movement m
+            WHERE m.product_id=stock.product_id AND m.warehouse_id=stock.warehouse_id
+              AND m.registration_date>=DATE(\'1000-01-01\') AND m.registration_date<=NOW()) AS last_movement';
+        $columns[]=['key'=>'last_movement','label'=>'Último movimiento registrado'];
+        $columns[]=['key'=>'idle_days','label'=>'Días sin movimiento','numeric'=>true];
+        $warnings[]='Los días sin movimiento cuentan desde el último registro de la posición, incluidos ajustes y reversos. Sin capas de entrada y consumo no se puede datar el stock remanente.';
         $columns[] = ['key'=>'age_days','label'=>'Antigüedad física (días)','numeric'=>true];
         $warnings[] = 'La antigüedad física no se calcula: el costo promedio no identifica una capa de recepción para cada unidad. Los tramos de edad quedan N/D hasta contar con trazabilidad suficiente.';
         $warnings[] = 'El valor es el saldo actual registrado; una posición positiva con valor no positivo requiere revisión, sin presumir por sí sola un error. No es una valoración histórica ni un conteo físico.';
@@ -118,6 +124,7 @@ function app_reporting_stock(PDO $pdo, array $filters, bool $export, bool $costA
     foreach ($rows as &$row) {
         if ($valuationMode) {
             $row['age_days']=null;
+            $row['idle_days']=$row['last_movement']===null?null:(new DateTimeImmutable(substr($row['last_movement'],0,10)))->diff(new DateTimeImmutable('today'))->days;
         } else {
             $row['reservation_status']=match (true) {
                 $row['quantity']<0 || $row['reserved_quantity']<0 => 'Saldo negativo',

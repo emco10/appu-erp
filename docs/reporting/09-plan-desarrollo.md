@@ -28,7 +28,8 @@ El primer bloque completa una entrega pequeña ya iniciada. Después se prioriza
 - Bloque 1 completado en QA local con R17 0.2. Ver [evidencia por formato y perfil](04-plan-de-pruebas.md). La conciliación fiscal y las notas de crédito permanecen en el bloque 6.
 - Bloque 2 publicado por el PR 39, commit `7f80cc2`. Se resolvieron las 17 rutas y se verificaron 96 migraciones aplicadas.
 - Bloque 3 publicado en el PR 40, commit `27aab61`. La [conciliación de inventario](10-inventario-trazabilidad.md) documenta los filtros, las reglas, las exclusiones y los casos de QA.
-- Bloque 4 verificado en QA. [Ventas y logística](11-ventas-logistica.md) incluye la cobertura por orden, el detalle de recepción declarada y las pruebas de conciliación. El bloque 5 continúa con compras y analítica.
+- Bloque 4 verificado en QA. [Ventas y logística](11-ventas-logistica.md) incluye la cobertura por orden, el detalle de recepción declarada y las pruebas de conciliación. Publicado en el PR 41.
+- Bloques 5 a 7 verificados en QA. [Compras, analítica y finanzas](12-compras-analitica-finanzas.md) documenta las fuentes, límites y pruebas de los 15 reportes. El catálogo cuenta con 28 códigos. Permanecen pendientes los bloques 8, 9 y la regresión transversal del 10.
 
 ## Verificación por entrega
 

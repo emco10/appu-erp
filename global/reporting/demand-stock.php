@@ -10,9 +10,9 @@ function app_reporting_demand_stock(PDO $pdo, array $filters, bool $export): arr
         'pending_orders'=>'Pendiente de órdenes actuales compartido','uncertain_order_lines'=>'Líneas de orden sin saldo verificable',
         'sales'=>'Unidades facturadas conciliadas (bruto)','unverified_sales_lines'=>'Líneas facturadas sin conciliación',
         'returns'=>'Devoluciones físicas conciliadas','unverified_returns'=>'Devoluciones sin conciliación',
-        'open_purchases'=>'OC pendientes del SKU, sin destino','uncertain_purchase_lines'=>'Líneas de OC sin saldo verificable','coverage'=>'Cobertura',
+        'open_purchases'=>'OC pendientes del SKU, sin destino','uncertain_purchase_lines'=>'Líneas de OC sin saldo verificable','observed_rate'=>'Eventos con faltante (%)','coverage'=>'Cobertura de stock (días)',
         'demand_view'=>'Detalle de demanda','orders_view'=>'Detalle de órdenes','movements_view'=>'Movimientos de inventario','purchases_view'=>'Detalle de compras','sales_view'=>'Detalle de comprobantes'] as $key=>$label) {
-        $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['observations','requested','shortage','stock','reserved','available','pending_orders','uncertain_order_lines','sales','unverified_sales_lines','returns','unverified_returns','open_purchases','uncertain_purchase_lines','coverage'],true)];
+        $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['observations','requested','shortage','stock','reserved','available','pending_orders','uncertain_order_lines','sales','unverified_sales_lines','returns','unverified_returns','open_purchases','uncertain_purchase_lines','observed_rate','coverage'],true)];
     }
     $warnings=[
         'Solo incluye demanda evaluada y registrada expresamente; no representa toda la demanda ni infiere una venta perdida a partir de stock cero.',
@@ -31,7 +31,7 @@ function app_reporting_demand_stock(PDO $pdo, array $filters, bool $export): arr
         'Solo motivos de devolución física con base ERP conciliada y movimientos compatibles se muestran como conciliados; notas financieras no son devoluciones. Si hay evidencia incompatible, el total de la posición es N/D. Las líneas sin SKU identificable no se pueden asignar.',
         'Una devolución puede corresponder a una venta anterior o llegar a otro almacén. No debe restarse automáticamente del volumen facturado del período ni sumarse entre canales.',
         'El Kardex enlazado filtra por fecha de registro del movimiento; las notas y comprobantes se filtran por fecha de emisión, por lo que sus períodos no necesariamente coinciden.',
-        'Cobertura y cuadrantes requieren una política y fuentes verificables; no se calculan todavía.',
+        'La tasa divide los eventos con faltante entre los eventos evaluados. Los días de cobertura requieren un consumo diario representativo que no está acreditado.',
     ];
     $result=['meta'=>['page'=>1,'page_size'=>$filters['page_size'],'total_rows'=>0,'currency'=>null,'state'=>'NOT_COMPUTABLE'],
         'columns'=>$columns,'rows'=>[],'kpis'=>[],'charts'=>[],'warnings'=>$warnings];
@@ -166,6 +166,7 @@ function app_reporting_demand_stock(PDO $pdo, array $filters, bool $export): arr
     foreach ($rows as &$row) {
         $row['channel']=$row['channel_key']!==''?$row['channel_key']:'Sin canal registrado';
         $row['coverage']=null;
+        $row['observed_rate']=$row['observations']?round(100*$row['shortage_events']/$row['observations'],2):null;
         $row['sales']=$salesAvailable && (int)($row['valid_sales_lines']??0)>0?$row['sales_raw']:null;
         $row['returns']=$salesAvailable && $row['unverified_returns']!==null && !(int)$row['unverified_returns']?$row['returns_qty']:null;
         if (!$salesAvailable || $row['valid_sales_lines']===null) $row['unverified_sales_lines']=null;
@@ -209,6 +210,8 @@ function app_reporting_demand_stock(PDO $pdo, array $filters, bool $export): arr
     $result['kpis']=[['label'=>'Posiciones o SKU sin destino','value'=>$total?(int)$stats['positions']:null,'unit'=>'posiciones','sample_size'=>$total],
         ['label'=>'Demandas observadas','value'=>$observations?:null,'unit'=>'eventos','sample_size'=>$observations],
         ['label'=>'Demandas con faltante','value'=>$observations?$shortageEvents:null,'unit'=>'eventos','sample_size'=>$observations]];
+    $result['kpis'][]=['label'=>'Tasa de demanda con faltante','value'=>$observations?round(100*$shortageEvents/$observations,2):null,
+        'unit'=>'%','numerator'=>$shortageEvents,'denominator'=>$observations,'sample_size'=>$observations];
     if (!$export && $observations) {
         $q=$pdo->prepare($cte."SELECT CASE WHEN channel_key='' THEN 'Sin canal registrado' ELSE channel_key END AS label,
             SUM(shortage_events) AS value FROM demand GROUP BY channel_key HAVING SUM(shortage_events)>0 ORDER BY value DESC,channel_key LIMIT 10");

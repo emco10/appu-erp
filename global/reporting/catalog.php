@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/management.php';
 
 require_once __DIR__ . '/../../modules/inventory/stock.php';
 require_once __DIR__ . '/quality-rules.php';
@@ -17,13 +18,13 @@ function app_reporting_movement_types(): array
 
 function app_reporting_catalog(): array
 {
-    return [
+    return app_reporting_management_catalog() + [
         'R32' => [
             'title'=>'Dashboard ejecutivo','group'=>'Gestión y auditoría','permission'=>'dashboard.view',
             'purpose'=>'Consulta indicadores disponibles de ventas, órdenes e inventario según tus permisos.',
-            'source'=>'Servicios de ventas netas, órdenes, inventario y cumplimiento',
-            'definition'=>'Indicadores compartidos con R01, R03, R08 y R20; cada dominio conserva sus criterios y cobertura.',
-            'version'=>'0.1',
+            'source'=>'Ventas, compras, inventario, demanda y cumplimiento',
+            'definition'=>'Indicadores compartidos con R01, R03, R08, R16, R17, R20 y R35; cada dominio conserva sus criterios y cobertura.',
+            'version'=>'0.2',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-29 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
@@ -36,7 +37,7 @@ function app_reporting_catalog(): array
             'purpose'=>'Contrasta demanda observada en el período con el stock actual por artículo y almacén.',
             'source'=>'Observaciones de demanda y existencias por almacén',
             'definition'=>'Eventos y faltantes observados por SKU, almacén y canal; el saldo corresponde al momento de consulta.',
-            'version'=>'0.1',
+            'version'=>'0.2',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-29 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
@@ -50,16 +51,17 @@ function app_reporting_catalog(): array
             'title'=>'Catálogo de indicadores de procesos', 'group'=>'Gestión y auditoría', 'permission'=>'reports.view',
             'purpose'=>'Consulta fichas preliminares y series disponibles de indicadores de tus dominios autorizados.',
             'source'=>'Registro metodológico versionado de indicadores',
-            'definition'=>'Fichas metodológicas y series observadas disponibles; no contiene metas aprobadas.', 'version'=>'0.8',
+            'definition'=>'Fichas metodológicas y series observadas disponibles; no contiene metas aprobadas.', 'version'=>'0.9',
             'filters'=>[
                 'metric'=>['type'=>'select','label'=>'Vista','empty'=>'Fichas metodológicas','options'=>[
                     'KPI-I01'=>'Serie: exactitud de conteo','KPI-I02'=>'Serie: demanda con faltante','KPI-V01'=>'Serie: ventas netas por moneda','KPI-V02'=>'Serie: conversión de cotizaciones','KPI-V03'=>'Serie: respuesta de cotización',
-                    'KPI-L02'=>'Serie: resolución de incidencias','KPI-G01'=>'Serie: trazabilidad documental','KPI-G02'=>'Serie: calidad por regla'],
+                    'KPI-L02'=>'Serie: resolución de incidencias','KPI-G01'=>'Serie: trazabilidad documental','KPI-G02'=>'Serie: calidad por regla','KPI-C02'=>'Serie de compras pendientes sin IGV'],
                     'option_permissions'=>['KPI-I01'=>'inventory.view','KPI-I02'=>'inventory.view','KPI-V01'=>'sales.view','KPI-V02'=>'sales.view','KPI-V03'=>'sales.view','KPI-L02'=>'logistics.view','KPI-G01'=>'reports.audit.view','KPI-G02'=>'reports.audit.view'],
-                    'option_all_permissions'=>['KPI-L02'=>['reports.audit.view']],
+                    'option_all_permissions'=>['KPI-C02'=>['purchases.view','reports.cost.view'],'KPI-L02'=>['reports.audit.view']],
                     'option_any_permissions'=>['KPI-G01'=>['sales.view','purchases.view','logistics.view','finance.view']]],
                 'date_from'=>['type'=>'date','label'=>'Serie desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Serie hasta','offset'=>'today'],
+                'purchase_currency'=>['type'=>'select','label'=>'Moneda de compras','empty'=>'Selecciona una moneda','permission'=>'purchases.view','options'=>['PEN'=>'PEN','USD'=>'USD','EUR'=>'EUR']],
                 'series_currency'=>['type'=>'select','label'=>'Moneda de ventas','empty'=>'Selecciona una moneda','options'=>['PEN'=>'PEN','USD'=>'USD','EUR'=>'EUR'],
                     'permission'=>'sales.view'],
                 'series_maturity'=>['type'=>'select','label'=>'Ventana de cotización','empty'=>'30 días','options'=>['7'=>'7 días','60'=>'60 días','90'=>'90 días'],
@@ -103,7 +105,7 @@ function app_reporting_catalog(): array
             'purpose'=>'Compara la base neta conciliada por canal registrado, mes y moneda.',
             'source'=>'Comprobantes, notas de crédito y campo personalizado de canal',
             'definition'=>'Base ERP conciliada de R01 por canal actual del comprobante; las notas usan el canal actual de su origen.',
-            'version'=>'0.1',
+            'version'=>'0.2',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
@@ -118,7 +120,7 @@ function app_reporting_catalog(): array
             'purpose'=>'Revisa notas de crédito, sus motivos y la cobertura de sus importes.',
             'source'=>'Notas de crédito, comprobantes de origen y estado fiscal registrado',
             'definition'=>'Base sin IGV de notas elegibles según R01, por fecha de emisión y moneda original.',
-            'version'=>'0.1',
+            'version'=>'0.2',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
@@ -203,12 +205,13 @@ function app_reporting_catalog(): array
             'purpose'=>'Consulta la recepción física verificable y el saldo por línea de orden de compra.',
             'source'=>'Órdenes de compra, líneas y recepciones de proveedor registradas',
             'definition'=>'Pendiente verificable = cantidad ordenada menos recepciones físicas registradas atribuibles a la línea.',
-            'version'=>'0.1',
+            'version'=>'0.2',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
                 'q'=>['type'=>'text','label'=>'Orden, proveedor o SKU'],
                 'order_id'=>['type'=>'id','label'=>'Orden de compra (ID)'],
+                'currency'=>['type'=>'select','permission'=>'reports.cost.view','label'=>'Moneda','empty'=>'Todas','options'=>['PEN'=>'PEN','USD'=>'USD','EUR'=>'EUR']],
                 'product_id'=>['type'=>'id','label'=>'Artículo (ID)'],
                 'date_scope'=>['type'=>'select','label'=>'Alcance temporal','empty'=>'Período de emisión',
                     'options'=>['all_open'=>'Todas las órdenes vigentes hasta hoy']],
@@ -224,7 +227,7 @@ function app_reporting_catalog(): array
             'purpose'=>'Analiza facturas de proveedor registradas por período y moneda original.',
             'source'=>'Facturas de proveedor, líneas y proveedores',
             'definition'=>'Base registrada de facturas aprobadas con cabecera y líneas conciliadas; sin sumar órdenes ni recepciones.',
-            'version'=>'0.2',
+            'version'=>'0.3',
             'filters'=>[
                 'date_from'=>['type'=>'date','label'=>'Desde','offset'=>'-89 days'],
                 'date_to'=>['type'=>'date','label'=>'Hasta','offset'=>'today'],
@@ -339,7 +342,7 @@ function app_reporting_catalog(): array
             'purpose'=>'Consulta el valor registrado actual por artículo y almacén y su disponibilidad de antigüedad.',
             'source'=>'Existencias por almacén, valoración y maestro de artículos',
             'definition'=>'Valor de inventario registrado en moneda base al momento de consulta; antigüedad no calculable sin identificación de capas físicas.',
-            'version'=>'0.1',
+            'version'=>'0.2',
             'filters'=>[
                 'warehouse_id'=>['type'=>'warehouse','label'=>'Almacén','empty'=>'Todos'],
                 'q'=>['type'=>'text','label'=>'SKU, nombre o marca'],

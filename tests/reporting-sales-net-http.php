@@ -319,12 +319,18 @@ try {
     $checkCreditEvidence=function(string $expected) use($http,$creditUrl,$key):void {
         [$status,$report]=$http->request($creditUrl);
         $notes=array_values(array_filter($report['rows']??[],static fn($row)=>str_contains($row['document'],$key.'N')));
+        $rate=end($report['kpis']);
+        if ($expected==='Movimientos conciliados') r01_check($rate['numerator']===1 && $rate['denominator']>=1,'R07 perdió la nota conciliada.');
         r01_check($status===200 && count($notes)===1 && ($notes[0]['physical_evidence']??null)===$expected,
             'R07 no coincide con la evidencia de devolución esperada: '.$expected);
     };
     $checkCreditEvidence('Motivo distinto de devolución');
     $pdo->prepare("UPDATE tbl_credit_note SET reason='DEVOLUCION_ITEM' WHERE id=?")->execute([$credits[0]]);
     $checkCreditEvidence('Sin conciliar');
+    [$unitsStatus,$units]=$http->request($channelUrl.'&grain=sku');
+    $returned=array_values(array_filter($units['rows'],static fn($row)=>$row['currency']==='PEN' && (int)$row['product_id']===$product));
+    r01_check($unitsStatus===200 && count($returned)===1 && $returned[0]['returned_units']==1
+        && $returned[0]['net_units']===$returned[0]['gross_units']-1,'R05 perdió la devolución documental del artículo.');
     $pdo->prepare("INSERT INTO tbl_warehouse_movement(type,product_id,warehouse_id,quantity,observation,source_type,source_id,user_id) VALUES(4,?,?,1,'QA','credit_note',?,?)")
         ->execute([$product,$warehouse,$credits[0],$user]);$returnMovements[]=(int)$pdo->lastInsertId();
     $crossUrl='/modules/reportes/consulta.php?'.http_build_query(['report'=>'R35','date_from'=>'2039-03-01','date_to'=>'2039-03-31','q'=>$key]);

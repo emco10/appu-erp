@@ -85,7 +85,7 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
     if ($filters['series_rule']!=='' && (!app_can('reports.audit.view') || !app_can(app_reporting_quality_rules()[$filters['series_rule']]['permission'])
         || !app_reporting_quality_full_scope($filters['series_rule']))) throw new AppReportingPermissionException('No tienes el alcance completo de esta regla.');
     if ($id==='KPI-G02') return app_reporting_kpi_quality_series($pdo,$filters,$export);
-    $sources=['KPI-I01'=>['R10',['inventory.view']],'KPI-I02'=>['R11',['inventory.view']],
+    $sources=['KPI-C02'=>['R16',['purchases.view','reports.cost.view']],'KPI-I01'=>['R10',['inventory.view']],'KPI-I02'=>['R11',['inventory.view']],
         'KPI-V01'=>['R01',['sales.view']],'KPI-V02'=>['R02',['sales.view']],'KPI-V03'=>['R04',['sales.view']],'KPI-L02'=>['R22',['logistics.view','reports.audit.view']],
         'KPI-G01'=>['R30',['reports.audit.view']]];
     if (!isset($sources[$id])) throw new AppReportingPermissionException('No tienes permiso para este indicador.');
@@ -98,18 +98,22 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
         && ($filters['domain']==='' || $filters['domain']===$d['domain'])
         && ($filters['q']==='' || mb_stripos($d['id'].' '.$d['name'].' '.$d['objective'],$filters['q'],0,'UTF-8')!==false)));
     $isMedian=in_array($id,['KPI-L02','KPI-V03'],true);
-    $isAmount=$id==='KPI-V01';
-    $unit=$isAmount?$filters['series_currency']:($isMedian?'horas':'%');
+    $purchase=$id==='KPI-C02';
+    if ($purchase && $filters['purchase_currency']==='') throw new InvalidArgumentException('Selecciona una moneda de compras.');
+    $isAmount=$purchase || $id==='KPI-V01';
+    $unit=$isAmount?($purchase?$filters['purchase_currency']:$filters['series_currency']):($isMedian?'horas':'%');
     $labels=['period_start'=>'Desde','period_end'=>'Hasta','value'=>'Valor ('.$unit.')'];
     $labels += $isAmount ? ['sample_size'=>'Documentos conciliados','coverage_numerator'=>'Documentos conciliados','coverage_denominator'=>'Documentos consultados'] : ($isMedian
         ? ['sample_size'=>'Muestra','coverage_numerator'=>'Duraciones válidas','coverage_denominator'=>$id==='KPI-V03'?'Pares vinculados':'Incidencias resueltas']
         : ['numerator'=>'Numerador','denominator'=>'Denominador']);
     if ($id==='KPI-G01') $labels += ['coverage_numerator'=>'Relaciones evaluables','coverage_denominator'=>'Relaciones visibles'];
+    if ($purchase) $labels=array_replace($labels,['sample_size'=>'Líneas conciliadas','coverage_numerator'=>'Con base','coverage_denominator'=>'Consultadas']);
     $labels += ['state'=>'Estado','source'=>'Reporte fuente','definition_version'=>'Versión metodológica'];
     $columns=[];foreach ($labels as $key=>$label) $columns[]=['key'=>$key,'label'=>$label,'numeric'=>in_array($key,['value','numerator','denominator','sample_size','coverage_numerator','coverage_denominator'],true)];
     $warnings=['Valores observados dentro del universo registrado; no son metas, simulaciones ni cobertura de toda la operación.',
         'Los períodos siguen el calendario de Lima; el primero y el último pueden ser parciales. La consulta refleja el estado actual de las fuentes, no un cierre histórico inmutable.',
         'La ficha corresponde a la última versión registrada, aún sin vigencia aprobada; el filtro de versiones solo afecta las fichas metodológicas.'];
+    if ($purchase) $warnings[]='R16 mide el saldo actual de las órdenes emitidas cada mes. Las recepciones posteriores modifican la serie. La base no incluye IGV.';
     if ($id==='KPI-I01') $warnings[]='R10 usa el corte de sesiones cerradas y líneas efectivamente contadas.';
     if ($id==='KPI-I02') $warnings[]='R11 usa solo demanda evaluada y registrada; las observaciones anuladas se excluyen cuando existe su fuente.';
     if ($id==='KPI-V01') $warnings[]='R01 agrupa por fecha de emisión y moneda seleccionada: bases ERP conciliadas menos notas elegibles, sin IGV ni conversión. La cobertura no incluye monedas no reconocidas y el estado registrado no sustituye XML ni CDR.';
@@ -129,19 +133,20 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
             $startText=$date->format('Y-m-d');$endText=$periodEnd->format('Y-m-d');
             $sourceInput=['date_from'=>$startText,'date_to'=>$endText,'page_size'=>'1'];
             if ($id==='KPI-V02') $sourceInput['maturity']=$filters['series_maturity'];
-            if ($isAmount) $sourceInput['currency']=$filters['series_currency'];
+            if ($isAmount) $sourceInput['currency']=$unit;
             $sourceFilters=app_reporting_filters($sourceInput,app_reporting_catalog()[$source]);
             $measurement=match ($id) {
                 'KPI-I01'=>app_reporting_inventory_count($pdo,$sourceFilters,false,false,true),
                 'KPI-I02'=>app_reporting_demand($pdo,$sourceFilters,false,true),
                 'KPI-V02'=>app_reporting_quotations($pdo,$sourceFilters,false,true),
-                'KPI-V01'=>app_reporting_sales_net($pdo,$sourceFilters,true),
+                'KPI-C02'=>app_reporting_purchase_orders($pdo,$sourceFilters,false),
+                'KPI-V01'=>app_reporting_sales_net($pdo,$sourceFilters,false),
                 'KPI-V03'=>app_reporting_sales_cycle($pdo,$sourceFilters,false),
                 'KPI-L02'=>app_reporting_incidents($pdo,$sourceFilters,false,true),
                 'KPI-G01'=>app_reporting_document_flow($pdo,$sourceFilters,false,true),
             };
             $kpi=$isAmount?null:($measurement['kpis'][0]??null);
-            if ($isAmount) foreach ($measurement['kpis'] as $candidate) if ($candidate['label']==='Base neta ERP conciliada' && $candidate['unit']===$unit) $kpi=$candidate;
+            if ($isAmount) foreach ($measurement['kpis'] as $candidate) if ($candidate['label']===($purchase?'Importe pendiente sin IGV':'Base neta ERP conciliada') && $candidate['unit']===$unit) $kpi=$candidate;
             $hasSource=$measurement['meta']['source_available']??($measurement['meta']['state']!=='NOT_COMPUTABLE');
             $unavailable=$unavailable || !$hasSource;
             $value=$kpi['value']??null;
@@ -149,12 +154,14 @@ function app_reporting_kpi_series(PDO $pdo, array $filters, bool $export): array
             $denominator=$hasSource && !$isMedian && !$isAmount?(int)($kpi['denominator']??0):null;
             $sample=$hasSource?(int)($kpi['sample_size']??$denominator??0):null;
             $coverage=$hasSource && $isMedian?($measurement['kpis'][$id==='KPI-V03'?2:1]??null):null;
-            if ($isAmount && $hasSource) $coverage=$measurement['kpis'][2]??null;
+            if ($isAmount && $hasSource) foreach ($measurement['kpis'] as $card) {
+                if ($card['label']===($purchase?'Cobertura de importes':'Cobertura de documentos')) $coverage=$card;
+            }
             if ($id==='KPI-G01' && $hasSource) $coverage=['numerator'=>$denominator,'denominator'=>$sample];
             $rows[]=['period_start'=>$startText,'period_end'=>$endText,'value'=>$value,'numerator'=>$numerator,'denominator'=>$denominator,
                 'sample_size'=>$sample,'coverage_numerator'=>$coverage['numerator']??null,'coverage_denominator'=>$coverage['denominator']??null,
                 'state'=>!$hasSource?'Fuente no disponible':($value===null
-                    ? ($id==='KPI-V02'?'Sin cohorte elegible':($isAmount && ($coverage['denominator']??0)>0?'Sin documentos conciliados':($id==='KPI-G01' && $sample>0?'Sin relaciones evaluables':'Sin datos'))) : 'Medido'),
+                    ? ($id==='KPI-V02'?'Sin cohorte elegible':($isAmount && ($coverage['denominator']??0)>0?($purchase?'Sin líneas conciliadas':'Sin documentos conciliados'):($id==='KPI-G01' && $sample>0?'Sin relaciones evaluables':'Sin datos'))) : 'Medido'),
                 'source'=>$source,'definition_version'=>$definition['version']];
             if (!$export && $hasSource && app_reporting_can_view(app_reporting_catalog()[$source])) {
                 $link=['report'=>$source,'linked'=>'1','date_from'=>$startText,'date_to'=>$endText];

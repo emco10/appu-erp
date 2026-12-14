@@ -42,6 +42,10 @@ function app_reporting_purchase_orders(PDO $pdo, array $filters, bool $export, b
     if (!empty($filters['product_id'])) { $where.=' AND line.item_id=?'; $params[]=$filters['product_id']; }
     $received=app_purchase_receipt_received_sql('ORDER');
     $currency=app_report_currency_sql('doc.currency');
+    if (!empty($filters['currency'])) {
+        if (!$costAllowed) throw new AppReportingPermissionException('Se requiere acceso a costos.');
+        $where.=" AND {$currency}=?"; $params[]=$filters['currency'];
+    }
     $moneyFields=$costAllowed ? ",{$currency} AS currency,line.item_discounted_total AS line_base,doc.total_purchase AS document_base,
         (SELECT SUM(l.item_discounted_total) FROM tbl_order_detail l WHERE l.order_id=doc.id) AS lines_base,
         (SELECT COUNT(*) FROM tbl_order_detail l WHERE l.order_id=doc.id AND
@@ -134,10 +138,10 @@ function app_reporting_purchase_orders(PDO $pdo, array $filters, bool $export, b
     unset($row);
     $result['rows']=$rows;
     $result['meta']=['page'=>$page,'page_size'=>$size,'total_rows'=>$total,'currency'=>$costAllowed?'Original':null,'state'=>$total?'PARTIAL_COVERAGE':'NO_DATA'];
-    $result['kpis']=[['label'=>'Órdenes de compra','value'=>(int)$stats['orders'],'unit'=>'órdenes'],
-        ['label'=>'Órdenes con saldo verificable pendiente','value'=>(int)$stats['pending_orders'],'unit'=>'órdenes','filter'=>['purchase_state'=>'pending']],
-        ['label'=>'Órdenes vencidas con saldo verificable','value'=>(int)$stats['overdue_orders'],'unit'=>'órdenes','filter'=>['purchase_state'=>'overdue']],
-        ['label'=>'Líneas sin saldo verificable','value'=>(int)$stats['uncertain'],'unit'=>'líneas','sample_size'=>$total,'filter'=>['purchase_state'=>'uncertain']]];
+    $result['kpis']=[['label'=>'Órdenes de compra','value'=>$total?(int)$stats['orders']:null,'sample_size'=>$total,'unit'=>'órdenes'],
+        ['label'=>'Órdenes con saldo verificable pendiente','value'=>$total?(int)$stats['pending_orders']:null,'unit'=>'órdenes','filter'=>['purchase_state'=>'pending']],
+        ['label'=>'Órdenes vencidas con saldo verificable','value'=>$total?(int)$stats['overdue_orders']:null,'unit'=>'órdenes','filter'=>['purchase_state'=>'overdue']],
+        ['label'=>'Líneas sin saldo verificable','value'=>$total?(int)$stats['uncertain']:null,'unit'=>'líneas','sample_size'=>$total,'filter'=>['purchase_state'=>'uncertain']]];
     if ($costAllowed && $total) {
         $q=$pdo->prepare($cte."SELECT currency,COUNT(*) AS n,
             SUM(ROUND(line_base*(ordered-observed_received)/ordered,2)) AS pending_total FROM filtered
@@ -149,7 +153,7 @@ function app_reporting_purchase_orders(PDO $pdo, array $filters, bool $export, b
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $group) {
             $covered+=(int)$group['n'];
             $result['kpis'][]=['label'=>'Importe pendiente sin IGV',
-                'value'=>round((float)$group['pending_total'],2),'unit'=>$group['currency'],'sample_size'=>(int)$group['n']];
+                'value'=>round((float)$group['pending_total'],2),'unit'=>$group['currency'],'sample_size'=>(int)$group['n'],'filter'=>['currency'=>$group['currency']]];
         }
         $result['kpis'][]=['label'=>'Cobertura de importes','value'=>round(100*$covered/$total,2),
             'unit'=>'%','numerator'=>$covered,'denominator'=>$total];
