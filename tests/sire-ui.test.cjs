@@ -10,10 +10,10 @@ test('SIRE conserva comillas de una respuesta como datos sin inyectar atributos 
   const t=await create();try{
     const payload='123456789012" autofocus onfocus="window.__xss=1';
     t.$('#sire-tickets').trigger('click');
-    t.requests.at(-1).deferred.resolve({data:{tickets:[{ticket:payload,period:payload,can_download:true,status:'completed',status_description:'Terminado',files:[{name:'file.zip'}]}],pagination:{total:1}}});
+    t.requests.at(-1).deferred.resolve({data:{tickets:[{ticket:payload,period:t.$('#sire-period').val().replace('-',''),can_download:true,status:'completed',status_description:'Terminado',files:[{name:'file.zip'}]}],pagination:{total:1}}});
     const button=t.$('[data-sire-download]');
     assert.equal(button.attr('data-ticket'),payload);
-    assert.equal(button.attr('data-period'),payload);
+    assert.equal(button.attr('data-period'),t.$('#sire-period').val().replace('-',''));
     assert.equal(t.$('#sire-ticket-table [onfocus],#sire-ticket-table [autofocus]').length,0);
     assert.equal(t.window.__xss,undefined);
   }finally{t.dom.window.close();}
@@ -194,5 +194,64 @@ test('SIRE descarta el ZIP si se cambia de período durante la descarga', async 
     await t.flush();
     assert.equal(created, false);
     assert.match(t.$('#sire-status').text(), /Selección actualizada/);
+  } finally { t.dom.window.close(); }
+});
+
+test('RCE diferencia el CSV anterior, la solicitud nueva y la propuesta TXT sin otro envío', async () => {
+  const t = await create();
+  try {
+    const base = { book:'080000', period:'202610', process_code:'10', status:'completed', can_download:true };
+    const old = { ...base, ticket:'20260300000130', files:[{name:'old.zip',format:'CSV'}], can_preview:false };
+    const fresh = { ...base, ticket:'20260300000131', files:[{name:'new.zip',format:'TXT'}], can_preview:true };
+    t.$('#sire-period').val('2026-10');
+    t.$('#sire-tickets').trigger('click');
+    t.requests[0].deferred.resolve({data:{book:base.book,tickets:[old]}});
+    const text = () => t.$('#sire-ticket-table tbody').text();
+    assert.match(text(),/CSV · Solo descarga/);
+    t.$('#sire-export').trigger('click');
+    assert.equal(t.requests[1].data.book,base.book);
+    t.requests[1].deferred.resolve({data:{book:base.book,period:base.period,ticket:fresh.ticket}});
+    assert.ok(!text().includes(old.ticket) && text().includes(fresh.ticket));
+    assert.equal(t.$('#sire-download').prop('disabled'),true);
+    assert.equal(t.requests.length,2);
+    for (const rows of [[old],[fresh,old]]) {
+      t.$('#sire-tickets').trigger('click');
+      t.requests.at(-1).deferred.resolve({data:{book:base.book,tickets:rows}});
+      assert.equal(t.$('#sire-proposal').prop('disabled'),rows.length===1);
+    }
+    assert.match(text(),/Solicitado ahora/);
+    assert.match(text(),/RCE · 10\/2026/);
+    t.$('#sire-proposal').trigger('click');
+    assert.equal(t.requests.at(-1).data.ticket,fresh.ticket);
+    t.requests.at(-1).deferred.resolve({data:{...fresh,columns:['Periodo'],records:[['202610']],pagination:{total:1}}});
+    assert.match(t.$('#sire-source').text(),/RCE.*20260300000131/);
+    t.$('#sire-book').val('140000').trigger('change');
+    assert.equal(text()+t.$('#sire-source,#sire-context,#sire-proposal-table').text(),'');
+    assert.equal(t.requests.filter(r=>r.method==='POST').length,1);
+  } finally { t.dom.window.close(); }
+});
+
+test('SIRE rechaza filas, propuestas y respuestas de otro contexto y rotula los ZIP conjuntos', async () => {
+  const t = await create();
+  try {
+    t.$('#sire-period').val('2026-10');
+    const row = { book:'080000',period:'202610',ticket:'20260200000130',status:'completed',can_download:true,
+      process_code:'5',files:[{name:'a.zip',label:'RCE 8.4'},{name:'b.zip',label:'RCE 8.5 · No domiciliados'}] };
+    for (const wrong of [{book:'140000'},{period:'202609'},{period:'" onfocus="bad'}]) {
+      t.$('#sire-tickets').trigger('click');
+      t.requests.at(-1).deferred.resolve({data:{book:row.book,tickets:[{...row,...wrong}]}});
+      assert.match(t.$('#sire-status').text(),/no coincide/);
+      assert.equal(t.$('#sire-ticket-table tbody button').length,0);
+    }
+    t.$('#sire-tickets').trigger('click');
+    t.requests.at(-1).deferred.resolve({data:{book:row.book,tickets:[row]}});
+    assert.match(t.$('[data-sire-download="1"]').text(),/RCE 8.5/);
+    t.$('#sire-ticket').val('20260300000132').trigger('input');
+    for (const wrong of [{book:'140000'},{period:'202612'},{ticket:'20260300000133'}]) {
+      t.$('#sire-proposal').trigger('click');
+      t.requests.at(-1).deferred.resolve({data:{...wrong,columns:['Registro'],records:[['inconsistente']]}});
+      assert.equal(t.$('#sire-proposal-table').text(),'');
+      assert.match(t.$('#sire-status').text(),/no coincide/);
+    }
   } finally { t.dom.window.close(); }
 });
