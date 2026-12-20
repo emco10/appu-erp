@@ -2593,15 +2593,15 @@
       "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/sire/download.php",
-      "fingerprint": "52a650664894db3d31c48c12beeea93593f53f84f606460f7d564216f72a5f69",
-      "source_sha256": "29946899a2b199b14458337b6440ebd681e6be153d4d19ec25f96058d407f029",
-      "reviewed_commit": "4c859d1ec7345f5d699ed23de935e740508fc00a",
+      "fingerprint": "93da84c401d3d8d741362aba609ff175704f75da7db052999373bd22a95646a7",
+      "source_sha256": "e9120a1998a9adef00ecec7f9a79317253e1c56e6a12a58ba283c6313a3382eb",
+      "reviewed_commit": "35183ae6310b44ca8a75f0bde427a34bf5f421c8",
       "scanner_version": "1.184.0",
       "id": "php-final-083",
       "disposition": "false_positive",
-      "reviewer": "Codex /root/audit_erp independent source review; /root/security_finalize verification; /root final approval",
-      "reviewed_on": "2026-11-07",
-      "rationale": "Output is a fixed-MIME attachment, with allowlisted filename, base64/size and SHA256 checks and nosniff. SIRE additionally checks ZIP magic. This is an intentional artifact download, not HTML output.",
+      "reviewer": "Codex SIRE output review",
+      "reviewed_on": "2026-12-20",
+      "rationale": "The endpoint returns validated binary bytes as an application/zip attachment with a restricted filename and nosniff. Only the internal API supplies bytes. Strict base64, 20 MiB size limit, exact local ZIP header (optionally preceded by the spanning marker) and SHA-256 verification precede output. Request parameters cannot supply HTML or attachment headers.",
       "dependencies": [
         {
           "path": "global/connection.php",
@@ -2612,7 +2612,7 @@
           "sha256": "f898dda886633cd1bc2124f107dc0becadca3760f93c01af491ae4d38be33d11"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below.",
+      "dependency_review": "Rechecked session and permission gates and rehashed dependencies and evidence at 35183ae. The offline HTTP test passed for the ordinary header and was also run with a marked ZIP fixture, including invalid digest and unsafe filename cases.",
       "evidence": [
         {
           "path": "tests/sire-bff-http.php",
@@ -2624,7 +2624,8 @@
           "sha256": "2b27b0d868e8b1f9fab6482bb065cb60dca6f8e13d3760703c6b6c0e3760c200",
           "description": "Committed offline CPE artifact/state HTTP regression validates projected state data and exact XML/CDR MIME, byte length and download behavior."
         }
-      ]
+      ],
+      "analysis_run": "50674273520"
     },
     {
       "engine": "semgrep",
@@ -6651,302 +6652,6 @@
         {
           "path": "tests/security-datatables-ui.test.cjs",
           "sha256": "f8b9159bbb9569f7cc54980b43ce5c10ffea7b8712976c11fc181c4126c86fc7",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/sire.js",
-      "fingerprint": "64e0a65199ec0c4d472e7e61c8fee605e34f41b676bc18b7951f861aeed9966b",
-      "source_sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-64e0a65199ec0c4d",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
-      "rationale": "ajax/sire.js:40: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Every variable value passed into these table/period HTML strings uses the local escape() helper, which escapes &, <, >, double and single quotes. Button index is generated locally; ticket/period attributes are escaped independently.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/sire.js",
-          "sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/sire-ui.test.cjs",
-          "sha256": "e34e59d587599cd29304eec74ddd8bfb3f941e388361202188a71755924b08cc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/sire.js",
-      "fingerprint": "5fbb4fd9fa2c64178e90a77de97dc1571d9d651fd641c67be85a50a5530c5f45",
-      "source_sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-5fbb4fd9fa2c6417",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
-      "rationale": "ajax/sire.js:40: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Every variable value passed into these table/period HTML strings uses the local escape() helper, which escapes &, <, >, double and single quotes. Button index is generated locally; ticket/period attributes are escaped independently.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/sire.js",
-          "sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/sire-ui.test.cjs",
-          "sha256": "e34e59d587599cd29304eec74ddd8bfb3f941e388361202188a71755924b08cc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/sire.js",
-      "fingerprint": "3f46169cb3ff1fe1354b291b6c3c4a6c0978e8943b0ea0f2a3c842f11fb391a5",
-      "source_sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-3f46169cb3ff1fe1",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
-      "rationale": "ajax/sire.js:52: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Every variable value passed into these table/period HTML strings uses the local escape() helper, which escapes &, <, >, double and single quotes. Button index is generated locally; ticket/period attributes are escaped independently.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/sire.js",
-          "sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/sire-ui.test.cjs",
-          "sha256": "e34e59d587599cd29304eec74ddd8bfb3f941e388361202188a71755924b08cc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/sire.js",
-      "fingerprint": "e8081b2f95ccb62f2af91b89a8f5b4c496f2a51f5f9e210d2e62f872b5d8d0ba",
-      "source_sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-e8081b2f95ccb62f",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
-      "rationale": "ajax/sire.js:52: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Every variable value passed into these table/period HTML strings uses the local escape() helper, which escapes &, <, >, double and single quotes. Button index is generated locally; ticket/period attributes are escaped independently.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/sire.js",
-          "sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/sire-ui.test.cjs",
-          "sha256": "e34e59d587599cd29304eec74ddd8bfb3f941e388361202188a71755924b08cc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/sire.js",
-      "fingerprint": "b66340066ce0bb83d01f522b6f33cbd8caf37ddfc317f4299e4b1403d66310f7",
-      "source_sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-b66340066ce0bb83",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
-      "rationale": "ajax/sire.js:53: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Every variable value passed into these table/period HTML strings uses the local escape() helper, which escapes &, <, >, double and single quotes. Button index is generated locally; ticket/period attributes are escaped independently.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/sire.js",
-          "sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/sire-ui.test.cjs",
-          "sha256": "e34e59d587599cd29304eec74ddd8bfb3f941e388361202188a71755924b08cc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/sire.js",
-      "fingerprint": "97dbd800839e8f626c30664f5477e2fcd12a20c5174fa775b2b83d91bb2f6884",
-      "source_sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-97dbd800839e8f62",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
-      "rationale": "ajax/sire.js:53: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Every variable value passed into these table/period HTML strings uses the local escape() helper, which escapes &, <, >, double and single quotes. Button index is generated locally; ticket/period attributes are escaped independently.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/sire.js",
-          "sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/sire-ui.test.cjs",
-          "sha256": "e34e59d587599cd29304eec74ddd8bfb3f941e388361202188a71755924b08cc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/sire.js",
-      "fingerprint": "4d3927068f1b6472aafe839858272d7d3d1e7f2e678be224e4b1178266d8e52c",
-      "source_sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-4d3927068f1b6472",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
-      "rationale": "ajax/sire.js:79: The flagged insertion uses a constructed DOM/jQuery node, literal markup, or a template whose variable fields are text/attribute encoded; raw user/provider HTML is not passed through this occurrence. Every variable value passed into these table/period HTML strings uses the local escape() helper, which escapes &, <, >, double and single quotes. Button index is generated locally; ticket/period attributes are escaped independently.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/sire.js",
-          "sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/sire-ui.test.cjs",
-          "sha256": "e34e59d587599cd29304eec74ddd8bfb3f941e388361202188a71755924b08cc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/sire.js",
-      "fingerprint": "05032736379c704f0a4e21f51eb5d12f4972e3a26464f018ed14b068aae3840a",
-      "source_sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-05032736379c704f",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        }
-      ],
-      "dependency_review": "The pinned footer fixes the jQuery/helper load order and escaping contract; any adapter/API dependencies listed determine the provenance of selector/template values. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
-      "rationale": "ajax/sire.js:79: The presence of html() requires a context review, not an exploit conclusion. The flagged value is a fixed template or is built from escaped/status-helper output under the dependencies below. Every variable value passed into these table/period HTML strings uses the local escape() helper, which escapes &, <, >, double and single quotes. Button index is generated locally; ticket/period attributes are escaped independently.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/sire.js",
-          "sha256": "38265cc0a6043cfb39eb1d0650a4de8d267e959da15d2f381e65f0efafa0f142",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/sire-ui.test.cjs",
-          "sha256": "e34e59d587599cd29304eec74ddd8bfb3f941e388361202188a71755924b08cc",
           "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
         }
       ]
