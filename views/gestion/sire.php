@@ -14,14 +14,14 @@ if (!function_exists('app_can') || !app_can('management.view')) { http_response_
         <div class="form-group col-md-3"><label for="sire-period">Período</label><input id="sire-period" type="month" class="form-control" required></div>
         <div class="form-group col-md-6"><button type="button" class="btn btn-outline-primary mr-1 mb-1" id="sire-periods">Consultar períodos</button><button type="submit" class="btn btn-primary mr-1 mb-1" id="sire-tickets">Consultar tickets</button><button type="button" class="btn btn-outline-success mb-1" id="sire-export">Solicitar exportación</button></div>
       </form>
-      <small class="text-muted">Solicitar una exportación prepara un archivo de consulta en SUNAT. Esta pantalla no acepta propuestas ni genera o presenta libros.</small>
+      <small class="text-muted">Consulta los tickets antes de solicitar otra exportación. Una solicitud nueva prepara un TXT en SUNAT. Esta pantalla no acepta propuestas ni genera o presenta libros.</small>
       <div id="sire-period-list" class="mt-3"></div>
     </div></div>
-    <div class="card"><div class="card-header"><h2 class="card-title">Tickets del período</h2></div><div class="card-body">
-      <div class="table-responsive"><table class="table table-sm" id="sire-ticket-table"><thead><tr><th>Ticket</th><th>Período</th><th>Proceso</th><th>Estado</th><th>Descarga</th><th>Propuesta</th></tr></thead><tbody><tr><td colspan="6" class="text-muted">Pulsa Consultar tickets para obtener los resultados.</td></tr></tbody></table></div>
+    <div class="card"><div class="card-header"><h2 class="card-title">Tickets del período <span id="sire-context" class="font-weight-bold ml-2"></span></h2></div><div class="card-body">
+      <div class="table-responsive"><table class="table table-sm" id="sire-ticket-table"><thead><tr><th>Ticket</th><th>Libro y período</th><th>Proceso</th><th>Estado</th><th>Descarga</th><th>Propuesta</th></tr></thead><tbody><tr><td colspan="6" class="text-muted">Pulsa Consultar tickets para obtener los resultados.</td></tr></tbody></table></div>
       <div class="d-flex align-items-center"><button id="sire-ticket-prev" type="button" class="btn btn-sm btn-outline-secondary" disabled>Anterior</button><span id="sire-ticket-page" class="mx-3"></span><button id="sire-ticket-next" type="button" class="btn btn-sm btn-outline-secondary" disabled>Siguiente</button></div>
     </div></div>
-    <div class="card"><div class="card-header"><h2 class="card-title">Vista de la propuesta</h2></div><div class="card-body">
+    <div class="card"><div class="card-header"><h2 class="card-title">Vista de la propuesta <span id="sire-source" class="font-weight-bold ml-2"></span></h2></div><div class="card-body">
       <div class="form-row align-items-end">
         <div class="form-group col-md-5"><label for="sire-ticket">Ticket de exportación</label><input id="sire-ticket" aria-describedby="sire-hint" class="form-control" inputmode="numeric" maxlength="14" placeholder="Selecciona un ticket o escribe su número"></div>
         <div class="form-group col-md-3"><label for="sire-per-page">Filas por página</label><select id="sire-per-page" class="form-control"><option value="50">50</option><option value="100">100</option><option value="200">200</option></select></div>
