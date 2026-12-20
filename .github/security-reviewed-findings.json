@@ -8698,9 +8698,9 @@
       "path": "plugins/datatables/jquery.dataTables.js",
       "fingerprint": "db05a596880618c26a544bdd2b49d392f9750db2863b7319e494bca66954a802",
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
-      "scanner_version": "2.27.6",
+      "scanner_version": "2.27.7",
       "id": "vendor-datatables-db05a596880618c2",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8779,9 +8779,9 @@
           "sha256": "ab39a7f6009ad31a2781ff124756fe9f954ff9483f3ad66a26a545f9bc5a32d4"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 1521. Both findings are distinct spans of the same _stripHtml return chain (the complete-tag replace and following incomplete-script replace). The sole call is _htmlNumeric at 1427; its result is checked by _isNumber for column type detection. No sanitized return is used as display HTML. Incomplete stripping is therefore not relied on as an output security boundary.",
       "disposition": "vendor_reviewed",
       "evidence": [
@@ -8801,7 +8801,7 @@
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
       ],
-      "analysis_run": 49058776034
+      "analysis_run": "50674273520"
     },
     {
       "engine": "codeql",
@@ -8809,9 +8809,9 @@
       "path": "plugins/datatables/jquery.dataTables.js",
       "fingerprint": "7337c1c902ec73428bb2dc94ba55784542b6da144d27d7f53ea53c6288f8c205",
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
-      "scanner_version": "2.27.6",
+      "scanner_version": "2.27.7",
       "id": "vendor-datatables-7337c1c902ec7342",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -8890,9 +8890,9 @@
           "sha256": "ab39a7f6009ad31a2781ff124756fe9f954ff9483f3ad66a26a545f9bc5a32d4"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 1521. Both findings are distinct spans of the same _stripHtml return chain (the complete-tag replace and following incomplete-script replace). The sole call is _htmlNumeric at 1427; its result is checked by _isNumber for column type detection. No sanitized return is used as display HTML. Incomplete stripping is therefore not relied on as an output security boundary.",
       "disposition": "vendor_reviewed",
       "evidence": [
@@ -8912,7 +8912,7 @@
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
       ],
-      "analysis_run": 49058776034
+      "analysis_run": "50674273520"
     },
     {
       "engine": "codeql",
@@ -8920,9 +8920,9 @@
       "path": "plugins/datatables/jquery.dataTables.js",
       "fingerprint": "6ae974eda02be8103444ef49c13c1da00acae4aab720744ab1eba9daf042e730",
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
-      "scanner_version": "2.27.6",
+      "scanner_version": "2.27.7",
       "id": "vendor-datatables-6ae974eda02be810",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9001,9 +9001,9 @@
           "sha256": "ab39a7f6009ad31a2781ff124756fe9f954ff9483f3ad66a26a545f9bc5a32d4"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 5958. _fnGetMaxLenString strips tags only to compare .length and returns maxIdx, an integer row index. _fnGetWidestNode uses the original display renderer for the selected row, not this stripped text. The application data-column renderers escape display output and the DOM sink regression exercises deferred width calculation.",
       "disposition": "vendor_reviewed",
       "evidence": [
@@ -9023,7 +9023,7 @@
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
       ],
-      "analysis_run": 49058776034
+      "analysis_run": "50674273520"
     },
     {
       "engine": "codeql",
@@ -9031,9 +9031,9 @@
       "path": "plugins/datatables/jquery.dataTables.js",
       "fingerprint": "4bd2d1d1f8911717895d509ae31b7f9d5d1c956281762699898496dab5c190dc",
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
-      "scanner_version": "2.27.6",
+      "scanner_version": "2.27.7",
       "id": "vendor-datatables-4bd2d1d1f8911717",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9112,9 +9112,9 @@
           "sha256": "ab39a7f6009ad31a2781ff124756fe9f954ff9483f3ad66a26a545f9bc5a32d4"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 6209. _fnSortAria strips header formatting for an accessibility label, then passes the result to th.setAttribute(\"aria-label\", label) at 6235. No HTML parser is involved in setting this attribute. The DOM regression verifies literal malicious-looking header text remains an attribute value and creates no element.",
       "disposition": "vendor_reviewed",
       "evidence": [
@@ -9134,7 +9134,7 @@
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
       ],
-      "analysis_run": 49058776034
+      "analysis_run": "50674273520"
     },
     {
       "engine": "codeql",
@@ -9142,9 +9142,9 @@
       "path": "plugins/datatables/jquery.dataTables.js",
       "fingerprint": "18458a854a6ffdb2ea5fc1254d64df8220de95d87f116249e075e6cfbeb0ed72",
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
-      "scanner_version": "2.27.6",
+      "scanner_version": "2.27.7",
       "id": "vendor-datatables-18458a854a6ffdb2",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9223,9 +9223,9 @@
           "sha256": "ab39a7f6009ad31a2781ff124756fe9f954ff9483f3ad66a26a545f9bc5a32d4"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 15057. DataTable.ext.type.search.html formats search-cache text, called via _fnGetCellData(type=filter) at 2831 before _fnFilterData. Application raw-data columns use render.text for display AND filter; prebuilt status/badge values are escaped by the pinned helper. The DOM regression forces html type, entity/malformed/array samples and smart search while instrumenting every Element.innerHTML setter, with zero raw dangerous tags.",
       "disposition": "vendor_reviewed",
       "evidence": [
@@ -9245,7 +9245,7 @@
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
       ],
-      "analysis_run": 49058776034
+      "analysis_run": "50674273520"
     },
     {
       "engine": "codeql",
@@ -9253,9 +9253,9 @@
       "path": "plugins/datatables/jquery.dataTables.js",
       "fingerprint": "f0685907220c2a2c245372a2b47c3bc07dc9f7a3fb400bd3d9693cff0725d898",
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
-      "scanner_version": "2.27.6",
+      "scanner_version": "2.27.7",
       "id": "vendor-datatables-f0685907220c2a2c",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9334,9 +9334,9 @@
           "sha256": "ab39a7f6009ad31a2781ff124756fe9f954ff9483f3ad66a26a545f9bc5a32d4"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 15158. The html-pre function returns a lowercase sorting key only. _fnSortData caches it for comparisons and row ordering; it is not returned as cell display output. The pinned DOM regression exercises order and deferred sizing using untrusted-looking values with the actual vendor renderer.",
       "disposition": "vendor_reviewed",
       "evidence": [
@@ -9356,7 +9356,7 @@
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
       ],
-      "analysis_run": 49058776034
+      "analysis_run": "50674273520"
     },
     {
       "engine": "codeql",
@@ -9364,9 +9364,9 @@
       "path": "plugins/datatables/jquery.dataTables.js",
       "fingerprint": "483477a8b7141b7563d64089f76ece680f02eadd3397b8ebdd739c7cee563edb",
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
-      "scanner_version": "2.27.6",
+      "scanner_version": "2.27.7",
       "id": "vendor-datatables-483477a8b7141b75",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9445,9 +9445,9 @@
           "sha256": "ab39a7f6009ad31a2781ff124756fe9f954ff9483f3ad66a26a545f9bc5a32d4"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 4595. word.replace removes a quote for smart-search tokenization after _fnEscapeRegex has escaped the user search (unless the caller explicitly opts into regex). The result is passed to new RegExp, never to an HTML/JavaScript parser; removing every quote is not a necessary XSS boundary. Own callers use ordinary search, not attacker-supplied regex mode.",
       "disposition": "vendor_reviewed",
       "evidence": [
@@ -9467,7 +9467,7 @@
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
       ],
-      "analysis_run": 49058776034
+      "analysis_run": "50674273520"
     },
     {
       "engine": "codeql",
@@ -9475,9 +9475,9 @@
       "path": "plugins/datatables/jquery.dataTables.js",
       "fingerprint": "6bcfbb0871daafc878950899465e8c3bf7af79d8e943661dfe3e89b106452b7a",
       "source_sha256": "ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8",
-      "scanner_version": "2.27.6",
+      "scanner_version": "2.27.7",
       "id": "vendor-datatables-6bcfbb0871daafc8",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
       "dependencies": [
         {
           "path": "views/template/footer.php",
@@ -9556,9 +9556,9 @@
           "sha256": "ab39a7f6009ad31a2781ff124756fe9f954ff9483f3ad66a26a545f9bc5a32d4"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: The DataTables vendor bytes, selector arguments, static action markup and text encoders are unchanged. The new date branch returns a sort key only for type and sort. Display still uses the DataTables text renderer. The confirmation uses a fixed dialog text. The expanded UI tests exercise both changes.",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "Official unmodified DataTables1.13.11 SHA256 ff925c9eb47d6a57c4ed3755ec07456e44b793dfb02e3ce4ee5e59e298aba9c8, exact occurrence at 8436. The colon escape is used when restoring loaded.childRows into api.rows(), not jQuery HTML creation. Application first-party sources do not enable stateSave/stateLoad, customize rowId, or invoke row.child. The committed evidence test asserts default bStateSave=false and standard rowId and scans every first-party ajax/js/views/modules/global file so introducing any such integration fails and requires a new review. Even inside the vendor selector path, # IDs first use settings.aIds lookup at8153, then $(existingNodes).filter(selector) at8175; this occurrence does not construct DOM from a string.",
       "disposition": "vendor_reviewed",
       "evidence": [
@@ -9578,7 +9578,7 @@
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
       ],
-      "analysis_run": 49058776034
+      "analysis_run": "50674273520"
     },
     {
       "id": "vendor-context-menu-1895c5c6016f0f49",
@@ -9587,10 +9587,10 @@
       "path": "plugins/context-menu/jquery.contextMenu.js",
       "fingerprint": "1895c5c6016f0f492feabff03ac05ed4d0243fff33f4fd1d8f66477106dd09d5",
       "source_sha256": "53040768b35cb59d6af65d42bf663dabeb50e9d5333aa60af19478a1edcb3d6c",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "scanner_version": "2.27.6",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
+      "scanner_version": "2.27.7",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "The actual deployed plugin is jquery.contextMenu.min.js. Its equivalent source $.fn.contextMenu wrapper overwrites operation.context with the existing table jQuery collection before calling $.contextMenu(create, operation). All five APPU initializers select literal table IDs and provide only local menu options. At this occurrence o.context is that collection, not provider or record HTML. The review is conditional on these exact callers; the regression scans all first-party directories and rejects new consumers or context/build/position overrides.",
       "disposition": "vendor_reviewed",
       "dependencies": [
@@ -9631,14 +9631,15 @@
           "sha256": "702c1e65c53b0ea1e33e64c8f59de9ee5f13125d6b781d2faebc883033af6070"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
       "evidence": [
         {
           "path": "tests/security-context-menu-ui.test.cjs",
           "sha256": "6340d1de057926e76c7a9d2eadd30effa692b2f5eae4d03ffcf0b4eeec08a769",
           "description": "Fourteen real-plugin tests: HTML-of regression and supported positioning; all five actual menu configurations on both minified and unminified plugins, with DOM context, labels/actions and true destroy registry removal; consumer/option invariant and source-map provenance."
         }
-      ]
+      ],
+      "analysis_run": "50674273520"
     },
     {
       "id": "vendor-context-menu-44cfae4f58c8db99",
@@ -9647,10 +9648,10 @@
       "path": "plugins/context-menu/jquery.contextMenu.js",
       "fingerprint": "44cfae4f58c8db99310cf0682d47bc8642888476d25f186b66de4cbb20d45e5a",
       "source_sha256": "53040768b35cb59d6af65d42bf663dabeb50e9d5333aa60af19478a1edcb3d6c",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "scanner_version": "2.27.6",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
+      "scanner_version": "2.27.7",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "After the immediately preceding normalization, o.context equals $context.get(0), an existing DOM table node. The jQuery expression here checks that node against document; it does not parse a string. The wrapper/callers and live minified-plugin regression prove the current DOM provenance. No assertion is made that arbitrary untrusted plugin configuration is safe.",
       "disposition": "vendor_reviewed",
       "dependencies": [
@@ -9691,14 +9692,15 @@
           "sha256": "702c1e65c53b0ea1e33e64c8f59de9ee5f13125d6b781d2faebc883033af6070"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
       "evidence": [
         {
           "path": "tests/security-context-menu-ui.test.cjs",
           "sha256": "6340d1de057926e76c7a9d2eadd30effa692b2f5eae4d03ffcf0b4eeec08a769",
           "description": "Fourteen real-plugin tests: HTML-of regression and supported positioning; all five actual menu configurations on both minified and unminified plugins, with DOM context, labels/actions and true destroy registry removal; consumer/option invariant and source-map provenance."
         }
-      ]
+      ],
+      "analysis_run": "50674273520"
     },
     {
       "id": "vendor-context-menu-071a40dade5df8fc",
@@ -9707,10 +9709,10 @@
       "path": "plugins/context-menu/jquery.contextMenu.js",
       "fingerprint": "071a40dade5df8fc6390b22a41b3e65552fe5c101462cfc217f9864421172fe3",
       "source_sha256": "53040768b35cb59d6af65d42bf663dabeb50e9d5333aa60af19478a1edcb3d6c",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "scanner_version": "2.27.6",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
+      "scanner_version": "2.27.7",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "The destroy branch captures context from the already-normalized o.context DOM node. The .is(o.selector) predicate compares that existing node with a locally configured selector (tbody tr), not attacker HTML. APPU removes menus through contextMenu(destroy) on an existing DOM collection; actual menu destruction is exercised for all five first-party initializers. New contexts/selectors/callers require re-review.",
       "disposition": "vendor_reviewed",
       "dependencies": [
@@ -9751,14 +9753,15 @@
           "sha256": "702c1e65c53b0ea1e33e64c8f59de9ee5f13125d6b781d2faebc883033af6070"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
       "evidence": [
         {
           "path": "tests/security-context-menu-ui.test.cjs",
           "sha256": "6340d1de057926e76c7a9d2eadd30effa692b2f5eae4d03ffcf0b4eeec08a769",
           "description": "Fourteen real-plugin tests: HTML-of regression and supported positioning; all five actual menu configurations on both minified and unminified plugins, with DOM context, labels/actions and true destroy registry removal; consumer/option invariant and source-map provenance."
         }
-      ]
+      ],
+      "analysis_run": "50674273520"
     },
     {
       "id": "vendor-patched-position-05410685be40c470",
@@ -9767,10 +9770,10 @@
       "path": "plugins/context-menu/jquery.ui.position.js",
       "fingerprint": "05410685be40c470d713f4eace8eab385a1a9c233964750fa24b30efbb84dda9",
       "source_sha256": "8ec6562621d78da9401c2a9e8711798371f91eb4cbd0a64ac238720175a78705",
-      "reviewed_commit": "cc8eac75080592be41e190204fd4238e538bdb39",
-      "scanner_version": "2.27.6",
-      "reviewer": "Codex workspace initialization and exact source review 2026-11-28; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
+      "reviewed_commit": "ff0001c1c69cab08f70ef2df6028657a98937d47",
+      "scanner_version": "2.27.7",
+      "reviewer": "Codex vendor regression review",
+      "reviewed_on": "2026-12-20",
       "rationale": "This is the new line163 occurrence after applying the exact upstream CVE-2021-41184 fix, not the vulnerable former line159 occurrence. options is first copied into a plain local object (line156). The typeof options.of === string branch (161-162) sends every string through $(document).find, so only non-string DOM/jQuery/event/collection values reach $(options.of) at163. jQuery does not parse these non-string values as HTML. The scanner trace carries options.of but omits this branch condition. Real-plugin tests reject HTML-of strings, reproduce the former vulnerable parse path, preserve DOM/jQuery/CSS-selector targets, and exercise the five fixed APPU menu consumers. This review is conditional on the exact upstream patch and pinned callers.",
       "disposition": "false_positive",
       "dependencies": [
@@ -9811,14 +9814,15 @@
           "sha256": "58731b743f9d80f91acb48543723afc45433baecefd1ab6843180b8cb51c66b2"
         }
       ],
-      "dependency_review": "Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
+      "dependency_review": "Full CodeQL 2.27.7 report confirms identical rule, location and fingerprint. Rechecked source, dependency and evidence hashes at ff0001c and reran 32 DataTables and context menu regression tests. Compared the full CodeQL and Semgrep reports with the published sales workspace. Each moved finding retained the exact matched source line and scanner message. Views keep the same field names and output encoding, the AJAX asset resolution is unchanged, and the delivery workspace retains DOM text/value handling and the existing source, permission and API checks. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged.",
       "evidence": [
         {
           "path": "tests/security-context-menu-ui.test.cjs",
           "sha256": "6340d1de057926e76c7a9d2eadd30effa692b2f5eae4d03ffcf0b4eeec08a769",
           "description": "Fourteen real-plugin tests reject HTML-of parsing, preserve normal targets, and verify both plugin variants with all five actual menus, callbacks, registry destruction and consumer/provenance invariants."
         }
-      ]
+      ],
+      "analysis_run": "50674273520"
     },
     {
       "engine": "semgrep",
