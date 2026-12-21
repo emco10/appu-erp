@@ -107,3 +107,4 @@
         </div>
     </div>
 </div>
+<?php $purchaseCopy=true; require dirname(__DIR__).'/template/sales-copy.php'; unset($purchaseCopy); ?>

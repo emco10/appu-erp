@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const {chromium, expect} = require('@playwright/test');
-const [quote,order,product,warehouse,key] = process.argv.slice(2);
+const [quote,order,product,warehouse,key,purchase,invoice,receipt] = process.argv.slice(2);
 const baseURL = new URL(process.env.APPU_QA_URL);
 assert.equal(baseURL.hostname,'127.0.0.1');
 (async () => {
@@ -46,6 +46,21 @@ assert.equal(baseURL.hostname,'127.0.0.1');
         await page.locator('tbody tr').filter({hasText:key}).locator('.appu-sales-copy').first().click({timeout:10000});
         await expect(page.locator('#sales-copy-download')).toBeVisible();
         await page.locator('#sales-copy-close').click();
+      }
+      await visit('/views/ordenes/resumen-ordenes');
+      await page.locator('tbody tr').filter({hasText:key}).locator('.appu-sales-copy').first().click({timeout:10000});
+      await expect(page.locator('#sales-copy-download')).toHaveAttribute('download','Orden-compra-'+key+'.pdf');
+      await page.locator('#sales-copy-close').click();
+      await visit('/views/ordenes/orden-de-compra?record_id='+purchase);
+      await page.locator('.appu-sales-copy').click({timeout:10000});
+      await expect(page.locator('#sales-copy-download')).toHaveAttribute('download','Orden-compra-'+key+'.pdf');
+      await page.locator('#sales-copy-close').click();
+      for (const [type,id] of [['invoice',invoice],['receipt',receipt]]) {
+        const result=page.waitForResponse(r=>r.url().includes('raw=1'),{timeout:10000});
+        await page.goto('/modules/facturacion/pdf-documento.php?type='+type+'&id='+id);
+        await expect(page.locator('link[rel=icon]')).toHaveAttribute('href',/favicon\.ico\?v=/);
+        assert.match((await result).headers()['content-type'],/application\/pdf/);
+        await expect(page.locator('a[download]')).toHaveAttribute('download',/\.pdf$/);
       }
       await visit('/views/productos/stock-por-almacen');
       await expect(page.locator('#stock-results')).toBeVisible();

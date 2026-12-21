@@ -8,7 +8,8 @@
   const open = document.getElementById('sales-copy-open');
   const download = document.getElementById('sales-copy-download');
   const share = document.getElementById('sales-copy-share');
-  const fallback = 'Descarga el PDF y adjúntalo en el correo o en el chat de WhatsApp del cliente.';
+  const purchase = dialog.dataset.endpoint.endsWith('/consultar-pdf-compra.php');
+  const fallback = 'Descarga el PDF y adjúntalo al correo o mensaje de WhatsApp.';
   let request, url, file;
 
   function clear() {
@@ -44,7 +45,7 @@
       const response = await fetch(source, {cache: 'no-store', signal: controller.signal});
       if (!response.ok || !response.headers.get('Content-Type')?.startsWith('application/pdf')) {
         const error = response.status === 409 ? await response.text() :
-          [401,403].includes(response.status) ? 'Revisa tu sesión y los permisos de Ventas.' :
+          [401,403].includes(response.status) ? 'Revisa tu sesión y tus permisos para consultar el documento.' :
           'No se pudo preparar el PDF. Vuelve a consultar el documento.';
         if (!controller.signal.aborted) status.textContent = error;
         return;
@@ -65,7 +66,7 @@
         share.hidden = !navigator.canShare({files:[file]});
       }
       status.textContent = name + ' · ' + (share.hidden ? fallback :
-        'Revisa el cliente y el importe. Elige Compartir archivo para seleccionar una aplicación o descarga el PDF.');
+        'Revisa el destinatario y el importe. Elige Compartir archivo para seleccionar una aplicación o descarga el PDF.');
     } catch (error) {
       if (!controller.signal.aborted) status.textContent = url ? fallback : 'No se pudo cargar el PDF. Verifica tu conexión y vuelve a intentarlo.';
     }
@@ -74,13 +75,27 @@
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'btn btn-sm btn-outline-primary appu-sales-copy';
-    el.textContent = compact ? 'PDF' : 'PDF para cliente';
+    el.textContent = compact ? 'PDF' : purchase ? 'PDF para proveedor' : 'PDF para cliente';
     el.title = 'Revisar, descargar o compartir el PDF guardado';
     el.addEventListener('click', event => {
       event.stopPropagation();
       show(type, getId());
     });
     return el;
+  }
+  const purchaseForm = document.getElementById('FRM_INSERT_DETA_ORDCOMPRA');
+  if (purchaseForm && purchase) {
+    const el = button('purchase_order', () => purchaseForm.elements.orden_id.value, false);
+    el.hidden = true;
+    document.getElementById('btn-select-orden').closest('.row').after(el);
+    el.classList.add('mt-2');
+    purchaseForm.addEventListener('appu:document-loaded', () => {
+      el.hidden = !Number(purchaseForm.elements.orden_id.value);
+    });
+    document.getElementById('btn-select-orden').addEventListener('click', () => { el.hidden = true; });
+    new MutationObserver(() => {
+      if (purchaseForm.dataset.documentMode === 'CREATE') el.hidden = true;
+    }).observe(purchaseForm, {attributes:true, attributeFilter:['data-document-mode']});
   }
   const form = document.querySelector('#FRM_INSERT_COTIZACION, #sales-order-create-form');
   if (form) {
@@ -95,9 +110,9 @@
     sync();
   }
 
-  const table = document.querySelector('#table-cotizaciones, #table-sales-orders');
+  const table = document.querySelector('#table-cotizaciones, #table-sales-orders, #table-ordenes');
   if (!table) return;
-  const type = table.id === 'table-cotizaciones' ? 'quotation' : 'sales_order';
+  const type = purchase ? 'purchase_order' : table.id === 'table-cotizaciones' ? 'quotation' : 'sales_order';
   const render = () => {
     if (!window.jQuery?.fn.dataTable?.isDataTable(table)) return;
     const dt = window.jQuery(table).DataTable();
@@ -105,6 +120,7 @@
     if (pdf) pdf.textContent = 'PDF del listado';
     dt.rows({page:'current'}).every(function () {
       const row = this.node();
+      if (purchase && Number(this.data()[6]) !== 1) return;
       const id = Number(this.data()[0]);
       if (!row || !Number.isSafeInteger(id) || id < 1 || row.querySelector('.appu-sales-copy')) return;
       const cell = row.lastElementChild;
