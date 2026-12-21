@@ -29,7 +29,7 @@ if (isset($_SESSION['loggedInUser'])) {
   <meta name="twitter:image" content="./img/appu-logo-oficial.jpg">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="icon" href="./img/appu-logo-oficial.jpg" type="image/jpeg">
+  <link rel="icon" href="./favicon.ico?v=951e0ae0c243" type="image/x-icon">
   
   <script src="./js/color-modes.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css">

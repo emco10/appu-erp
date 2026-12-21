@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="<?php echo $functions->direct_sistema(); ?>/css/style-appu.css?v=<?php echo rawurlencode(SCRIPT_VER . '-' . substr(hash_file('sha256', dirname(__DIR__, 2) . '/css/style-appu.css'), 0, 12)); ?>">
 
   <!-- Favicons -->
-  <link rel="icon" href="<?php echo $functions->direct_sistema(); ?>/img/appu-logo-oficial.jpg" type="image/jpeg">
+  <link rel="icon" href="<?php echo $functions->direct_sistema(); ?>/favicon.ico?v=951e0ae0c243" type="image/x-icon">
 
 </head>
 <body class="hold-transition sidebar-mini layout-fixed appu-workspace" data-appu-startup="loading" data-appu-layout="<?php echo htmlspecialchars($workspaceLayout ?? 'query', ENT_QUOTES, 'UTF-8'); ?>">
