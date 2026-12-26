@@ -1,8 +1,10 @@
 (function (global, $) {
   'use strict';
   global.appuSalesDocumentList = function (options) {
-    const table = document.querySelector(options.table);
-    const $table = $(table), canManage = appuCan('sales.manage'), pending = new Set();
+    const $table = $('.sales-summary .summary-table');
+    const table = $table[0];
+    if ($table.length !== 1 || !table.matches(options.table)) return;
+    const canManage = appuCan('sales.manage'), pending = new Set();
     const credit = options.type === 'CREDIT_NOTE';
     let epoch = 0, records = [];
     const text = $.fn.dataTable.render.text();

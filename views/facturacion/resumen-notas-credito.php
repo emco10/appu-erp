@@ -32,7 +32,7 @@
         <div class="card-body">
           <div class="summary-scope text-muted small" role="status"></div>
           <div class="table-responsive">
-            <table id="table-facturas" class="table table-hover" style="width:100%" aria-label="Notas de crédito">
+            <table id="table-facturas" class="table table-hover summary-table" style="width:100%" aria-label="Notas de crédito">
               <thead><tr>
                 <th>ID</th><th>N.° de nota</th><th>Emisión</th><th>Cliente</th><th>Total neto</th>
                 <th>Estado comercial</th><th>Estado SUNAT registrado</th><th>Vendedor</th><th>Acciones</th>

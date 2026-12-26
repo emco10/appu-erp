@@ -32,7 +32,7 @@
         <div class="card-body">
           <div class="summary-scope text-muted small" role="status"></div>
           <div class="table-responsive">
-            <table id="table-facturas" class="table table-hover" style="width:100%" aria-label="Facturas">
+            <table id="table-facturas" class="table table-hover summary-table" style="width:100%" aria-label="Facturas">
               <thead><tr>
                 <th>ID</th><th>N.° de factura</th><th>Emisión</th><th>Cliente</th><th>Total neto</th>
                 <th>Estado</th><th>Vendedor</th><th>Acciones</th>

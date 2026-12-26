@@ -53,6 +53,22 @@ const docs = [
       await expect(page.locator('dialog.summary-picker')).toBeVisible();
       await page.keyboard.press('Escape');
     }
+    for (const [form,summary] of [
+      ['facturacion/registro-factura','resumen-facturas'],['facturacion/registro-boleta','resumen-boletas'],
+      ['facturacion/registro-nota-credito','resumen-notas-credito'],['cotizacion/registro-cotizacion','resumen-cotizaciones'],
+      ['compras/compra-interna','resumen-compras'],['ordenes/orden-de-compra','resumen-ordenes?tipo=COMPRA'],
+      ['ordenes/orden-de-servicio','resumen-ordenes?tipo=SERVICIO'],['productos/registro-producto','listado-producto']
+    ]) {
+      await page.goto('/views/'+form);
+      const link=page.locator('.summary-access a');
+      await expect(link).toHaveAttribute('href',summary);
+      const target=new URL(summary,page.url());
+      await link.click();
+      await expect(page).toHaveURL(target.href);
+      await page.waitForLoadState('load');
+      await expect(page.locator('table.summary-table').first(),form).toBeVisible({timeout:12000});
+      if (target.search) await expect(page.locator('[name=ordenes_tipo]')).toHaveValue(target.searchParams.get('tipo'));
+    }
     assert.deepEqual(errors,[]);
     console.log('PASS resúmenes en escritorio, barra lateral, móvil, filtros y consulta de registros');
   } finally { await browser.close(); }

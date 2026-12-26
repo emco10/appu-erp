@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const page = location.pathname.split('/').filter(Boolean).pop().replace(/\.php$/, '');
+  const page = (location.pathname.split('/').filter(Boolean).pop() || '').replace(/\.php$/, '');
   const root = document.querySelector('.content-wrapper:not(#appu-startup-panel)');
   if (!root) return;
   const node = (tag, cls, text) => {
