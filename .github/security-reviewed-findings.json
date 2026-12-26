@@ -1472,6 +1472,70 @@
     },
     {
       "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.tainted-callable",
+      "path": "modules/gestion/configuracion.php",
+      "fingerprint": "4db7d0e825b8ec42fec202ce667405d98b8cb787ee3c818e8e5006c38283c8c7",
+      "source_sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "scanner_version": "1.184.0",
+      "id": "php-final-051",
+      "disposition": "false_positive",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "The dynamic IN expression contains only question-mark placeholders produced by array_fill; the integer IDs are passed to execute. The callback is the literal intval, not a request-selected callable.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "evidence": [
+        {
+          "path": "tests/security-php-input-boundaries.php",
+          "sha256": "c3df51e81c33ba9b3e9298d85b253a7923b8abfc781fccf7a851086d3f53654c",
+          "description": "Committed loopback/fake-PDO regression validates SQL/array status rejection, raw document-ID parameter binding and JSON MIME/nosniff boundaries (85 assertions across 15 endpoints)."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.php.lang.security.injection.tainted-sql-string",
+      "path": "modules/gestion/configuracion.php",
+      "fingerprint": "78f32fabefed27f4b9438d91617ed57fb808af7fd1244a185b17ee789b8ffc85",
+      "source_sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "scanner_version": "1.184.0",
+      "id": "php-final-052",
+      "disposition": "false_positive",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "The dynamic IN expression contains only question-mark placeholders produced by array_fill; the integer IDs are passed to execute. The callback is the literal intval, not a request-selected callable.",
+      "dependencies": [
+        {
+          "path": "global/connection.php",
+          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "evidence": [
+        {
+          "path": "tests/security-php-input-boundaries.php",
+          "sha256": "c3df51e81c33ba9b3e9298d85b253a7923b8abfc781fccf7a851086d3f53654c",
+          "description": "Committed loopback/fake-PDO regression validates SQL/array status rejection, raw document-ID parameter binding and JSON MIME/nosniff boundaries (85 assertions across 15 endpoints)."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
       "rule_id": "security-rules.php.lang.security.injection.echoed-request",
       "path": "modules/gestion/integraciones-peru.php",
       "fingerprint": "036d1cc7759365ee4877938f074159200119e09b716821b3111fbd928af0dbb5",
@@ -4681,6 +4745,656 @@
     },
     {
       "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "ajax/index.js",
+      "fingerprint": "2a22579bb11b721441a578a5316541048d5d49bb48f0d1d5d29433d0ca227f78",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-2a22579bb11b7214",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:210: The appended badge is a constructed span. Only fixed CSS classes and fixed status text depend on the active flag.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "ajax/index.js",
+      "fingerprint": "df6dc2f42dd76c106cc17b53d6a915d1a358bc7cb4004e49b75ba60aa21a032c",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-df6dc2f42dd76c10",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:215: Both buttons are created from constant markup. Option metadata is assigned via data(), never parsed as markup.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "ajax/index.js",
+      "fingerprint": "8bf05849681abfdaf9157cadab0aac21d96ecf12cd3fd38adf7abf6fe195287a",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-8bf05849681abfda",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:217: The wrapper, table and headings are constructed locally. Catalog names and labels use Option or text(), with no HTML interpolation.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "ajax/index.js",
+      "fingerprint": "f513f26b8e3e1b89a3d56c24b2df37e3f643ae1a62a9e98e03e650da7a91a5a9",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-f513f26b8e3e1b89",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:264: Custom field metadata is escaped with esc() and ids are converted to numbers. Catalog selection now uses the native Option constructor.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
+      "path": "ajax/index.js",
+      "fingerprint": "58dc7b73a3f12d78c375b7a69630002a703cf70793b1ef36dbfdbdb2d9f40801",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-58dc7b73a3f12d78",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:264: Custom field metadata is escaped with esc() and ids are converted to numbers. Catalog selection now uses the native Option constructor.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "ajax/index.js",
+      "fingerprint": "91c72270593f75064d0194401a850691198ecbec1128247f2a678ec3e8eaa941",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-91c72270593f7506",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:306: The permission and role markup escapes names, descriptions and categories with esc() and converts identifiers to numbers.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
+      "path": "ajax/index.js",
+      "fingerprint": "6b3496ab173cb64fe0095c6827ae97c04d94534225df93ffa2a405aede7ac1c4",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-6b3496ab173cb64f",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:306: The permission and role markup escapes names, descriptions and categories with esc() and converts identifiers to numbers.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "ajax/index.js",
+      "fingerprint": "5c85dd68bfc9290ce0d4ca6f2b4446556e933e1d2557c37e719da6f94380ee21",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-5c85dd68bfc9290c",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:328: Account cell text and serialized attributes pass through esc(). The catalog changes introduce no new account markup.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
+      "path": "ajax/index.js",
+      "fingerprint": "eef0d6130ccdc1ddfd07da01f9e8efff55057c4fc86fe770032ec4d479a3b805",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-eef0d6130ccdc1dd",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:328: Account cell text and serialized attributes pass through esc(). The catalog changes introduce no new account markup.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "ajax/index.js",
+      "fingerprint": "a60e249e920fefde0277962bf2c1905cec549884aae6e8d9e8327895beedc3d3",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-a60e249e920fefde",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:329: Price list labels and attributes use esc(), while numeric values go through Number(). This renderer is unchanged.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
+      "path": "ajax/index.js",
+      "fingerprint": "f238f8c07d674f404dc33e700a938fbab9afac89d03e5413562e4799dad9f835",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-f238f8c07d674f40",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:329: Price list labels and attributes use esc(), while numeric values go through Number(). This renderer is unchanged.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "ajax/index.js",
+      "fingerprint": "67200b24d450fedeaaebf68f0f50f88e1731502101725d80f42258cb10d3830d",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-67200b24d450fede",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:331: Connected user names and usernames pass through esc() before joining fixed spans.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
+      "path": "ajax/index.js",
+      "fingerprint": "045af1b895f594e347dc1981e0263457a08bc88b20c91fe2fc946fcb17f22114",
+      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-045af1b895f594e3",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "modules/gestion/configuracion.php",
+          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
+        },
+        {
+          "path": "global/managed-catalogs.php",
+          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
+        }
+      ],
+      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "ajax/index.js:331: Connected user names and usernames pass through esc() before joining fixed spans.",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "ajax/index.js",
+          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/management-ui.test.cjs",
+          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        },
+        {
+          "path": "tests/management-layout.browser.cjs",
+          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
+          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
       "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-selector",
       "path": "ajax/mantenimiento-producto.js",
       "fingerprint": "4ee3bd412e123d7e0c970022a13e3a47f5e30faa9e2ea16f0d97df59c8710738",
@@ -6618,6 +7332,112 @@
       "reviewer": "Codex catalog integration review",
       "reviewed_on": "2026-12-26",
       "rationale": "js/legacy-master-workspace.js:8: This audit rule flags a jQuery argument but the reviewed argument is an existing DOM reference, a fixed selector/configuration, or a fixed selector prefix; it is not an attacker-controlled HTML string. All selector options are fixed first-party master adapter configuration, not record fields. Search result cells are created with text(), the select button is a literal node with attr(), and list columns use DataTables render.text().",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "js/legacy-master-workspace.js",
+          "sha256": "ea918e1ad23e4eda9ea77162c143ba437e8a25374d20425e9c6252334179ccf0",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/masters-navigation-ui.test.cjs",
+          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "js/legacy-master-workspace.js",
+      "fingerprint": "4696baf5c11faba14a07e9d822d2eda923f40f16066052592220f806c5db6358",
+      "source_sha256": "ea918e1ad23e4eda9ea77162c143ba437e8a25374d20425e9c6252334179ccf0",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-4696baf5c11faba1",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "ajax/registro-cliente.js",
+          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+        },
+        {
+          "path": "ajax/registro-proveedor.js",
+          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+        },
+        {
+          "path": "ajax/registro-empleado.js",
+          "sha256": "059c177d12f1ebd7aba46f2ceeddde4b7b5f61c9d833e24f8c14d3bcbcfbd74c"
+        },
+        {
+          "path": "ajax/registro-usuario.js",
+          "sha256": "89ede85cd97a518e9ad7df6a56726807415b899c0427618ddba2970245977fc9"
+        }
+      ],
+      "dependency_review": "Reviewed the legacy master workspace change. Previous options are created with text() and val(), marked by a fixed attribute, and removed on reset. DataTables rendering still uses render.text().",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "js/legacy-master-workspace.js:68: The button is a constructed element, the reference is assigned through attr() and cell text through text().",
+      "disposition": "reviewed_audit",
+      "evidence": [
+        {
+          "path": "js/legacy-master-workspace.js",
+          "sha256": "ea918e1ad23e4eda9ea77162c143ba437e8a25374d20425e9c6252334179ccf0",
+          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
+        },
+        {
+          "path": "tests/masters-navigation-ui.test.cjs",
+          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
+          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
+        }
+      ]
+    },
+    {
+      "engine": "semgrep",
+      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
+      "path": "js/legacy-master-workspace.js",
+      "fingerprint": "d61c5b497fe61fe49f7dc2d41ea701cb25148e628580627b90c850cb3c7b7ad6",
+      "source_sha256": "ea918e1ad23e4eda9ea77162c143ba437e8a25374d20425e9c6252334179ccf0",
+      "scanner_version": "1.184.0",
+      "id": "js-audit-d61c5b497fe61fe4",
+      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
+      "dependencies": [
+        {
+          "path": "views/template/footer.php",
+          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
+        },
+        {
+          "path": "js/footer-functions.js",
+          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
+        },
+        {
+          "path": "ajax/registro-cliente.js",
+          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
+        },
+        {
+          "path": "ajax/registro-proveedor.js",
+          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
+        },
+        {
+          "path": "ajax/registro-empleado.js",
+          "sha256": "059c177d12f1ebd7aba46f2ceeddde4b7b5f61c9d833e24f8c14d3bcbcfbd74c"
+        },
+        {
+          "path": "ajax/registro-usuario.js",
+          "sha256": "89ede85cd97a518e9ad7df6a56726807415b899c0427618ddba2970245977fc9"
+        }
+      ],
+      "dependency_review": "Reviewed the legacy master workspace change. Previous options are created with text() and val(), marked by a fixed attribute, and removed on reset. DataTables rendering still uses render.text().",
+      "reviewer": "Codex catalog integration review",
+      "reviewed_on": "2026-12-26",
+      "rationale": "js/legacy-master-workspace.js:69: The empty row is built with fixed markup, literal text and a numeric column count.",
       "disposition": "reviewed_audit",
       "evidence": [
         {
@@ -8733,826 +9553,6 @@
       "reviewed_commit": "6993bc927b5b7164798fa48ee129f8926731e3fb",
       "analysis_run": 52013442857,
       "source_sha256": "f0c0666b6f184489ea9530cbeaaa26e21667bade36ec344420b96bc855614a2d"
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/index.js",
-      "fingerprint": "2a22579bb11b721441a578a5316541048d5d49bb48f0d1d5d29433d0ca227f78",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-2a22579bb11b7214",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:210: The appended badge is a constructed span. Only fixed CSS classes and fixed status text depend on the active flag.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/index.js",
-      "fingerprint": "df6dc2f42dd76c106cc17b53d6a915d1a358bc7cb4004e49b75ba60aa21a032c",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-df6dc2f42dd76c10",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:215: Both buttons are created from constant markup. Option metadata is assigned via data(), never parsed as markup.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/index.js",
-      "fingerprint": "8bf05849681abfdaf9157cadab0aac21d96ecf12cd3fd38adf7abf6fe195287a",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-8bf05849681abfda",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:217: The wrapper, table and headings are constructed locally. Catalog names and labels use Option or text(), with no HTML interpolation.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/index.js",
-      "fingerprint": "f513f26b8e3e1b89a3d56c24b2df37e3f643ae1a62a9e98e03e650da7a91a5a9",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-f513f26b8e3e1b89",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:264: Custom field metadata is escaped with esc() and ids are converted to numbers. Catalog selection now uses the native Option constructor.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/index.js",
-      "fingerprint": "58dc7b73a3f12d78c375b7a69630002a703cf70793b1ef36dbfdbdb2d9f40801",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-58dc7b73a3f12d78",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:264: Custom field metadata is escaped with esc() and ids are converted to numbers. Catalog selection now uses the native Option constructor.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/index.js",
-      "fingerprint": "91c72270593f75064d0194401a850691198ecbec1128247f2a678ec3e8eaa941",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-91c72270593f7506",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:306: The permission and role markup escapes names, descriptions and categories with esc() and converts identifiers to numbers.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/index.js",
-      "fingerprint": "6b3496ab173cb64fe0095c6827ae97c04d94534225df93ffa2a405aede7ac1c4",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-6b3496ab173cb64f",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:306: The permission and role markup escapes names, descriptions and categories with esc() and converts identifiers to numbers.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/index.js",
-      "fingerprint": "5c85dd68bfc9290ce0d4ca6f2b4446556e933e1d2557c37e719da6f94380ee21",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-5c85dd68bfc9290c",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:328: Account cell text and serialized attributes pass through esc(). The catalog changes introduce no new account markup.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/index.js",
-      "fingerprint": "eef0d6130ccdc1ddfd07da01f9e8efff55057c4fc86fe770032ec4d479a3b805",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-eef0d6130ccdc1dd",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:328: Account cell text and serialized attributes pass through esc(). The catalog changes introduce no new account markup.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/index.js",
-      "fingerprint": "a60e249e920fefde0277962bf2c1905cec549884aae6e8d9e8327895beedc3d3",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-a60e249e920fefde",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:329: Price list labels and attributes use esc(), while numeric values go through Number(). This renderer is unchanged.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/index.js",
-      "fingerprint": "f238f8c07d674f404dc33e700a938fbab9afac89d03e5413562e4799dad9f835",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-f238f8c07d674f40",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:329: Price list labels and attributes use esc(), while numeric values go through Number(). This renderer is unchanged.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "ajax/index.js",
-      "fingerprint": "67200b24d450fedeaaebf68f0f50f88e1731502101725d80f42258cb10d3830d",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-67200b24d450fede",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:331: Connected user names and usernames pass through esc() before joining fixed spans.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.prohibit-jquery-html",
-      "path": "ajax/index.js",
-      "fingerprint": "045af1b895f594e347dc1981e0263457a08bc88b20c91fe2fc946fcb17f22114",
-      "source_sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-045af1b895f594e3",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "modules/gestion/configuracion.php",
-          "sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "ajax/index.js:331: Connected user names and usernames pass through esc() before joining fixed spans.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "ajax/index.js",
-          "sha256": "7e0300e00e3954ee3fc784d379277ccabcdc706615a8a92c0a4ebd62661fd3ca",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/management-ui.test.cjs",
-          "sha256": "803674e5aa9b21e96ad1cceb36fa6b0607e688d17366f51df48a6383acfa4724",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        },
-        {
-          "path": "tests/management-layout.browser.cjs",
-          "sha256": "89cb22ae9d4ca72c818797b39e2e01e7bf71f79bc29b396b16540959178a411a",
-          "description": "Exercises grouped permissions and profile switching in desktop and mobile Chromium."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "js/legacy-master-workspace.js",
-      "fingerprint": "4696baf5c11faba14a07e9d822d2eda923f40f16066052592220f806c5db6358",
-      "source_sha256": "ea918e1ad23e4eda9ea77162c143ba437e8a25374d20425e9c6252334179ccf0",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-4696baf5c11faba1",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
-        },
-        {
-          "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
-        },
-        {
-          "path": "ajax/registro-empleado.js",
-          "sha256": "059c177d12f1ebd7aba46f2ceeddde4b7b5f61c9d833e24f8c14d3bcbcfbd74c"
-        },
-        {
-          "path": "ajax/registro-usuario.js",
-          "sha256": "89ede85cd97a518e9ad7df6a56726807415b899c0427618ddba2970245977fc9"
-        }
-      ],
-      "dependency_review": "Reviewed the legacy master workspace change. Previous options are created with text() and val(), marked by a fixed attribute, and removed on reset. DataTables rendering still uses render.text().",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "js/legacy-master-workspace.js:68: The button is a constructed element, the reference is assigned through attr() and cell text through text().",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "js/legacy-master-workspace.js",
-          "sha256": "ea918e1ad23e4eda9ea77162c143ba437e8a25374d20425e9c6252334179ccf0",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.javascript.jquery.security.audit.jquery-insecure-method",
-      "path": "js/legacy-master-workspace.js",
-      "fingerprint": "d61c5b497fe61fe49f7dc2d41ea701cb25148e628580627b90c850cb3c7b7ad6",
-      "source_sha256": "ea918e1ad23e4eda9ea77162c143ba437e8a25374d20425e9c6252334179ccf0",
-      "scanner_version": "1.184.0",
-      "id": "js-audit-d61c5b497fe61fe4",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "dependencies": [
-        {
-          "path": "views/template/footer.php",
-          "sha256": "e72d836e680c45b9defd277f39ede6c98678b3980cdb654e54b301e326b3799a"
-        },
-        {
-          "path": "js/footer-functions.js",
-          "sha256": "69eb95e09f44f43c2ad90a09e9c32a76dda3e0e9867448ca85093032b2c7631d"
-        },
-        {
-          "path": "ajax/registro-cliente.js",
-          "sha256": "967bebd73b3aeb52109fdcef8d3295070f489868c9937358ac776b001f9f1a6a"
-        },
-        {
-          "path": "ajax/registro-proveedor.js",
-          "sha256": "33c902b725fe8556aeee97506685866901c74bcc8f56b4a3112114f3ca8b66b2"
-        },
-        {
-          "path": "ajax/registro-empleado.js",
-          "sha256": "059c177d12f1ebd7aba46f2ceeddde4b7b5f61c9d833e24f8c14d3bcbcfbd74c"
-        },
-        {
-          "path": "ajax/registro-usuario.js",
-          "sha256": "89ede85cd97a518e9ad7df6a56726807415b899c0427618ddba2970245977fc9"
-        }
-      ],
-      "dependency_review": "Reviewed the legacy master workspace change. Previous options are created with text() and val(), marked by a fixed attribute, and removed on reset. DataTables rendering still uses render.text().",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "js/legacy-master-workspace.js:69: The empty row is built with fixed markup, literal text and a numeric column count.",
-      "disposition": "reviewed_audit",
-      "evidence": [
-        {
-          "path": "js/legacy-master-workspace.js",
-          "sha256": "ea918e1ad23e4eda9ea77162c143ba437e8a25374d20425e9c6252334179ccf0",
-          "description": "Exact source statement and surrounding function reviewed for argument provenance and output context."
-        },
-        {
-          "path": "tests/masters-navigation-ui.test.cjs",
-          "sha256": "4e4bb635827c2001d70618a4ffc46c16904a0c1bcd4fdc2df99de604faf103fc",
-          "description": "Existing functional/UI regression for this component; context-specific source review above remains required."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.php.lang.security.injection.tainted-callable",
-      "path": "modules/gestion/configuracion.php",
-      "fingerprint": "4db7d0e825b8ec42fec202ce667405d98b8cb787ee3c818e8e5006c38283c8c7",
-      "source_sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "scanner_version": "1.184.0",
-      "id": "php-final-051",
-      "disposition": "false_positive",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "The dynamic IN expression contains only question-mark placeholders produced by array_fill; the integer IDs are passed to execute. The callback is the literal intval, not a request-selected callable.",
-      "dependencies": [
-        {
-          "path": "global/connection.php",
-          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "evidence": [
-        {
-          "path": "tests/security-php-input-boundaries.php",
-          "sha256": "c3df51e81c33ba9b3e9298d85b253a7923b8abfc781fccf7a851086d3f53654c",
-          "description": "Committed loopback/fake-PDO regression validates SQL/array status rejection, raw document-ID parameter binding and JSON MIME/nosniff boundaries (85 assertions across 15 endpoints)."
-        }
-      ]
-    },
-    {
-      "engine": "semgrep",
-      "rule_id": "security-rules.php.lang.security.injection.tainted-sql-string",
-      "path": "modules/gestion/configuracion.php",
-      "fingerprint": "78f32fabefed27f4b9438d91617ed57fb808af7fd1244a185b17ee789b8ffc85",
-      "source_sha256": "75b330b5be12db81c4784b3dbd19651d9da762059a0b05bf92022c291dd1e8cb",
-      "reviewed_commit": "5396219de01cad9a63493d7678eba57c39e19bdb",
-      "scanner_version": "1.184.0",
-      "id": "php-final-052",
-      "disposition": "false_positive",
-      "reviewer": "Codex catalog integration review",
-      "reviewed_on": "2026-12-26",
-      "rationale": "The dynamic IN expression contains only question-mark placeholders produced by array_fill; the integer IDs are passed to execute. The callback is the literal intval, not a request-selected callable.",
-      "dependencies": [
-        {
-          "path": "global/connection.php",
-          "sha256": "e70825b26dc7cb8a74af89cd238475686617587e65fa9ef843a03a599079420e"
-        },
-        {
-          "path": "global/managed-catalogs.php",
-          "sha256": "748706e9069205aee1d994220e78b976a137ce34a6feaf1619aed80afd443443"
-        }
-      ],
-      "dependency_review": "Reviewed the catalog API, bound values, fixed permission callback and DOM rendering. Active labels are selected on the server. Catalog updates use prepared statements and permission checks.",
-      "evidence": [
-        {
-          "path": "tests/security-php-input-boundaries.php",
-          "sha256": "c3df51e81c33ba9b3e9298d85b253a7923b8abfc781fccf7a851086d3f53654c",
-          "description": "Committed loopback/fake-PDO regression validates SQL/array status rejection, raw document-ID parameter binding and JSON MIME/nosniff boundaries (85 assertions across 15 endpoints)."
-        }
-      ]
     }
   ],
   "additional_review_runs": [
