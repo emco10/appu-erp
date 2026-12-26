@@ -878,3 +878,129 @@ body:is([data-appu-startup="loading"], [data-appu-startup="failed"]) .content-wr
         content:attr(data-label); text-align:left; color:#526773; flex-shrink:0; font-weight:500;
     }
 }
+/* Document summaries use the available table width, including with the sidebar open. */
+.appu-workspace .summary-heading { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+.appu-workspace .sales-summary .content-header h1 { font-size:1.45rem; font-weight:650; }
+.appu-workspace .sales-summary .appu-list-toolbar { display:none; }
+.appu-workspace .sales-summary .appu-workspace-page { container-type:inline-size; }
+.appu-workspace .sales-summary .card-body { padding:1rem 1.125rem; }
+.appu-workspace .sales-filters { display:grid; grid-template-columns:1fr 1.5fr 1fr 1fr 1fr; gap:.75rem; align-items:end; }
+.appu-workspace .sales-filters > div { min-width:0; }
+.appu-workspace .sales-filters label { font-size:.86rem; margin:0 0 .3rem; }
+.appu-workspace .sales-filters .form-control { height:2.3rem; font-size:.92rem; padding:.35rem .55rem; min-width:0; }
+.appu-workspace .sales-filters .filter-actions { grid-column:1/-1; display:flex; justify-content:flex-end; gap:.5rem; }
+.appu-workspace .sales-filters .btn { font-size:.9rem; padding:.38rem .9rem; }
+.appu-workspace .summary-scope:not(:empty) { margin-bottom:.6rem; }
+.appu-workspace .summary-zone { container:records / inline-size; }
+.appu-workspace .summary-zone .dt-buttons { gap:.35rem; flex-wrap:wrap; width:auto; }
+.appu-workspace .summary-zone .dt-buttons .dt-button {
+  font:inherit; background:white; color:#213d47; border:1px solid #c8d5da; margin:0;
+  padding:.36rem .72rem; border-radius:.3rem; line-height:1.32;
+}
+.appu-workspace .summary-zone .dt-buttons .dt-button:hover { background:#edf4f5; border-color:#6e8c97; }
+.appu-workspace .summary-zone .dataTables_filter label { margin-bottom:0; }
+.appu-workspace .summary-zone .dataTables_filter input { border:1px solid #c5d0d5; padding:.35rem .55rem; border-radius:.3rem; }
+.appu-workspace .summary-zone .dataTables_wrapper { font-size:.88rem; }
+.appu-workspace .summary-zone .dataTables_wrapper::after { content:""; display:table; clear:both; }
+.appu-workspace .summary-zone .dataTables_info { color:#506470; }
+.appu-workspace .summary-zone .dataTables_paginate .pagination { flex-wrap:wrap; }
+.appu-workspace .summary-table :is(td,th) { vertical-align:middle; }
+.appu-workspace .summary-table thead th { color:#1b3641; background-color:#eff4f5; border-bottom:1px solid #cbd8dd; }
+.appu-workspace .summary-table tbody td { border-color:#dce5e8; }
+.appu-workspace .summary-table .badge { font-size:.79rem; line-height:1.25; white-space:normal; }
+.appu-workspace .summary-table :is(.btn-group,.summary-actions) { display:inline-flex; gap:.35rem; flex-wrap:wrap; align-items:flex-start; }
+.appu-workspace .summary-table .btn-group > .btn { border-radius:.25rem; flex:0 0 auto; margin:0; }
+.appu-workspace .sales-summary .summary-table :is(td,th) { padding:.65rem .55rem; }
+.appu-workspace .sales-summary .summary-table th.sorting { padding-right:1.55rem; }
+.appu-workspace .sales-summary .summary-table :is(.summary-number,.summary-date,.summary-total) { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.appu-workspace .sales-summary .summary-number { font-weight:600; }
+.appu-workspace .sales-summary .summary-total { text-align:right; font-weight:600; }
+.appu-workspace .sales-summary .summary-table td:last-child { width:1%; white-space:nowrap; }
+.appu-workspace .summary-table .summary-actions { display:inline-flex; flex-wrap:nowrap; position:relative; gap:.3rem; }
+.appu-workspace .summary-actions .btn { margin:0; font-size:.84rem; line-height:1.35; padding:.35rem .55rem; white-space:nowrap; }
+.appu-workspace .summary-actions summary { list-style:none; cursor:pointer; }
+.appu-workspace .summary-actions summary::-webkit-details-marker { display:none; }
+.appu-workspace .summary-actions summary::after { content:" ▾"; }
+.appu-workspace .summary-actions details[open] summary::after { content:" ▴"; }
+.appu-workspace .summary-actions .appu-credit-note-menu { display:grid; gap:.25rem; }
+.appu-workspace .summary-actions details:not([open]) .appu-credit-note-menu { display:none; }
+.appu-workspace .summary-actions .appu-credit-note-menu button { text-align:left; }
+.appu-workspace .summary-access { display:flex; justify-content:flex-end; margin:.35rem 0; }
+.appu-workspace .summary-jump { white-space:nowrap; }
+.appu-workspace .summary-filter { width:100%; max-width:24rem; }
+.appu-workspace .summary-filtered { display:none; }
+.appu-workspace .summary-picker { width:min(44rem,94vw); max-height:84vh; padding:1.2rem; border:none; border-radius:.6rem; color:#1b3641; }
+.appu-workspace .summary-picker::backdrop { background:rgba(15,35,44,.6); }
+.appu-workspace .summary-choice { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.65rem 0; border-top:1px solid #d5e0e3; overflow-wrap:anywhere; }
+@container (max-width: 915px) {
+  .appu-workspace .sales-filters { grid-template-columns:1fr 1fr 1.32fr; }
+  .appu-workspace .sales-filters .filter-actions { grid-column:auto; }
+}
+@container (max-width: 700px) {
+  .appu-workspace .sales-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .appu-workspace .sales-filters > div:nth-child(2) { grid-column:1/-1; grid-row:2; }
+  .appu-workspace .sales-filters .filter-actions { grid-column:1/-1; }
+  .appu-workspace .sales-filters .filter-actions > button { flex:1; padding-inline:.3rem; }
+}
+@container records (max-width: 710px) {
+  .appu-workspace .summary-zone :is(.dt-buttons,.dataTables_filter) { float:none; display:flex; justify-content:flex-start; width:100%; }
+  .appu-workspace .summary-zone .dataTables_filter label { white-space:normal; display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; width:100%; }
+  .appu-workspace .summary-zone .dataTables_filter input { min-width:0; flex:1; margin:0; }
+  .appu-workspace .summary-zone .dt-buttons .dt-button { font-size:.8rem; padding:.4rem .44rem; }
+  .appu-workspace .summary-zone .summary-table:not(:has(tbody input,tbody select,tbody textarea)) { display:block; width:100% !important; min-width:0; border:0; }
+  .appu-workspace .summary-zone .summary-table:not(:has(tbody input,tbody select,tbody textarea)) thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+  .appu-workspace .summary-zone .summary-table:not(:has(tbody input,tbody select,tbody textarea)) tbody { display:grid; gap:.75rem; }
+  .appu-workspace .summary-zone .summary-table:not(:has(tbody input,tbody select,tbody textarea)) tr:has(td) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); padding:.65rem; border:1px solid #d6e1e4; border-radius:.45rem; gap:.55rem .9rem; }
+  .appu-workspace .summary-zone .summary-table:not(:has(tbody input,tbody select,tbody textarea)) td { display:block; text-align:left; border:none; padding:0; overflow-wrap:anywhere; min-width:0; width:auto; white-space:normal; }
+  .appu-workspace .summary-zone td[data-summary-label]::before { display:block; content:attr(data-summary-label); font-weight:600; color:#516872; font-size:.78rem; }
+  .appu-workspace .summary-zone .summary-table td:last-child { grid-column:1/-1; }
+}
+@container records (max-width: 460px) {
+  .appu-workspace .summary-zone .summary-table tbody tr:has(td) { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; }
+  .appu-workspace .summary-zone .summary-table .btn-group { width:100%; }
+  .appu-workspace .summary-zone .summary-table .btn-group > .btn { max-width:100%; white-space:normal; }
+}
+
+.appu-workspace .summary-sort { display:none; }
+@container records (max-width:710px) {
+    .appu-workspace .summary-sort { display:block; }
+}
+
+/* Reserve space for the menu so it neither clips at the last row nor moves other columns. */
+.appu-workspace .summary-actions:has(details[open]) { padding-bottom:7.2rem; }
+.appu-workspace .summary-actions details[open] .appu-credit-note-menu {
+    position:absolute; top:2.2rem; inset-inline:0;
+}
+.appu-workspace .sales-summary .summary-actions .btn { flex:none; }
+.appu-workspace .sales-summary .summary-actions .appu-credit-note-menu button { min-height:2rem; }
+.appu-workspace .sales-summary .summary-table td:nth-child(3),
+.appu-workspace .sales-summary .summary-table td:nth-last-child(2) { overflow-wrap:anywhere; max-width:21rem; }
+.appu-workspace .sales-summary th.summary-total { padding-right:1.9rem; }
+.appu-workspace .sales-summary .summary-table td .badge-secondary { color:#334e5b; background:#e8eef1; }
+@media (min-width:992px) and (max-width:1199.98px) {
+    /* At intermediate widths the push menu and record grid must resize together. */
+    body.appu-workspace.sidebar-mini .wrapper > :is(.main-header,.content-wrapper,.main-footer,.main-sidebar) { transition:none !important; }
+    body.appu-workspace.sidebar-mini:not(.sidebar-collapse) .wrapper > :is(.main-header,.content-wrapper,.main-footer) { margin-left:250px !important; }
+}
+@container records (max-width:710px) {
+    .appu-workspace .content-wrapper .summary-zone .summary-table tbody tr td { padding:0; max-width:none; }
+    .appu-workspace .summary-zone .summary-table td.dataTables_empty { grid-column:1/-1; }
+    .appu-workspace .sales-summary .summary-actions { margin-top:.25rem; }
+}
+
+.appu-workspace .summary-open { margin:0 .25rem .15rem 0; }
+.appu-workspace .summary-table tbody td:last-child > .btn { margin:.125rem; }
+.appu-workspace .summary-table tbody td:last-child > .btn-group { min-width:min(10rem,100%); }
+.appu-workspace .sales-summary .summary-table td { font-size:.9rem; }
+.appu-workspace .sales-summary .summary-table th.summary-total { text-align:left; }
+
+@container records (min-width:711px) and (max-width:940px) {
+    .appu-workspace .sales-summary .summary-zone .summary-table :is(td,th) { padding:.6rem .32rem; font-size:.84rem; }
+    .appu-workspace .sales-summary .summary-table thead th.sorting { padding-right:1.15rem; }
+    .appu-workspace .sales-summary .summary-table thead th.sorting::before { right:.52rem; }
+    .appu-workspace .sales-summary .summary-table thead th.sorting::after { right:.12rem; }
+    .appu-workspace .sales-summary .summary-actions .btn { padding-inline:.35rem; }
+    .appu-workspace .sales-summary .summary-actions { min-width:10.25rem; }
+    .appu-workspace .sales-summary .summary-table tbody td:nth-child(3),
+    .appu-workspace .sales-summary .summary-table tbody td:nth-last-child(2) { max-width:9rem; }
+}

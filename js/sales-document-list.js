@@ -1,42 +1,196 @@
-(function(global,$){
+(function (global, $) {
   'use strict';
-  global.appuSalesDocumentList=function(options){
-    var $table=$(options.table),epoch=0,records=[],pending=new Set(),canManage=appuCan('sales.manage');
-    $(options.menu+','+options.parent).addClass('active');$(options.parent).parent().addClass('menu-open');$(document).prop('title',options.title+' - APPU');
-    if(!canManage)$('.content a[href="'+options.route+'"]').hide();
-    var $notice=$('<div role="status" class="text-muted mb-2 sales-list-loading d-none">Cargando documentos…</div>');$table.before($notice);
-    var $error=$('<div role="alert" class="alert alert-danger d-none sales-list-error">');$table.before($error);
-    var text=$.fn.dataTable.render.text();
-    function state(row){return Number(row.STATUS_ID)||({Vigente:1,Anulado:2,'Pendiente de Pago':3,Cancelado:4})[row.STATUS]||0;}
-    function actions(row){
-      var $actions=$('<div>').addClass(options.compactActions?'appu-credit-note-actions':'d-flex flex-wrap').css('gap','.25rem');
-      $('<a class="btn btn-sm btn-outline-primary">').attr('href',options.route+'?record_id='+encodeURIComponent(row.ID)).text('Abrir').appendTo($actions);
-      $('<button type="button" class="btn btn-sm btn-outline-secondary" data-sales-history>').attr('data-sales-history',row.ID).text('Historial').appendTo($actions);
-      if(canManage&&[1,3].includes(state(row))){
-        var $target=$actions;
-        if(options.compactActions){var $details=$('<details class="appu-credit-note-more">').appendTo($actions);$('<summary class="btn btn-sm btn-outline-secondary">').text('Más').appendTo($details);$target=$('<div class="appu-credit-note-menu">').appendTo($details);}
-        [[2,'Anular'],[4,'Cancelar'],[state(row)===1?3:1,state(row)===1?'Pendiente de pago':'Vigente']].forEach(function(action){$('<button type="button" class="btn btn-sm">').addClass(action[0]===2||action[0]===4?'btn-outline-danger':'btn-outline-secondary').attr('data-sales-status',action[0]).attr('data-document-id',row.ID).prop('disabled',pending.has(Number(row.ID))).text(action[1]).appendTo($target);});
+  global.appuSalesDocumentList = function (options) {
+    const $table = $('.sales-summary .summary-table');
+    const table = $table[0];
+    if ($table.length !== 1 || !table.matches(options.table)) return;
+    const canManage = appuCan('sales.manage'), pending = new Set();
+    const credit = options.type === 'CREDIT_NOTE';
+    let epoch = 0, records = [];
+    const text = $.fn.dataTable.render.text();
+    const field = name => document.getElementsByName('factura_' + name)[0];
+    document.querySelector(options.menu)?.classList.add('active');
+    const parent = document.querySelector(options.parent);
+    parent?.classList.add('active');
+    parent?.parentElement.classList.add('menu-open');
+    document.title = options.title + ' - APPU';
+    if (!canManage) document.querySelector('.sales-create')?.remove();
+
+    function node(tag, className, value) {
+      const el = document.createElement(tag);
+      el.className = className;
+      el.textContent = value || '';
+      if (tag === 'button') el.type = 'button';
+      return el;
+    }
+    const notice = node('div','text-muted mb-2 sales-list-loading d-none','Cargando documentos…');
+    const errorBox = node('div','alert alert-danger d-none sales-list-error');
+    notice.setAttribute('role','status');
+    errorBox.setAttribute('role','alert');
+    table.before(notice,errorBox);
+
+    function state(row) {
+      return Number(row.STATUS_ID) || ({Vigente:1,Anulado:2,'Pendiente de Pago':3,Cancelado:4})[row.STATUS] || 0;
+    }
+    function transitions(row) {
+      if (!canManage || ![1,3].includes(state(row))) return [];
+      return [state(row) === 1 ? [3,'Marcar pendiente de pago'] : [1,'Marcar vigente'],
+        [2,'Anular documento'],[4,'Cancelar documento']];
+    }
+    function actions(row) {
+      const id = Number(row.ID);
+      if (!Number.isSafeInteger(id) || id < 1) return '';
+      const box = node('div','appu-credit-note-actions summary-actions');
+      const open = node('a','btn btn-sm btn-outline-primary','Abrir');
+      open.href = options.route + '?record_id=' + id;
+      const history = node('button','btn btn-sm btn-outline-secondary','Historial');
+      history.dataset.salesHistory = id;
+      box.append(open,history);
+      const choices = transitions(row);
+      if (choices.length) {
+        const more = node('details','appu-credit-note-more');
+        const toggle = node('summary','btn btn-sm btn-outline-secondary','Más');
+        toggle.setAttribute('aria-label','Más acciones de ' + row.SERIES_NUMBER);
+        const menu = node('div','appu-credit-note-menu');
+        choices.forEach(([status,label]) => {
+          const action = node('button','btn btn-sm ' + (status === 2 || status === 4 ? 'btn-outline-danger' : 'btn-outline-secondary'),label);
+          action.dataset.salesStatus = status;
+          action.dataset.documentId = id;
+          action.disabled = pending.has(id);
+          menu.appendChild(action);
+        });
+        more.append(toggle,menu);
+        box.appendChild(more);
       }
-      return options.compactActions?$actions.prop('outerHTML'):$actions.html();
+      return box.outerHTML;
     }
-    var columns=[{data:'ID',visible:false},{data:'SERIES_NUMBER',render:text},{data:'DATE',render:function(value,type){if(options.type==='CREDIT_NOTE'&&(type==='sort'||type==='type')){var parts=String(value||'').split('/');return parts.length===3?parts[2]+parts[1]+parts[0]:'';}return text.display(value);}},{data:'CUSTOMER',render:text},{data:'TOTAL_NET',render:text},{data:'STATUS',render:function(value,type,row){if(type!=='display')return value;if(options.type==='CREDIT_NOTE' && value==='Vigente' && row.SUNAT_STATE==='accepted')return $('<span class="badge badge-light text-success appu-fiscal-accepted border">').text(value).prop('outerHTML');return appuStatusBadge(value);}}];
-    if(options.type==='CREDIT_NOTE') columns.push({data:'SUNAT_LABEL',defaultContent:'No disponible',render:function(value,type,row){if(type!=='display')return value;var tone={accepted:'success',observed:'warning',rejected:'danger',voided:'secondary'}[row.SUNAT_STATE]||'secondary';return $('<span class="badge">').addClass('badge-'+tone).toggleClass('appu-sunat-accepted',tone==='success').text(value||'No disponible').prop('outerHTML');}});
-    columns.push({data:'SELLER_NAME',defaultContent:'',render:text},{data:null,orderable:false,searchable:false,render:function(_value,type,row){return type==='display'?actions(row):'';}});
-    var exportColumns=options.type==='CREDIT_NOTE'?[1,2,3,4,5,6,7]:[1,2,3,4,5,6];
-    var dt=$table.DataTable({data:[],columns:columns,order:[[0,'desc']],dom:'Bfrtip',buttons:[{extend:'pdf',text:'Descargar PDF',exportOptions:{columns:exportColumns}},{extend:'csv',text:'Descargar CSV',exportOptions:{columns:exportColumns}},{extend:'excel',text:'Descargar Excel',exportOptions:{columns:exportColumns}},{extend:'print',text:'Imprimir',exportOptions:{columns:exportColumns}}],language:{url:'../../plugins/datatables/Spanish.json'}});
-    function error(xhr,fallback){var response=xhr.responseJSON||{};return response.message||response.error||fallback;}
-    function load(initial){var current=++epoch,from=$('[name=factura_fecini]').val(),to=$('[name=factura_fecfin]').val();if(from&&to&&from>to){toastr.warning('La fecha inicial no puede ser posterior a la final.');return;}$notice.removeClass('d-none');$error.addClass('d-none').empty();$table.attr('aria-busy','true');$('#btn-buscar').prop('disabled',true);
-      $.ajax({url:'../../modules/facturacion/filtrar-doc.php',type:'POST',dataType:'json',data:{TIPO_DOC:options.type,defaultLoad:initial?1:0,fact_nroo:$('[name=factura_numero]').val()||'',fact_client:$('[name=factura_cliente]').val()||'',fact_fini:from||'',fact_ffin:to||'',fact_estado:$('[name=factura_estado]').val()||''}}).done(function(data){if(current!==epoch)return;records=Array.isArray(data)?data:[];dt.clear().rows.add(records).draw();}).fail(function(xhr){if(current!==epoch)return;$error.text(error(xhr,'No se pudo consultar el listado. Puedes reintentar.')).removeClass('d-none');}).always(function(){if(current===epoch){$notice.addClass('d-none');$table.attr('aria-busy','false');$('#btn-buscar').prop('disabled',false);}});
+    function money(value,type,row) {
+      const amount = Number(value);
+      if (type === 'type' || type === 'sort') return amount;
+      const unit = {PEN:'S/',USD:'US$',EUR:'€'}[row.CURRENCY] || '';
+      const formatted = amount.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+      return text.display((unit + ' ' + formatted).trim());
     }
-    function change(id,newStatus){var row=records.find(function(item){return Number(item.ID)===Number(id);});if(!canManage||!row||![1,3].includes(state(row))||pending.has(Number(id)))return;pending.add(Number(id));$table.find('[data-document-id="'+id+'"]').prop('disabled',true);var isClosing=newStatus===2||newStatus===4;
-      var dialog={title:(newStatus===2?'Anular ':newStatus===4?'Cancelar ':'Cambiar estado de ')+options.label+' '+row.SERIES_NUMBER,type:'warning',showCancelButton:true,confirmButtonText:'Confirmar',cancelButtonText:'Volver'};
-      if(isClosing){if(options.type==='CREDIT_NOTE')dialog.text='El cierre puede revertir la devolución de inventario y actualizar el saldo del comprobante asociado. Este cambio no indica que SUNAT haya procesado la anulación.';dialog.input='textarea';dialog.inputPlaceholder='Motivo obligatorio (mínimo 5 caracteres)';dialog.inputValidator=function(value){if(String(value||'').trim().length<5)return 'Indica un motivo de al menos 5 caracteres.';};}
-      Swal.fire(dialog).then(function(result){if(!result.value){pending.delete(Number(id));dt.rows().invalidate('data').draw(false);return;}
-        $.ajax({url:'../../modules/facturacion/cambiar-estado-doc.php',type:'POST',data:{TIPO_DOC:options.type,ID_DOC:id,ESTADO_DOC:newStatus,COMENTARIO:isClosing?String(result.value).trim():''}}).done(function(response){if(String(response).trim()!=='1'){toastr.error('El documento no confirmó el cambio de estado.');return;}toastr.success('Estado actualizado correctamente.');load(false);}).fail(function(xhr){toastr.error(error(xhr,'No se pudo cambiar el estado del documento.'));}).always(function(){pending.delete(Number(id));dt.rows().invalidate('data').draw(false);});
+    function date(value,type) {
+      if (type !== 'sort' && type !== 'type') return text.display(value);
+      const parts = String(value || '').split('/');
+      return parts.length === 3 ? parts.reverse().join('') : '';
+    }
+    const columns = [
+      {data:'ID',visible:false},
+      {data:'SERIES_NUMBER',render:text,className:'summary-number'},
+      {data:'DATE',render:date,className:'summary-date'},
+      {data:'CUSTOMER',render:text},
+      {data:'TOTAL_NET',render:money,className:'summary-total'},
+      {data:'STATUS',render:function(value,type,row) {
+        if (type !== 'display') return value;
+        if (credit && value === 'Vigente' && row.SUNAT_STATE === 'accepted') return node('span','badge badge-light text-success appu-fiscal-accepted border',value).outerHTML;
+        return appuStatusBadge(value);
+      }}
+    ];
+    if (credit) columns.push({data:'SUNAT_LABEL',defaultContent:'No disponible',render:function(value,type,row) {
+      if (type !== 'display') return value;
+      const tone = {accepted:'success',observed:'warning',rejected:'danger',voided:'secondary'}[row.SUNAT_STATE] || 'secondary';
+      return node('span','badge badge-' + tone + (tone === 'success' ? ' appu-sunat-accepted' : ''),value || 'No disponible').outerHTML;
+    }});
+    columns.push({data:'SELLER_NAME',defaultContent:'',render:text},
+      {data:null,orderable:false,searchable:false,render:(_v,type,row) => type === 'display' ? actions(row) : ''});
+    const exportColumns = credit ? [1,2,3,4,5,6,7] : [1,2,3,4,5,6];
+    const dt = $table.DataTable({
+      data:[],columns,autoWidth:false,order:[[0,'desc']],dom:'Bfrtip',
+      buttons:['pdf','csv','excel','print'].map((extend,i) => ({
+        extend,text:['PDF del listado','CSV','Excel','Imprimir'][i],exportOptions:{columns:exportColumns,orthogonal:'export'}
+      })),
+      infoCallback:(_settings,start,end,_max,total) => total === 1 ? '1 registro' : total ? start + '–' + end + ' de ' + total + ' registros' : 'Sin registros',
+      language:{url:'../../plugins/datatables/Spanish.json',search:'Filtrar resultados',searchPlaceholder:'Texto en la tabla'}
+    });
+    function error(xhr,fallback) {
+      const response = xhr.responseJSON || {};
+      return response.message || response.error || fallback;
+    }
+    function load(initial) {
+      const from = field('fecini').value, to = field('fecfin').value;
+      if (from && to && from > to) {
+        toastr.warning('La fecha inicial no puede ser posterior a la final.');
+        field('fecini').focus();
+        return;
+      }
+      const current = ++epoch;
+      notice.classList.remove('d-none');
+      errorBox.classList.add('d-none');
+      table.setAttribute('aria-busy','true');
+      $('#btn-buscar').prop('disabled',true);
+      $.ajax({url:'../../modules/facturacion/filtrar-doc.php',type:'POST',dataType:'json',data:{
+        TIPO_DOC:options.type,defaultLoad:initial?1:0,fact_nroo:field('numero').value.trim(),
+        fact_client:field('cliente').value.trim(),fact_fini:from,fact_ffin:to,fact_estado:field('estado').value
+      }}).done(function(data) {
+        if (current !== epoch) return;
+        records = Array.isArray(data) ? data : [];
+        dt.clear().rows.add(records).draw();
+        $('.summary-scope').text(initial && records.length === 50 ? 'Últimos 50 registros. Usa Buscar para consultar el resto.' : '');
+      }).fail(function(xhr) {
+        if (current !== epoch) return;
+        errorBox.textContent = error(xhr,'No se pudo consultar el listado. Puedes reintentar.');
+        errorBox.classList.remove('d-none');
+      }).always(function() {
+        if (current !== epoch) return;
+        notice.classList.add('d-none');
+        table.setAttribute('aria-busy','false');
+        $('#btn-buscar').prop('disabled',false);
       });
     }
-    $('#btn-buscar').on('click.salesList',function(){load(false);});$('#btn-reset').on('click.salesList',function(event){event.preventDefault();$('[name=factura_numero],[name=factura_cliente],[name=factura_fecini],[name=factura_fecfin]').val('');$('[name=factura_estado]').val('').trigger('change.select2');load(false);});
-    $table.on('click.salesList','[data-sales-status]',function(){change(Number($(this).attr('data-document-id')),Number($(this).attr('data-sales-status')));}).on('click.salesList','[data-sales-history]',function(){mostrarHistorialEstados(options.historyType,Number($(this).attr('data-sales-history')));});
-    load(true);return{load:load,change:change};
+    function unlock(id) {
+      pending.delete(id);
+      dt.rows().invalidate('data').draw(false);
+    }
+    function change(id,newStatus) {
+      id = Number(id);
+      const row = records.find(item => Number(item.ID) === id);
+      if (!row || pending.has(id) || !transitions(row).some(([value]) => value === newStatus)) return;
+      pending.add(id);
+      table.querySelectorAll('[data-document-id]').forEach(button => {
+        if (Number(button.dataset.documentId) === id) button.disabled = true;
+      });
+      const closing = newStatus === 2 || newStatus === 4;
+      const verb = {1:'Marcar vigente',2:'Anular',3:'Marcar pendiente de pago',4:'Cancelar'}[newStatus];
+      const dialog = {titleText:verb + ' · ' + row.SERIES_NUMBER,type:'warning',showCancelButton:true,confirmButtonText:verb,cancelButtonText:'Volver'};
+      if (closing) {
+        dialog.text = credit ? 'El cierre puede revertir la devolución de inventario y actualizar el saldo del comprobante asociado. Este cambio no indica que SUNAT haya procesado la anulación.'
+          : 'El documento quedará cerrado en el ERP. Esta acción puede modificar inventario y saldos. No tramita una baja ante SUNAT.';
+        dialog.input = 'textarea';
+        dialog.inputPlaceholder = 'Motivo obligatorio (mínimo 5 caracteres)';
+        dialog.inputValidator = function(value) {
+          if (String(value || '').trim().length < 5) return 'Indica un motivo de al menos 5 caracteres.';
+        };
+      } else dialog.text = 'Solo cambia el estado comercial. Los cobros se registran en Finanzas.';
+      Swal.fire(dialog).then(function(result) {
+        if (!result.value) { unlock(id); return; }
+        $.ajax({url:'../../modules/facturacion/cambiar-estado-doc.php',type:'POST',data:{
+          TIPO_DOC:options.type,ID_DOC:id,ESTADO_DOC:newStatus,COMENTARIO:closing?String(result.value).trim():''
+        }}).done(function(response) {
+          if (String(response).trim() !== '1') { toastr.error('El documento no confirmó el cambio de estado.'); return; }
+          toastr.success('Estado actualizado correctamente.');
+          load(false);
+        }).fail(xhr => toastr.error(error(xhr,'No se pudo cambiar el estado del documento.'))).always(() => unlock(id));
+      });
+    }
+    $('#btn-buscar').on('click.salesList',() => load(false));
+    $('#btn-reset').on('click.salesList',function(event) {
+      event.preventDefault();
+      ['numero','cliente','fecini','fecfin'].forEach(name => { field(name).value = ''; });
+      $('[name=factura_estado]').val('').trigger('change.select2');
+      dt.search('').columns().search('');
+      load(false);
+    });
+    $('.sales-filters input').on('keydown',function(event) {
+      if (event.key === 'Enter') { event.preventDefault(); $('#btn-buscar').trigger('click'); }
+    });
+    $table.on('click.salesList','[data-sales-status]',function() {
+      change(this.dataset.documentId,Number(this.dataset.salesStatus));
+    }).on('click.salesList','[data-sales-history]',function() {
+      mostrarHistorialEstados(options.historyType,Number(this.dataset.salesHistory));
+    });
+    load(true);
+    return {load,change};
   };
 })(window,jQuery);

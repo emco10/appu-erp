@@ -1,6 +1,7 @@
 <?php
 require '../../global/connection.php';
 require_once '../../global/validation.php';
+require_once '../../global/currency.php';
 
 $tipoDoc = $_POST['TIPO_DOC'] ?? '';
 $defaultLoad = (int) ($_POST['defaultLoad'] ?? 0);
@@ -51,7 +52,7 @@ if ($FACT_FFIN !== '') {
 
 if ($docStatus !== '') {
     $validatedStatus = filter_var($docStatus, FILTER_VALIDATE_INT);
-    if ($validatedStatus === false) {
+    if (!in_array($validatedStatus, [1,2,3,4], true)) {
         http_response_code(422);
         echo json_encode([]);
         exit;
@@ -83,7 +84,7 @@ if ($defaultLoad == 1){
 
 $fiscalAvailable = $tipoDoc === 'CREDIT_NOTE' && (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tbl_sunat_document'")->fetchColumn() === 1;
 $fiscalSelect = $fiscalAvailable ? ", (SELECT COUNT(*) FROM tbl_sunat_document sd WHERE sd.source_type='credit-note' AND sd.source_id=ti.id) AS FISCAL_COUNT, (SELECT MIN(sd.status) FROM tbl_sunat_document sd WHERE sd.source_type='credit-note' AND sd.source_id=ti.id) AS FISCAL_STATUS" : '';
-$sqlStatement = $pdo->prepare("SELECT ti.id AS DOC_ID, ti.series AS DOC_SERIES, ti.number AS DOC_NUMBER, ti.status AS DOC_STATUS_ID, ti.customer_id AS CUSTOMER_ID, ti.name AS CUSTOMER_NAME, ti.date AS DOC_DATE, ti.total_net AS DOC_TOTAL_NET, ti.seller_id AS SELLER_ID, (SELECT CONCAT(e.last_name_1, ' ', e.last_name_2, ', ', e.name) FROM tbl_user u JOIN tbl_employee e ON u.employee_id = e.id WHERE u.id = ti.seller_id) AS SELLER_NAME" . $fiscalSelect . " FROM " . $table . " ti " . $COND_COMP . " ORDER BY ti.id DESC " . $limitString);
+$sqlStatement = $pdo->prepare("SELECT ti.id AS DOC_ID, ti.series AS DOC_SERIES, ti.number AS DOC_NUMBER, ti.status AS DOC_STATUS_ID, ti.customer_id AS CUSTOMER_ID, ti.name AS CUSTOMER_NAME, ti.date AS DOC_DATE, ti.currency AS DOC_CURRENCY, ti.total_net AS DOC_TOTAL_NET, ti.seller_id AS SELLER_ID, (SELECT CONCAT(e.last_name_1, ' ', e.last_name_2, ', ', e.name) FROM tbl_user u JOIN tbl_employee e ON u.employee_id = e.id WHERE u.id = ti.seller_id) AS SELLER_NAME" . $fiscalSelect . " FROM " . $table . " ti " . $COND_COMP . " ORDER BY ti.id DESC " . $limitString);
 
 $sqlStatement->execute($params);
 
@@ -93,6 +94,7 @@ $json_data = array();
 if ($rowsNumber > 0) {
     foreach ($sqlStatement as $ROW) {
 
+        $DOC = ['STATUS' => 'Sin estado', 'CURRENCY' => app_currency_code((string)$ROW['DOC_CURRENCY'])];
         $DOC['ID'] = $ROW["DOC_ID"];
         $DOC['SERIES_NUMBER'] = $ROW["DOC_SERIES"] . "-" . $ROW["DOC_NUMBER"];
         $DOC['DATE'] = date("d/m/Y", strtotime($ROW["DOC_DATE"]));

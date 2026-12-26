@@ -53,6 +53,7 @@
        prevalezcan sobre los estilos base de los componentes. -->
   <link rel="stylesheet" href="<?php echo $functions->direct_sistema(); ?>/css/style-appu.css?v=<?php echo rawurlencode(SCRIPT_VER . '-' . substr(hash_file('sha256', dirname(__DIR__, 2) . '/css/style-appu.css'), 0, 12)); ?>">
 
+  <script defer src="<?= e($functions->direct_sistema()) ?>/js/document-summaries.js?v=<?= substr(hash_file('sha256', dirname(__DIR__,2).'/js/document-summaries.js'),0,12) ?>"></script>
   <!-- Favicons -->
   <link rel="icon" href="<?php echo $functions->direct_sistema(); ?>/favicon.ico?v=951e0ae0c243" type="image/x-icon">
 
