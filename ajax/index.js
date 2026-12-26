@@ -52,7 +52,7 @@ $(function () {
     document.querySelectorAll('form[data-management-load]').forEach(form => {
       if (form.dataset.managementLoad !== section) return;
       form.inert = !reads[section].ready || savingForms.has(form);
-      if (!canManage) Array.from(form.elements).forEach(control => { control.disabled = true; });
+      if (!canManage) Array.from(form.elements).forEach(control => { if (control.id !== "value-list-select") control.disabled = true; });
     });
     if (!canManage) {
       $('.js-edit-custom-field,.js-toggle-custom-field,.js-edit-value-option,.js-toggle-value-option,.financial-account-edit,.price-list-edit,.series-save,.series-next,.series-padding,.series-active,.js-toggle-integration,.js-test-integration').prop('disabled', true);
@@ -116,8 +116,6 @@ $(function () {
     }
   });
   $('<details class="appu-management-advanced mb-3"><summary><i class="fas fa-plus-circle mr-1"></i>Crear un perfil nuevo</summary><form id="role-create-form" method="post" data-management-load="general" inert class="border rounded p-3 mt-2"><input type="hidden" name="action" value="role_create"><div class="form-row"><div class="form-group col-md-3"><label>Código del nuevo perfil</label><input name="code" class="form-control" maxlength="50" pattern="[a-z][a-z0-9_]{1,49}" placeholder="ventas_corporativas" required></div><div class="form-group col-md-4"><label>Nombre</label><input name="name" class="form-control" maxlength="100" required></div><div class="form-group col-md-5"><label>Descripción</label><input name="description" class="form-control" maxlength="255"></div></div><button class="btn btn-primary" type="submit">Crear perfil</button><small class="form-text text-muted">El perfil nuevo inicia sin permisos. Asígnalos en la tarjeta del perfil y guarda.</small></form></details>').insertBefore('#roles-list');
-  $('<input type="hidden" name="option_id">').appendTo('#value-option-form');
-  $('<button type="button" class="btn btn-outline-secondary ml-2" id="value-option-new">Nueva opción</button>').appendTo('#value-option-form');
   [['LANDED_COST','Costos de entrega'],['INVENTORY_ENTRY','Entrada de inventario'],['INVENTORY_ISSUE','Salida de inventario']].forEach(function(option){$('<option>').val(option[0]).text(option[1]).appendTo('#document-series-form [name=document_type]');});
 
   var $customConfig = $('#custom-field-form');
@@ -149,18 +147,116 @@ $(function () {
     $customConfig[0].scrollIntoView({ block: 'center' }); $customConfig.find('[name=label]').trigger('focus');
   });
 
+  const selector = document.getElementById('value-list-select');
+  const optionForm = document.getElementById('value-option-form');
+  const search = document.getElementById('catalog-search');
+  let catalogs = [];
+  let requestedCode = new URLSearchParams(location.search).get('catalog') || 'CARGO_EMPLEADO';
+  const currentCatalog = () => catalogs.find(list => String(list.id) === selector.value);
+
   function renderLists(lists) {
-    var selectedList=$('#value-list-select').val();
-    $("#value-list-select").html(lists.filter(function (l) { return Number(l.active_status) === 1; }).map(function (l) { return "<option value='" + Number(l.id) + "'>" + esc(l.name) + " (" + esc(l.code) + ")</option>"; }).join(""));
-    var $host = $("#value-lists").empty();
-    lists.forEach(function (list) {
-      var $box = $("<div class='mb-3 border rounded p-2'><strong></strong><div class='table-responsive mt-2'><table class='table table-sm table-bordered mb-0'><thead><tr><th>Opción</th><th>Código</th><th>Estado</th><th>Acción</th></tr></thead><tbody></tbody></table></div></div>").appendTo($host);
-      $box.find("strong").text(list.name + " (" + list.code + ")");
-      (list.options || []).forEach(function (o) { var active = Number(o.active_status) === 1; var $button = $("<button type='button' class='btn btn-sm js-toggle-value-option'></button>").addClass(active ? "btn-outline-danger" : "btn-outline-success").text(active ? "Desactivar" : "Activar").data({ id: o.id, active: active ? 0 : 1 });var $edit=$('<button type="button" class="btn btn-sm btn-outline-primary mr-1 js-edit-value-option">Editar</button>').data('option',o); $("<tr>").append($("<td>").text(o.label)).append($("<td>").text(o.value_code)).append($("<td>").text(active ? "Activo" : "Inactivo")).append($("<td>").append($edit,$button)).appendTo($box.find("tbody")); });
+    const previous = selector.value;
+    const custom = document.getElementById('custom-list'), selected = custom.value;
+    catalogs = lists.filter(list => Number(list.active_status) === 1);
+    selector.replaceChildren();
+    custom.replaceChildren(new Option('Selecciona un catálogo', ''));
+    catalogs.forEach(list => {
+      selector.add(new Option(list.name, list.id));
+      custom.add(new Option(list.name, list.code));
     });
-    if (!lists.length) $host.html("<span class='text-muted'>Aún no hay listas configuradas.</span>");
-    if(selectedList)$('#value-list-select').val(selectedList);
+    custom.value = selected;
+    const target = catalogs.find(list => requestedCode ? list.code === requestedCode : String(list.id) === previous);
+    if (target) selector.value = target.id;
+    requestedCode = '';
+    drawOptions();
+    if (!dirtyForms.has(optionForm)) resetOption();
   }
+
+  function resetOption() {
+    const list = currentCatalog();
+    const fields = optionForm.elements;
+    fields.option_id.value = fields.label.value = fields.value_code.value = '';
+    fields.value_code.readOnly = false;
+    fields.sort_order.value = (list?.options || []).reduce((max, row) => Math.max(max, Number(row.sort_order)), 0) + 10;
+    $('#value-option-new').prop('hidden', true);
+    $(optionForm).find('[type=submit]').text('Agregar opción');
+    dirtyForms.delete(optionForm);
+  }
+
+  function drawOptions() {
+    const list = currentCatalog();
+    const host = $('#value-lists').empty();
+    optionForm.hidden = !list || !canManage;
+    if (!list) return host.text('Aún no hay catálogos activos.');
+    const native = Boolean(list.native);
+    $('#catalog-code-group').prop('hidden', native);
+    optionForm.elements.value_code.required = !native;
+    optionForm.elements.label.maxLength = list.label_limit || 120;
+    $('#catalog-note').text(native
+      ? 'Los cambios se aplican a las nuevas selecciones. Las fichas y pagos ya guardados conservan su texto anterior.'
+      : 'Usa este catálogo en Campos personalizados. El código identifica la opción y se conserva al editarla.');
+    const query = search.value.trim().toLocaleLowerCase();
+    const rows = (list.options || []).filter(o => o.label.toLocaleLowerCase().includes(query) || (!native && o.value_code.toLowerCase().includes(query)));
+    if (!rows.length) return host.text(query ? 'Sin coincidencias.' : 'Este catálogo aún no tiene opciones.');
+    const table = $('<table class="table table-sm table-hover mb-0"><thead><tr></tr></thead><tbody></tbody></table>');
+    const headers = ['Opción', ...(native ? [] : ['Código']), 'Orden', 'Estado', ...(canManage ? ['Acciones'] : [])];
+    headers.forEach(title => $('<th scope="col">').text(title).appendTo(table.find('thead tr')));
+    rows.forEach(o => {
+      const active = Number(o.active_status) === 1;
+      const row = $('<tr>').appendTo(table.find('tbody'));
+      $('<td>').text(o.label).appendTo(row);
+      if (!native) $('<td>').text(o.value_code).appendTo(row);
+      $('<td class="catalog-order-cell">').text(o.sort_order).appendTo(row);
+      $('<td>').append($('<span class="badge">').addClass(active ? 'badge-success' : 'badge-secondary').text(active ? 'Activo' : 'Inactivo')).appendTo(row);
+      if (!canManage) return;
+      const edit = $('<button type="button" class="btn btn-sm btn-outline-primary mr-1 js-edit-value-option">Editar</button>').data('option', o);
+      const toggle = $('<button type="button" class="btn btn-sm js-toggle-value-option">').addClass(active ? 'btn-outline-danger' : 'btn-outline-success')
+        .text(active ? 'Desactivar' : 'Activar').data({id:o.id, active:active ? 0 : 1});
+      $('<td class="text-nowrap">').append(edit, toggle).appendTo(row);
+    });
+    host.append($('<div class="table-responsive">').append(table));
+  }
+
+  selector.addEventListener('change', () => {
+    search.value = '';
+    resetOption();
+    drawOptions();
+    const url = new URL(location.href);
+    if (currentCatalog()) url.searchParams.set('catalog', currentCatalog().code);
+    history.replaceState(null, '', url);
+  });
+  search.addEventListener('input', drawOptions);
+  $('#value-option-new').on('click', resetOption);
+  $(document).on('click', '.js-edit-value-option', function () {
+    const option = $(this).data('option'), fields = optionForm.elements;
+    fields.option_id.value = option.id;
+    fields.value_code.value = option.value_code;
+    fields.value_code.readOnly = true;
+    fields.label.value = option.label;
+    fields.sort_order.value = option.sort_order;
+    $('#value-option-new').prop('hidden', false);
+    $(optionForm).find('[type=submit]').text('Guardar cambios');
+    dirtyForms.add(optionForm);
+    fields.label.focus();
+  });
+  $(optionForm).on('submit', function (e) {
+    e.preventDefault();
+    post(this, '../../modules/gestion/configuracion.php', () => {
+      search.value = '';
+      resetOption();
+      load();
+    });
+  });
+  $('#value-list-form').on('submit', function (e) {
+    e.preventDefault();
+    post(this, '../../modules/gestion/configuracion.php', () => {
+      requestedCode = this.elements.code.value.trim().toUpperCase();
+      this.reset();
+      search.value = '';
+      resetOption();
+      load();
+    });
+  });
 
   function renderFields(fields) {
     var labels = {}; $("#custom-field-form [name='entity'] option").each(function () { labels[$(this).val()] = $(this).text(); });
@@ -328,9 +424,7 @@ $(function () {
 
   $("#company-form").on("submit", function (e) { e.preventDefault(); post(this, "../../modules/gestion/configuracion.php", load); });
   $('#role-create-form').on('submit',function(e){e.preventDefault();var form=this;post(form,'../../modules/gestion/configuracion.php',function(){form.reset();load();});});
-  $(document).on('click','.js-edit-value-option',function(){var option=$(this).data('option'),$form=$('#value-option-form');Object.keys(option).forEach(function(key){$form.find('[name]').filter(function(){return this.name===key;}).val(option[key]);});$form.find('[name=option_id]').val(option.id);$form.find('[name=value_code]').prop('readonly',true);$form.find('[name=label]').trigger('focus');});
-  $('#value-option-new').on('click',function(){$('#value-option-form')[0].reset();$('#value-option-form [name=option_id]').val('');dirtyForms.delete($('#value-option-form')[0]);$('#value-option-form').find('[name=value_code]').prop('readonly',false);});
-  $("#value-list-form,#value-option-form,#custom-field-form,#financial-account-form,#price-list-form").on("submit", function (e) { e.preventDefault(); var form = this; post(form, "../../modules/gestion/configuracion.php", function () { form.reset();$(form).find('[name=id],[name=option_id]').val('');$(form).find('[name=value_code]').prop('readonly',false); load(); }); });
+  $("#custom-field-form,#financial-account-form,#price-list-form").on("submit", function (e) { e.preventDefault(); var form = this; post(form, "../../modules/gestion/configuracion.php", function () { form.reset();$(form).find('[name=id],[name=option_id]').val('');$(form).find('[name=value_code]').prop('readonly',false); load(); }); });
   $(document).on("submit", ".role-form", function (e) { e.preventDefault(); post(this, "../../modules/gestion/configuracion.php", load); });
   $(document).on("click", ".js-toggle-custom-field", function () { if (!canManage) return; $.post("../../modules/gestion/configuracion.php", { action: "custom_field_toggle", field_id: $(this).data("id"), active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); load(); }).fail(function (x) { fail(x, "No se pudo actualizar el campo."); }); });
   $(document).on("click", ".js-toggle-value-option", function () { if (!canManage) return; $.post("../../modules/gestion/configuracion.php", { action: "value_option_toggle", option_id: $(this).data("id"), active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); load(); }).fail(function (x) { fail(x, "No se pudo actualizar la opción."); }); });

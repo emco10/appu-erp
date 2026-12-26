@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/../../global/managed-catalogs.php';
+$employeeCatalogs = app_catalog_labels($pdo, array_keys(APP_EMPLOYEE_CATALOGS));
+?>
 <!-- Content Wrapper. Contains page content -->
 <div class="content-wrapper">
     <!-- Content Header (Page header) -->
@@ -72,12 +76,13 @@
                                 <div class="col-md-3">
                                     <div class="form-group">
                                         <label>Tipo de Doc. Identidad</label>
-                                        <select class="form-control select2" style="width: 100%;" name="empleado_tipodoc">
+                                        <select class="form-control select2" style="width: 100%;" name="empleado_tipodoc" data-catalog="DOC_EMPLEADO">
                                             <option value="">Seleccione un tipo</option>
-                                            <option value="DNI">DNI</option>
-                                            <option value="Carnet de Extranjería">Carnet de Extranjería</option>
-                                            <option value="Libreta Electoral">Libreta Electoral</option>
+                                            <?php app_catalog_options($employeeCatalogs, 'DOC_EMPLEADO'); ?>
                                         </select>
+                                        <?php if (app_can('management.view')): ?>
+                                            <a class="small" target="_blank" rel="noopener" href="../../views/gestion/index?catalog=DOC_EMPLEADO#management-values">Ver catálogo de documentos de identidad de empleados <i class="fas fa-external-link-alt" aria-hidden="true"></i></a>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                                 <div class="col-md-3">
@@ -97,13 +102,13 @@
                                 <div class="col-md-3">
                                     <div class="form-group">
                                         <label>Estado Civil</label>
-                                        <select class="form-control select2" style="width: 100%;" name="empleado_estado_civ">
+                                        <select class="form-control select2" style="width: 100%;" name="empleado_estado_civ" data-catalog="ESTADO_CIVIL">
                                             <option value="">Seleccione estado</option>
-                                            <option value="Soltero">Soltero</option>
-                                            <option value="Casado">Casado</option>
-                                            <option value="Divorciado">Divorciado</option>
-                                            <option value="Viudo">Viudo</option>
+                                            <?php app_catalog_options($employeeCatalogs, 'ESTADO_CIVIL'); ?>
                                         </select>
+                                        <?php if (app_can('management.view')): ?>
+                                            <a class="small" target="_blank" rel="noopener" href="../../views/gestion/index?catalog=ESTADO_CIVIL#management-values">Ver catálogo de estado civil <i class="fas fa-external-link-alt" aria-hidden="true"></i></a>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                                 <div class="col-md-3">
@@ -124,15 +129,13 @@
                                 <div class="col-md-3">
                                     <div class="form-group">
                                         <label for="employee-job">Cargo</label>
-                                        <select class="form-control select2" style="width: 100%;" id="employee-job" name="empleado_cargo">
+                                        <select class="form-control select2" style="width: 100%;" id="employee-job" name="empleado_cargo" data-catalog="CARGO_EMPLEADO">
                                             <option value="">Seleccione un cargo</option>
-                                            <option value="Gerente General">Gerente General</option>
-                                            <option value="Gerente Comercial">Gerente Comercial</option>
-                                            <option value="Responsable de ventas Corporativas">Responsable de ventas Corporativas</option>
-                                            <option value="Responsable de Marketplaces">Responsable de Marketplaces</option>
-                                            <option value="Analista Logístico">Analista Logístico</option>
-                                            <option value="Practicante">Practicante</option>
+                                            <?php app_catalog_options($employeeCatalogs, 'CARGO_EMPLEADO'); ?>
                                         </select>
+                                        <?php if (app_can('management.view')): ?>
+                                            <a class="small" target="_blank" rel="noopener" href="../../views/gestion/index?catalog=CARGO_EMPLEADO#management-values">Ver catálogo de cargos <i class="fas fa-external-link-alt" aria-hidden="true"></i></a>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                                 <div class="col-md-3">
@@ -182,13 +185,13 @@
                                 <div class="col-md-3">
                                     <div class="form-group">
                                         <label>Grado de Estudios</label>
-                                        <select class="form-control select2" style="width: 100%;" name="empleado_grado_est">
+                                        <select class="form-control select2" style="width: 100%;" name="empleado_grado_est" data-catalog="GRADO_ESTUDIO">
                                             <option value="">Seleccione grado</option>
-                                            <option value="Titulado">Titulado</option>
-                                            <option value="Bachiller">Bachiller</option>
-                                            <option value="Técnico">Técnico</option>
-                                            <option value="Actualmente cursando">Actualmente cursando</option>
+                                            <?php app_catalog_options($employeeCatalogs, 'GRADO_ESTUDIO'); ?>
                                         </select>
+                                        <?php if (app_can('management.view')): ?>
+                                            <a class="small" target="_blank" rel="noopener" href="../../views/gestion/index?catalog=GRADO_ESTUDIO#management-values">Ver catálogo de grados de estudios <i class="fas fa-external-link-alt" aria-hidden="true"></i></a>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                                 <div class="col-md-9">

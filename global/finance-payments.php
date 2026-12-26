@@ -3,6 +3,7 @@
 require_once __DIR__ . '/document-numbering.php';
 require_once __DIR__ . '/document-history.php';
 require_once __DIR__ . '/currency.php';
+require_once __DIR__ . '/managed-catalogs.php';
 
 function app_finance_payment_config(string $type): array
 {
@@ -43,8 +44,9 @@ function app_create_finance_payment(PDO $pdo, string $type, array $allocations, 
     $paymentDate = trim((string) ($data['payment_date'] ?? '')) ?: date('Y-m-d');
     $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $paymentDate);
     if (!$parsedDate || $parsedDate->format('Y-m-d') !== $paymentDate) throw new InvalidArgumentException('La fecha del pago no es válida.');
-    $paymentMethod = trim((string) ($data['payment_method'] ?? 'Efectivo')) ?: 'Efectivo';
-    if (!in_array($paymentMethod, ['Efectivo', 'Transferencia', 'Tarjeta', 'Cheque'], true)) throw new InvalidArgumentException('Selecciona un medio de pago válido.');
+    $methods = app_catalog_labels($pdo, ['MEDIO_PAGO'], true)['MEDIO_PAGO'];
+    $paymentMethod = $data['payment_method'] ?? $methods['EFECTIVO'] ?? '';
+    if (!in_array($paymentMethod, $methods, true)) throw new InvalidArgumentException('Selecciona un medio de pago activo.');
 
     $locked = [];
     $seen = [];

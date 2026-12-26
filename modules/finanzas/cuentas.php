@@ -79,7 +79,7 @@ try{
   $allocations=json_decode((string)($_POST['allocations']??''),true);
   if(!is_array($allocations)||$allocations===[])$allocations=[['account_id'=>$_POST['account_id']??null,'amount'=>$_POST['amount']??null,'notes'=>$_POST['notes']??'']];
   $pdo->beginTransaction();
-  $result=app_create_finance_payment($pdo,$type,$allocations,['payment_date'=>$_POST['payment_date']??'','payment_method'=>$_POST['payment_method']??'Efectivo','financial_account_id'=>$_POST['financial_account_id']??null,'reference'=>$_POST['reference']??'','notes'=>$_POST['notes']??'','custom_fields'=>is_array($_POST['custom_field']??null)?$_POST['custom_field']:[]],(int)$_SESSION['loggedInUser']['USERID']);
+  $result=app_create_finance_payment($pdo,$type,$allocations,['payment_date'=>$_POST['payment_date']??'','payment_method'=>$_POST['payment_method']??null,'financial_account_id'=>$_POST['financial_account_id']??null,'reference'=>$_POST['reference']??'','notes'=>$_POST['notes']??'','custom_fields'=>is_array($_POST['custom_field']??null)?$_POST['custom_field']:[]],(int)$_SESSION['loggedInUser']['USERID']);
   $pdo->commit();$json(200,['message'=>$result['allocations']>1?'Pago aplicado a varios documentos correctamente.':'Pago registrado correctamente.','payment'=>$result]);
  }
  if($action==='reverse_payment'){

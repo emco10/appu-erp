@@ -1,5 +1,6 @@
 <?php
 require '../../global/connection.php';
+require_once '../../global/managed-catalogs.php';
 require_once '../../global/custom-field-configuration.php';
 require_once '../../global/currency.php';
 require_once '../../global/company-settings.php';
@@ -15,6 +16,8 @@ if ($method === 'GET') {
     foreach ($lists as &$list) {
         $stmt = $pdo->prepare('SELECT * FROM tbl_app_value_option WHERE list_id = ? ORDER BY sort_order, label');
         $stmt->execute([(int) $list['id']]);
+        $list['native'] = app_catalog_native($list['code']);
+        $list['label_limit'] = app_catalog_limit($list['code']);
         $list['options'] = $stmt->fetchAll();
     }
     $fields = $pdo->query('SELECT * FROM tbl_custom_field_definition ORDER BY entity, label')->fetchAll();
@@ -64,34 +67,13 @@ try {
         if (!preg_match('/^[A-Z][A-Z0-9_]{1,59}$/', $code) || $name === '' || mb_strlen($name)>120) {
             $json(422, ['error' => 'El codigo de la lista solo admite letras, numeros y guion bajo.']);
         }
-        $pdo->prepare('INSERT INTO tbl_app_value_list (code,name) VALUES (?,?) ON DUPLICATE KEY UPDATE name=VALUES(name), active_status=1')->execute([$code, $name]);
+        $insert = $pdo->prepare('INSERT IGNORE INTO tbl_app_value_list (code,name) VALUES (?,?)');
+        $insert->execute([$code, $name]);
+        if (!$insert->rowCount()) throw new DomainException('El código ya existe. Selecciona el catálogo o usa otro código.', 409);
     } elseif ($action === 'value_option') {
-        $listId = filter_var($_POST['list_id'] ?? null, FILTER_VALIDATE_INT);
-        $valueCode = strtoupper(trim((string) ($_POST['value_code'] ?? '')));
-        $label = trim((string) ($_POST['label'] ?? ''));
-        $optionId=filter_var($_POST['option_id']??null,FILTER_VALIDATE_INT);
-        if ($listId === false || $listId < 1 || !preg_match('/^[A-Z][A-Z0-9_]{1,59}$/', $valueCode) || $label === '' || mb_strlen($label)>120) {
-            $json(422, ['error' => 'La opcion de lista es invalida.']);
-        }
-        $listCheck = $pdo->prepare('SELECT id FROM tbl_app_value_list WHERE id = ? AND active_status = 1');
-        $listCheck->execute([$listId]);
-        if (!$listCheck->fetchColumn()) { $json(422, ['error' => 'La lista seleccionada no existe o esta inactiva.']); }
-        if($optionId!==false&&$optionId!==null&&$optionId>0){
-            $optionCheck=$pdo->prepare('SELECT list_id,value_code FROM tbl_app_value_option WHERE id=?');$optionCheck->execute([$optionId]);$previous=$optionCheck->fetch();
-            if(!$previous)throw new DomainException('La opción no existe.');
-            if((int)$previous['list_id']!==(int)$listId||$previous['value_code']!==$valueCode)throw new DomainException('Conserva la lista y el código de la opción. Solo se puede editar su nombre y orden.');
-            $pdo->prepare('UPDATE tbl_app_value_option SET label=?,sort_order=? WHERE id=?')->execute([$label,(int)($_POST['sort_order']??0),$optionId]);$json(200,['message'=>'Opción actualizada correctamente.']);
-        }
-        $duplicateCheck = $pdo->prepare('SELECT id FROM tbl_app_value_option WHERE list_id = ? AND value_code = ?');
-        $duplicateCheck->execute([$listId, $valueCode]);
-        if ($duplicateCheck->fetchColumn()) { $json(422, ['error' => 'Ya existe una opcion con ese codigo en la lista.']); }
-        $pdo->prepare('INSERT INTO tbl_app_value_option (list_id,value_code,label,sort_order) VALUES (?,?,?,?)')->execute([$listId, $valueCode, $label, (int) ($_POST['sort_order'] ?? 0)]);
+        app_save_catalog_option($pdo, $_POST);
     } elseif ($action === 'value_option_toggle') {
-        $optionId = filter_var($_POST['option_id'] ?? null, FILTER_VALIDATE_INT);
-        $active = (int) ($_POST['active_status'] ?? 0) === 1 ? 1 : 0;
-        if ($optionId === false || $optionId < 1) { $json(422, ['error' => 'Opcion invalida.']); }
-        $exists=$pdo->prepare('SELECT id FROM tbl_app_value_option WHERE id=?');$exists->execute([$optionId]);if(!$exists->fetchColumn())throw new DomainException('La opción no existe.');
-        $pdo->prepare('UPDATE tbl_app_value_option SET active_status=? WHERE id=?')->execute([$active, $optionId]);
+        app_toggle_catalog_option($pdo, $_POST);
     } elseif ($action === 'custom_field') {
         app_save_custom_field_definition($pdo, $_POST);
         $json(200, ['message' => 'Campo personalizado guardado.']);

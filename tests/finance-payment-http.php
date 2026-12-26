@@ -4,7 +4,7 @@ require __DIR__.'/../global/connection.php';
 require_once __DIR__.'/qa-http-client.php';
 if(!str_ends_with(DB,'_qa'))throw new RuntimeException('Use una base _qa.');
 $http=new AppQaHttpClient(getenv('APPU_QA_URL')?:'http://127.0.0.1:8765',DB);
-$key='QA-FIN-'.bin2hex(random_bytes(4));$receivable=$payable=$incoming=$outgoing=null;$failed=false;
+$key='QA-FIN-'.bin2hex(random_bytes(4));$methodId=$receivable=$payable=$incoming=$outgoing=null;$failed=false;
 function financeHttpAssert(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 try{
  $customer=(int)$pdo->query('SELECT client_id FROM tbl_customer ORDER BY client_id LIMIT 1')->fetchColumn();$provider=(int)$pdo->query('SELECT id FROM tbl_provider ORDER BY id LIMIT 1')->fetchColumn();
@@ -17,8 +17,22 @@ try{
  foreach([['amount'=>'0.001'],['amount'=>'1.001'],['payment_date'=>'2026-02-30'],['account_label'=>'Otro'],['payment_method'=>'Desconocido']] as $invalid){
   [$status]=$http->request('/modules/finanzas/cuentas.php',array_merge(['action'=>'payment','account_label'=>'Cobrar','account_id'=>$receivable,'amount'=>1,'payment_date'=>$today,'reference'=>$key],$invalid));financeHttpAssert($status===422,'Se aceptó una cabecera o importe financiero inválido: '.json_encode($invalid));
  }
+ $methodList=(int)$pdo->query("SELECT id FROM tbl_app_value_list WHERE code='MEDIO_PAGO'")->fetchColumn();
+ [$status]=$http->request('/modules/gestion/configuracion.php',['action'=>'value_option','list_id'=>$methodList,'label'=>$key]);
+ financeHttpAssert($status===200,'No se creó el medio de pago.');
+ $q=$pdo->prepare('SELECT id FROM tbl_app_value_option WHERE list_id=? AND label=?');
+ $q->execute([$methodList,$key]);
+ $methodId=(int)$q->fetchColumn();
+ foreach(['cuentas-por-cobrar','cuentas-por-pagar'] as $page){
+     [$status,,$html]=$http->request('/views/finanzas/'.$page);
+     financeHttpAssert($status===200 && str_contains($html,'value="'.$key.'"'),'Falta el medio en '.$page);
+ }
  $financialAccount=(int)$pdo->query("SELECT id FROM tbl_financial_account WHERE active_status=1 AND currency='PEN' ORDER BY id LIMIT 1")->fetchColumn();
- [$status,$result]=$http->request('/modules/finanzas/cuentas.php',['action'=>'payment','account_label'=>'Cobrar','account_id'=>$receivable,'amount'=>40,'payment_date'=>$today,'payment_method'=>'Transferencia','financial_account_id'=>$financialAccount,'reference'=>$key]);financeHttpAssert($status===200,'No registró el cobro: '.json_encode($result));$incoming=(int)($result['payment']['id']??0);financeHttpAssert($incoming>0,'El endpoint no devolvió el cobro creado.');financeHttpAssert($pdo->query('SELECT currency FROM tbl_incoming_payment WHERE id='.$incoming)->fetchColumn()==='PEN','El cobro no normaliza MN a PEN conservando importes.');
+ [$status,$result]=$http->request('/modules/finanzas/cuentas.php',['action'=>'payment','account_label'=>'Cobrar','account_id'=>$receivable,'amount'=>40,'payment_date'=>$today,'payment_method'=>$key,'financial_account_id'=>$financialAccount,'reference'=>$key]);financeHttpAssert($status===200,'No registró el cobro: '.json_encode($result));$incoming=(int)($result['payment']['id']??0);financeHttpAssert($incoming>0,'El endpoint no devolvió el cobro creado.');financeHttpAssert($pdo->query('SELECT currency FROM tbl_incoming_payment WHERE id='.$incoming)->fetchColumn()==='PEN','El cobro no normaliza MN a PEN conservando importes.');
+ [$status]=$http->request('/modules/gestion/configuracion.php',['action'=>'value_option_toggle','option_id'=>$methodId,'active_status'=>0]);
+ financeHttpAssert($status===200 && $pdo->query('SELECT payment_method FROM tbl_incoming_payment WHERE id='.$incoming)->fetchColumn()===$key,'La desactivación alteró el cobro histórico.');
+ [$status]=$http->request('/modules/finanzas/cuentas.php',['action'=>'payment','account_label'=>'Cobrar','account_id'=>$receivable,'amount'=>1,'payment_method'=>$key,'financial_account_id'=>$financialAccount,'payment_date'=>$today]);
+ financeHttpAssert($status===422,'Un medio inactivo permitió un cobro.');
  $row=$pdo->query("SELECT paid_amount,balance_amount,status FROM tbl_accounts_receivable WHERE id={$receivable}")->fetch();financeHttpAssert((float)$row['paid_amount']===40.0&&(float)$row['balance_amount']===60.0&&$row['status']==='Parcial','El cobro parcial no actualizó la CxC.');
  [$status,$report]=$http->request('/modules/reportes/finanzas.php?'.http_build_query(['date_from'=>$today,'date_to'=>$today,'account_type'=>'receivable','party'=>$key.'-CXC']));financeHttpAssert($status===200&&count($report['accounts'])===1&&count($report['payments'])===1&&(float)$report['payments'][0]['amount']===40.0,'El reporte filtrado por documento no conserva la misma selección en cartera y cobros.');
  [$status,$report]=$http->request('/modules/reportes/finanzas.php?'.http_build_query(['date_from'=>$today,'date_to'=>$today,'account_type'=>'receivable','party'=>$key.'-INEXISTENTE']));financeHttpAssert($status===200&&count($report['accounts'])===0&&count($report['payments'])===0,'El filtro de socio/documento deja cobros ajenos en el reporte.');
@@ -40,6 +54,7 @@ try{
 finally{
  if($pdo->inTransaction())$pdo->rollBack();$pdo->beginTransaction();
  foreach([['incoming_payment',$incoming,'tbl_incoming_payment_detail','incoming_payment_id','tbl_incoming_payment'],['outgoing_payment',$outgoing,'tbl_outgoing_payment_detail','outgoing_payment_id','tbl_outgoing_payment']] as [$type,$id,$detail,$keyColumn,$header])if($id){$pdo->prepare("DELETE FROM tbl_document_status_history WHERE document_type=? AND document_id=?")->execute([$type,$id]);$pdo->prepare("DELETE FROM tbl_document_flow WHERE target_type=? AND target_id=?")->execute([$type,$id]);$pdo->prepare("DELETE FROM {$detail} WHERE {$keyColumn}=?")->execute([$id]);$pdo->prepare("DELETE FROM {$header} WHERE id=?")->execute([$id]);}
+ if($methodId)$pdo->prepare('DELETE FROM tbl_app_value_option WHERE id=?')->execute([$methodId]);
  if($receivable)$pdo->prepare('DELETE FROM tbl_accounts_receivable WHERE id=?')->execute([$receivable]);if($payable)$pdo->prepare('DELETE FROM tbl_accounts_payable WHERE id=?')->execute([$payable]);$pdo->commit();
 }
 exit($failed?1:0);

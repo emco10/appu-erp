@@ -4,6 +4,7 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
 
     require '../../global/connection.php';
     require_once '../../global/validation.php';
+    require_once '../../global/managed-catalogs.php';
     require_once '../../global/document-history.php';
 
     $e_nombres = trim($_POST['empleado_nombres']);
@@ -59,11 +60,14 @@ if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQ
 
     try {
     $pdo->beginTransaction();
+    $current = [];
     if ((int) $e_idemp > 0) {
-        $existing = $pdo->prepare('SELECT id FROM tbl_employee WHERE id=? FOR UPDATE');
+        $existing = $pdo->prepare('SELECT job, civil_status, study_level, id_doc_type FROM tbl_employee WHERE id=? FOR UPDATE');
         $existing->execute([(int) $e_idemp]);
-        if (!$existing->fetchColumn()) throw new InvalidArgumentException('El empleado no existe.');
+        $current = $existing->fetch();
+        if (!$current) throw new InvalidArgumentException('El empleado no existe.');
     }
+    app_validate_employee_catalogs($pdo, $_POST, $current);
     $rowsNumber = 0;
     if ($e_numdoc !== '') {
         if ($e_idemp == "" || $e_idemp == null) {

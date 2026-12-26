@@ -1072,3 +1072,16 @@ body:is([data-appu-startup="loading"], [data-appu-startup="failed"]) .content-wr
 @media(max-width:575px) {
   .sales-editor .sales-lookup { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Catalog actions stay visible at phone widths. */
+#value-lists td { vertical-align: middle; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+    #value-lists thead { position: absolute; clip-path: inset(50%); }
+    #value-lists table, #value-lists tbody { display: block; }
+    #value-lists tr { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .65rem 0; border-top: 1px solid #d7e0e4; }
+    #value-lists tr td { border: 0; padding: 0; max-width: 100%; }
+    #value-lists td:first-child { width: 100%; font-weight: 600; }
+    #value-lists td.text-nowrap { margin-left: auto; }
+    #value-lists .catalog-order-cell::before { content: "Orden "; }
+    #value-option-form .col-8 { flex: 1 1 145px; max-width: 100%; }
+}
