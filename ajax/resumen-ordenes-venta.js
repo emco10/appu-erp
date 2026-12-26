@@ -1,29 +1,61 @@
-$(document).ready(function () {
-  $("#m_ordenes_venta").attr("class", "nav-link active");
-  $(document).prop("title", "Órdenes de venta - APPU");
-});
+var orderListTitle = 'Resumen de órdenes de venta';
+document.title = orderListTitle + ' - APPU';
+function orderListDate(value) {
+  return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0,10).split('-').reverse().join('/') : '—';
+}
+function orderListTotal(order) {
+  var unit = {PEN:'S/',USD:'US$',EUR:'€'}[order.currency] || order.currency || '';
+  return appuEscapeHtml(unit + ' ' + Number(order.total_net || 0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2}));
+}
+function orderListActions(order) {
+  var id = Number(order.id);
+  if (!Number.isSafeInteger(id) || id < 1) return '';
+  var group = document.createElement('div');
+  group.className = 'btn-group summary-actions';
+  function action(label, name, color) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-sm btn-outline-' + color + ' js-order-' + name;
+    button.dataset.id = id;
+    button.dataset.number = order.number;
+    button.textContent = label;
+    return button;
+  }
+  group.append(action('Abrir','view','primary'),action('Historial','history','secondary'));
+  if (appuCan('sales.manage') && ['Pendiente','Confirmada'].includes(order.status)) {
+    var details = document.createElement('details'), toggle = document.createElement('summary'), menu = document.createElement('div');
+    toggle.className = 'btn btn-sm btn-outline-secondary';
+    toggle.textContent = 'Más';
+    toggle.setAttribute('aria-label','Más acciones de ' + order.number);
+    menu.className = 'appu-credit-note-menu';
+    if (order.status === 'Pendiente') menu.appendChild(action('Confirmar orden','confirm','success'));
+    var cancel = action('Anular orden','cancel','danger');
+    menu.appendChild(cancel);
+    details.append(toggle,menu);
+    group.appendChild(details);
+  }
+  return group.outerHTML;
+}
 
 var tbl_sales_orders = $("#table-sales-orders").DataTable({
-  dom: "Bfrtip",
-  order: [[0, "DESC"]],
-  paging: false, info: false, ordering: false, searching: false,
-  buttons: [
-    { extend: "pdf", text: '<i class="fa fa-file-pdf"></i>&nbsp;&nbsp;Descargar PDF' },
-    { extend: "csv", text: '<i class="fa fa-file-csv"></i>&nbsp;&nbsp;Descargar CSV' },
-    { extend: "excel", text: '<i class="fa fa-file-excel"></i>&nbsp;&nbsp;Descargar Excel' },
-    { extend: "print", text: '<i class="fa fa-print"></i>&nbsp;&nbsp;Imprimir' }
+  dom: "Bt", paging:false, info:false, ordering:false, searching:false, autoWidth:false,
+  columnDefs: [
+    {targets:[0,2,8],visible:false},
+    {targets:1,className:'summary-number',render:function(value,type,row) {
+      return type === 'display' && row[2] !== '-' ? value + '<small class="d-block text-muted">Oferta ' + row[2] + '</small>' : value;
+    }},
+    {targets:4,className:'summary-date'},
+    {targets:5,className:'summary-date',render:function(value,type,row) {
+      return type === 'display' ? value + '<div>' + row[8] + '</div>' : value;
+    }},
+    {targets:6,className:'summary-total'}
   ],
+  buttons: ['pdf','csv','excel','print'].map(function(extend,i) {
+    return {extend:extend,text:['PDF del listado','CSV','Excel','Imprimir'][i],
+      exportOptions:{columns:[1,2,3,4,5,6,7,8],orthogonal:'export'}};
+  }),
   language: { url: "../../plugins/datatables/Spanish.json" }
 });
-
-$.fn.dataTable.ext.search.push(function (settings, data) {
-  if (settings.nTable !== document.getElementById("table-sales-orders")) return true;
-  var selected = String($("#sales-order-status-filter").val() || "").toLowerCase();
-  if (!selected) return true;
-  return String($(data[7]).text() || data[7] || "").toLowerCase().indexOf(selected.toLowerCase()) !== -1;
-});
-
-tbl_sales_orders.columns([0]).visible(false);
 
 var salesOrderCatalog = { products: [] }, salesOrderPriceFactor = 1;
 var salesOrderPage = 1, salesOrderPages = 1, salesOrderListEpoch = 0;
@@ -54,11 +86,14 @@ function salesOrderBusy(busy, submitting) {
 }
 function salesOrderShowDocument() {
   var $page = $('#sales-order-page');
+  $('#m_registro_orden_venta').toggleClass('active', salesOrderState.get() === 'CREATE');
+  $('#m_resumen_orden_venta').toggleClass('active', salesOrderState.get() !== 'CREATE');
   if ($page.attr('data-sales-order-view') === 'document') return;
   $page.attr('data-sales-order-view', 'document');
   $('#sales-order-list').prop('hidden', true);
   $('#sales-order-workspace').prop('hidden', false);
   $('#sales-order-title').text('Orden de venta').trigger('focus');
+  document.title = 'Orden de venta - APPU';
 }
 function salesOrderReturnToList() {
   if (salesOrderSaving) return;
@@ -69,7 +104,14 @@ function salesOrderReturnToList() {
     $('#sales-order-page').attr('data-sales-order-view', 'list');
     $('#sales-order-workspace').prop('hidden', true);
     $('#sales-order-list').prop('hidden', false);
-    var $title = $('#sales-order-title').text('Órdenes de venta');
+    var $title = $('#sales-order-title').text(orderListTitle);
+    document.title = orderListTitle + ' - APPU';
+    $('#m_registro_orden_venta').removeClass('active');
+    $('#m_resumen_orden_venta').addClass('active');
+    var url = new URL(location.href);
+    url.searchParams.delete('record_id');
+    url.searchParams.delete('mode');
+    history.replaceState(history.state, '', url);
     if (salesOrderListTrigger && document.contains(salesOrderListTrigger)) salesOrderListTrigger.focus();
     else $title.trigger('focus');
     salesOrderListTrigger = null;
@@ -94,7 +136,7 @@ function addSalesOrderLine(detail) {
   var $select = $line.find('select').append($('<option>').val('').text('Seleccione artículo'));
   (salesOrderCatalog.products || []).forEach(function (p) { $select.append($('<option>').val(p.id).text(p.code + ' - ' + p.name).attr('data-price', p.unit_price)); });
   if (detail && !$select.find('option').filter(function () { return String(this.value) === String(detail.item_id); }).length) $select.append($('<option>').val(detail.item_id).text(detail.item_code + ' - ' + detail.item_name + ' (inactivo)'));
-  $('#sales-order-lines').append($line);
+  document.getElementById('sales-order-lines').appendChild($line[0]);
   var $description = $line.find('.sales-order-description');
   var $productName = $('<span>').text(detail?.item_name || '').appendTo($description);
   if (detail && detail.open_quantity != null) $('<small class="d-block text-muted">').text('Atendida: ' + (detail.processed_quantity || 0) + ' · Pendiente: ' + detail.open_quantity).appendTo($description);
@@ -185,8 +227,8 @@ function openSalesOrder(id) {
 }
 function setSalesOrderCatalog(catalog) {
   salesOrderCatalog = catalog;
-  [['#sales-order-customer', catalog.customers, function (c) { return (c.ruc || '') + ' - ' + c.business_name; }], ['#sales-order-warehouse', catalog.warehouses, function (w) { return w.code + ' - ' + w.name; }]].forEach(function (entry) {
-    var $select = $(entry[0]).empty().append($('<option>').val('').text('Seleccione'));
+  [[$('#sales-order-customer'), catalog.customers, function (c) { return (c.ruc || '') + ' - ' + c.business_name; }], [$('#sales-order-warehouse'), catalog.warehouses, function (w) { return w.code + ' - ' + w.name; }]].forEach(function (entry) {
+    var $select = entry[0].empty().append($('<option>').val('').text('Seleccione'));
     (entry[1] || []).forEach(function (row) { $select.append($('<option>').val(row.id).text(entry[2](row))); });
     if (!$select.hasClass('select2-hidden-accessible')) $select.select2({ width: '100%' });
     $select.val('').trigger('change.select2');
@@ -218,6 +260,10 @@ function newSalesOrder() {
 $('#btn-new-sales-order').on('click', function () { salesOrderListTrigger = this; newSalesOrder(); });
 $('#sales-order-new').on('click', newSalesOrder);
 $('#sales-order-back').on('click', salesOrderReturnToList);
+var orderQuery = new URLSearchParams(location.search);
+if (orderQuery.get('mode') === 'create' && !orderQuery.has('record_id') && appuCan('sales.manage')) {
+  $('#btn-new-sales-order').trigger('click');
+}
 $('#sales-order-add-line').on('click', function () {
   var $line = addSalesOrderLine();
   $line.find('.select2-selection').trigger('focus');
@@ -290,29 +336,26 @@ function listarOrdenesVenta() {
     .done(function (response) {
       if (epoch !== salesOrderListEpoch) return;
       var pagination = response.pagination || { page: 1, pages: 1, total: (response.orders || []).length };
+      salesOrderPage = pagination.page;
       salesOrderPages = pagination.pages;
-      $('#sales-order-page-info').text('Página ' + pagination.page + ' de ' + Math.max(1, pagination.pages) + ' · ' + pagination.total + ' registros');
+      $('#sales-order-page-info').text('Página ' + pagination.page + ' de ' + Math.max(1, pagination.pages) + ' · ' + pagination.total + (pagination.total === 1 ? ' registro' : ' registros'));
       $('#sales-order-page-prev').prop('disabled', pagination.page <= 1);
       $('#sales-order-page-next').prop('disabled', pagination.page >= pagination.pages);
       appuClearValidation($('#sales-order-search-form'));
       tbl_sales_orders.clear();
       (response.orders || []).forEach(function (order) {
+        if (!Number.isSafeInteger(Number(order.id)) || Number(order.id) < 1) return;
         tbl_sales_orders.rows.add([{
-          0: order.id,
+          0: Number(order.id),
           1: appuEscapeHtml(order.number),
           2: appuEscapeHtml(order.quotation_number || "-"),
           3: appuEscapeHtml(order.customer_name),
-          4: appuEscapeHtml(order.issue_date),
-          5: appuEscapeHtml(order.delivery_date),
-          6: Number(order.total_net || 0).toFixed(2) + " " + appuEscapeHtml(order.currency || ""),
+          4: orderListDate(order.issue_date),
+          5: orderListDate(order.delivery_date),
+          6: orderListTotal(order),
           7: appuStatusBadge(order.status),
           8: appuStatusBadge(order.delivery_status || "Pendiente"),
-          9: '<div class="btn-group btn-group-sm" role="group" aria-label="Acciones de la orden">' +
-            '<button type="button" class="btn btn-outline-primary js-order-view" data-id="' + order.id + '" title="Ver orden"><i class="fas fa-eye"></i></button>' +
-            '<button type="button" class="btn btn-outline-secondary js-order-history" data-id="' + order.id + '" title="Historial"><i class="fas fa-history"></i></button>' +
-            (appuCan("sales.manage") && order.status === "Pendiente" ? '<button type="button" class="btn btn-outline-success js-order-confirm" data-id="' + order.id + '" title="Confirmar"><i class="fas fa-check"></i></button>' : '') +
-            (appuCan("sales.manage") && order.status !== "Anulada" && order.status !== "Atendida" ? '<button type="button" class="btn btn-outline-danger js-order-cancel" data-id="' + order.id + '" data-number="' + appuEscapeHtml(order.number) + '" title="Anular"><i class="fas fa-ban"></i></button>' : '') +
-            '</div>'
+          9: orderListActions(order)
         }]);
       });
       tbl_sales_orders.draw();
@@ -323,7 +366,7 @@ function listarOrdenesVenta() {
         openSalesOrder(Number(requestedId));
         if (target.length) {
           var node = tbl_sales_orders.row(target[0]).node();
-          $(node).addClass("table-primary");
+          node.classList.add("table-primary");
           node.scrollIntoView({ behavior: "smooth", block: "center" });
         }
       }
@@ -337,6 +380,7 @@ $('#sales-order-workspace [data-record-navigation]').on('appu:record-navigate', 
 });
 $("#btn-refresh-sales-orders").on("click", listarOrdenesVenta);
 $("#sales-order-status-filter").on("change", function () { salesOrderPage = 1; listarOrdenesVenta(); });
+$('#sales-order-search-form select[name=sort],#sales-order-search-form select[name=direction],#sales-order-search-form select[name=per_page]').on('change', function () { salesOrderPage = 1; listarOrdenesVenta(); });
 $('#sales-order-search-form').on('submit', function (event) { event.preventDefault(); salesOrderPage = 1; $('#table-sales-orders').attr('data-document-mode', 'SEARCH'); listarOrdenesVenta(); });
 $('#sales-order-search-clear').on('click', function () { $('#sales-order-search-form')[0].reset(); $('#sales-order-status-filter').val(''); $('#sales-order-search-field').trigger('change'); salesOrderPage = 1; $('#table-sales-orders').attr('data-document-mode', 'LIST'); listarOrdenesVenta(); });
 $('#sales-order-page-prev').on('click', function () { if (salesOrderPage > 1) { salesOrderPage--; listarOrdenesVenta(); } });
@@ -344,7 +388,7 @@ $('#sales-order-page-next').on('click', function () { if (salesOrderPage < sales
 var salesOrderSearchFields = [];
 $.getJSON('../../modules/ventas/ordenes.php', { catalog: 1 }).done(function (data) {
   salesOrderSearchFields = (data.custom_fields || []).filter(function (field) { return Number(field.searchable) === 1; });
-  salesOrderSearchFields.forEach(function (field) { $('#sales-order-search-field').append($('<option>').val(field.id).text(field.label)); });
+  salesOrderSearchFields.forEach(function (field) { document.getElementById('sales-order-search-field').add(new Option(field.label,field.id)); });
 }).fail(function () { toastr.error('No se pudieron cargar los campos de búsqueda. Actualiza la página para reintentar.'); });
 $('#sales-order-search-field').on('change', function () {
   var field = salesOrderSearchFields.find(function (item) { return String(item.id) === String($('#sales-order-search-field').val()); });
@@ -352,9 +396,9 @@ $('#sales-order-search-field').on('change', function () {
   if (field && (field.field_type === 'select' || field.field_type === 'checkbox')) {
     $new = $('<select>');
     var options = field.field_type === 'checkbox' ? [{ value_code: '1', label: 'Sí' }, { value_code: '0', label: 'No' }] : field.options;
-    (options || []).forEach(function (option) { $new.append($('<option>').val(option.value_code).text(option.label)); });
+    (options || []).forEach(function (option) { $new[0].add(new Option(option.label,option.value_code)); });
   } else $new = $('<input>').attr('type', field && field.field_type === 'date' ? 'date' : 'text');
-  $new.attr({ id: 'sales-order-search-value', name: 'custom_field_value', class: 'form-control' }).prop('disabled', !field); $old.replaceWith($new);
+  $new.attr({ id: 'sales-order-search-value', name: 'custom_field_value', class: 'form-control' }).prop('disabled', !field); $old[0].replaceWith($new[0]);
 });
 $('#sales-order-search-field').trigger('change');
 
@@ -369,33 +413,10 @@ $("#table-sales-orders").contextMenu({
       return;
     }
 
-    if (key !== "confirm" && key !== "cancel") return;
-    var requestData = { action: key, order_id: row[0] };
-    if (key === "cancel") {
-      var askReason = window.Swal ? Swal.fire({
-        title: "Anular orden " + row[1],
-        input: "textarea",
-        inputLabel: "Motivo de anulacion",
-        inputPlaceholder: "Ej.: cliente cancelo el pedido...",
-        inputAttributes: { maxlength: 500, "aria-label": "Motivo de anulacion" },
-        showCancelButton: true,
-        confirmButtonText: "Anular orden",
-        cancelButtonText: "Volver",
-        confirmButtonColor: "#b42318",
-        inputValidator: function (value) {
-          return !value || value.trim().length < 5 ? "Indica un motivo de al menos 5 caracteres." : undefined;
-        }
-      }) : Promise.resolve({ isConfirmed: window.confirm("¿Anular la orden " + row[1] + "? Indica el motivo en el siguiente campo.") });
-      askReason.then(function (result) {
-        if (!result || !result.isConfirmed) return;
-        var reason = result.value || window.prompt("Motivo de anulacion:", "");
-        if (!reason || reason.trim().length < 5) { toastr.warning("La anulacion requiere un motivo de al menos 5 caracteres."); return; }
-        requestData.cancel_reason = reason.trim();
-        submitSalesOrderStatus(requestData);
-      });
-      return;
+    if (key === "confirm" || key === "cancel") {
+      var selector = key === "confirm" ? ".js-order-confirm" : ".js-order-cancel";
+      tbl_sales_orders.row(this).node()?.querySelector(selector)?.click();
     }
-    submitSalesOrderStatus(requestData);
   },
   items: {
     history: { name: "Ver historial", icon: "paste" },
@@ -420,12 +441,35 @@ function submitSalesOrderStatus(requestData) {
 }
 
 $(document).on("click", ".js-order-history", function () { mostrarHistorialEstados("sales_order", Number($(this).data("id"))); });
-$(document).on("click", ".js-order-confirm", function () { submitSalesOrderStatus({ action: "confirm", order_id: Number($(this).data("id")) }); });
-$(document).on("click", ".js-order-cancel", function () {
-  var id = Number($(this).data("id"));
-  var number = String($(this).data("number") || "");
-  var reason = window.prompt("Motivo de anulacion de la orden " + number + " (minimo 5 caracteres):", "");
-  if (reason === null) return;
-  if (reason.trim().length < 5) return toastr.warning("Indica un motivo de al menos 5 caracteres.");
-  submitSalesOrderStatus({ action: "cancel", order_id: id, cancel_reason: reason.trim() });
+$(document).on('click', '.js-order-confirm,.js-order-cancel', function () {
+  if (!appuCan('sales.manage')) return;
+  var id = Number(this.dataset.id);
+  var cancel = this.classList.contains('js-order-cancel');
+  var verb = cancel ? 'Anular' : 'Confirmar';
+  var request = {action: cancel ? 'cancel' : 'confirm', order_id:id};
+  var dialog = {titleText:verb + ' orden ' + this.dataset.number, type:'warning',
+    showCancelButton:true, confirmButtonText:verb + ' orden', cancelButtonText:'Volver'};
+  if (cancel) {
+    dialog.input = 'textarea';
+    dialog.inputPlaceholder = 'Motivo de anulación (mínimo 5 caracteres)';
+    dialog.inputAttributes = {maxlength:500, 'aria-label':'Motivo de anulación'};
+    dialog.confirmButtonColor = '#b42318';
+    dialog.inputValidator = function(value) {
+      if (String(value || '').trim().length < 5) return 'Indica un motivo de al menos 5 caracteres.';
+    };
+  }
+  function submit(value) {
+    if (cancel) {
+      var reason = String(value || '').trim();
+      if (reason.length < 5) return toastr.warning('Indica un motivo de al menos 5 caracteres.');
+      request.cancel_reason = reason;
+    }
+    submitSalesOrderStatus(request);
+  }
+  if (window.Swal) {
+    Swal.fire(dialog).then(function(result) { if (result && result.value) submit(result.value); });
+  } else if (window.confirm(dialog.titleText + '?')) {
+    var reason = cancel ? window.prompt('Motivo de anulación') : '';
+    if (reason !== null) submit(reason);
+  }
 });

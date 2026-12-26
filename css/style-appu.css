@@ -1004,3 +1004,28 @@ body:is([data-appu-startup="loading"], [data-appu-startup="failed"]) .content-wr
     .appu-workspace .sales-summary .summary-table tbody td:nth-child(3),
     .appu-workspace .sales-summary .summary-table tbody td:nth-last-child(2) { max-width:9rem; }
 }
+
+/* Sales orders share the sales summary grid and keep server-side pagination. */
+#sales-order-title { font-size:1.45rem; font-weight:650; margin:0; }
+#sales-order-page .order-list-tools, #sales-order-list .order-pager {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.5rem;
+}
+#sales-order-page[data-sales-order-view="document"] .order-list-tools { display:none; }
+#sales-order-list .order-pager { justify-content:space-between; margin-top:.9rem; font-size:.9rem; }
+#sales-order-list .summary-actions { flex-wrap:nowrap; }
+#sales-order-list .summary-actions .btn { white-space:nowrap; }
+#sales-order-list .badge { white-space:nowrap; }
+#sales-order-list .badge-info { color:#155371 !important; background:#e3f2fa !important; }
+#sales-order-list .badge-success { color:#175a41 !important; background:#dff3eb !important; }
+#sales-order-list .summary-actions:has(details[open]) { padding-bottom:4.8rem; }
+#sales-order-list .summary-number, #sales-order-list td:nth-child(2) { white-space:normal; overflow-wrap:anywhere; }
+#sales-order-list .summary-number { min-width:6rem; }
+#sales-order-list .summary-table td:nth-child(2) { max-width:20rem; }
+#sales-order-list summary { cursor:pointer; }
+#sales-order-list .sales-filters + details { font-size:.9rem; }
+#sales-order-list .dt-buttons { display:flex; margin-bottom:.6rem; }
+@container records (max-width:710px) {
+  #sales-order-list .summary-table td:nth-child(2) { max-width:none; }
+  #sales-order-list .summary-table td:last-child { width:auto; }
+  #sales-order-list .summary-actions .btn { padding-inline:.38rem; }
+}

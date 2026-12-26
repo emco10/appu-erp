@@ -191,6 +191,8 @@
       window.jQuery(table).DataTable().order([Number(col),dir]).draw();
     });
     zone.prepend(sort);
+  }
+  if (root.classList.contains('sales-summary') || page === 'resumen-ordenes-venta') {
     const close = except => table.querySelectorAll('details[open]').forEach(menu => { if (menu !== except) menu.open = false; });
     document.addEventListener('click',event => close(event.target.closest('details')));
     table.addEventListener('keydown',event => {
