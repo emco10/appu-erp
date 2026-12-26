@@ -44,8 +44,8 @@ $(function(){
         const [state,tone]=states[d.effective_status] || [d.effective_status,'secondary'];
         const row=documents.insertRow();
         row.insertCell().append(ui.node('strong','d-block',labels[d.source_type]||d.source_type),d.series+'-'+d.number);
-        row.insertCell().textContent=d.customer_name||'—';
-        row.insertCell().textContent=ui.amount(d.total_net,d.currency);
+        row.insertCell().append(String(d.customer_name||'—'));
+        row.insertCell().append(ui.amount(d.total_net,d.currency));
         row.insertCell().appendChild(ui.node('span','badge badge-'+tone,state));
         row.insertCell().appendChild(ui.node('small','',(d.sunat_code||'')+' '+(d.sunat_description||'')));
         row.insertCell().textContent=ui.dateLabel(d.document_date);

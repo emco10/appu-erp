@@ -35,7 +35,7 @@ $(function () {
       });
       $select.val(String($select.data('pending-warehouse') || selected));
       if (!warehouses.length) {
-        $select.append($("<option>").val("").text("No hay almacenes activos disponibles.").prop("selected", true));
+        $select[0].add(new Option('No hay almacenes activos disponibles.', '', true, true));
         toastr.warning("Activa un almacén antes de registrar una guía de remisión.");
       }
     }).fail(function (xhr) {
