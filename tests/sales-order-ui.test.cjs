@@ -46,6 +46,7 @@ async function setup() {
   window.appuConfirmDiscard = callback => { window.appuMarkSaved(); callback(); };
   window.mostrarHistorialEstados = () => {};
   window.eval(fs.readFileSync(path.join(root, 'js/document-ui.js'), 'utf8'));
+  window.eval(fs.readFileSync(path.join(root, 'js/sales-document-list.js'), 'utf8'));
   window.eval(fs.readFileSync(path.join(root, 'ajax/resumen-ordenes-venta.js'), 'utf8'));
   requests.filter(r => r.method === 'GET').forEach(r => r.deferred.resolve(r.data?.catalog ? structuredClone(catalog) : { orders: [], pagination: { page: 1, pages: 0, total: 0 } }));
   await new Promise(resolve => setTimeout(resolve, 5));

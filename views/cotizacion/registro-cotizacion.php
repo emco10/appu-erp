@@ -3,10 +3,10 @@ require_once dirname(__DIR__, 2) . '/global/connection.php';
 require_once dirname(__DIR__, 2) . '/global/quotation-document.php';
 $quotationCustomFields = app_quotation_custom_fields($pdo);
 ?>
-<div class="content-wrapper">
+<div class="content-wrapper sales-editor">
     <div class="content-header">
-        <div class="container-fluid">
-            <h1 id="quotation-title">Oferta de ventas</h1>
+        <div class="container-fluid summary-heading">
+            <h1 id="quotation-title">Oferta de venta</h1>
         </div>
     </div>
     <div class="content">
@@ -59,7 +59,7 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                                 </div>
                                 <div class="col-md-3">
                                     <div class="form-group">
-                                        <label>Fecha de Cotización</label>
+                                        <label>Fecha de emisión</label>
                                         <div class="input-group mb-3">
                                             <div class="input-group-prepend">
                                                 <span class="input-group-text">
@@ -172,11 +172,11 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                                 <input type="hidden" name="cotizacion_nameprod">
                                 <div class="form-group col-md-4 col-lg-2">
                                     <label for="quotation-quantity">Cantidad</label>
-                                    <input id="quotation-quantity" type="number" min="0" class="form-control" name="cotizacion_prodcant">
+                                    <input id="quotation-quantity" aria-describedby="quotation-availability" type="number" min="1" step="1" max="2147483647" class="form-control" name="cotizacion_prodcant">
                                 </div>
                                 <div class="form-group col-md-4 col-lg-2">
                                     <label for="quotation-price">Precio sin IGV</label>
-                                    <input id="quotation-price" type="number" min="0" class="form-control" name="cotizacion_prodprecio" value="0.00">
+                                    <input id="quotation-price" type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="cotizacion_prodprecio" value="0.00">
                                 </div>
                                 <div class="form-group col-md-4 col-lg-2">
                                     <label for="quotation-line-discount">Desc. %</label>
@@ -184,7 +184,7 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                                 </div>
                             </div>
                             <input type="hidden" name="cotizacion_proddesc">
-                            <input type="hidden" name="cotizacion_stockprod">
+                            <p id="quotation-availability" class="small text-muted" role="status">Puedes cotizar sin stock. La oferta no reserva inventario.</p>
                             <details>
                                 <summary>Datos de la línea</summary>
                                 <div class="form-row mt-2">
@@ -226,7 +226,7 @@ $quotationCustomFields = app_quotation_custom_fields($pdo);
                                 <div id="quotation-custom-fields" data-definitions="<?php echo e(json_encode($quotationCustomFields, JSON_THROW_ON_ERROR)); ?>"></div>
                             </div>
                             <dl class="appu-amount">
-                                <div><dt><label for="quotation-discount">Descuento %</label></dt><dd><input id="quotation-discount" type="number" name="cotizacion_porcdesc" min="0" step="5" value="0" class="form-control form-control-sm"></dd></div>
+                                <div><dt><label for="quotation-discount">Descuento %</label></dt><dd><input id="quotation-discount" type="number" name="cotizacion_porcdesc" min="0" max="100" step="0.01" value="0" class="form-control form-control-sm"></dd></div>
                                 <div><dt><label for="quotation-discount-value">Importe del descuento</label></dt><dd><input id="quotation-discount-value" type="text" name="cotizacion_cantdesc" class="form-control form-control-sm" readonly></dd></div>
                                 <div><dt><label for="quotation-subtotal">Subtotal gravado</label></dt><dd><input id="quotation-subtotal" type="number" name="cotizacion_opergrab" min="0" step="0.1" class="form-control form-control-sm" readonly></dd></div>
                                 <div><dt><label for="quotation-tax">IGV 18 %</label></dt><dd><input id="quotation-tax" type="number" name="cotizacion_igv" min="0" step="0.1" class="form-control form-control-sm" readonly></dd></div>

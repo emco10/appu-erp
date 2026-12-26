@@ -1,39 +1,22 @@
-<div class="content-wrapper">
+<div class="content-wrapper sales-editor">
     <div class="content-header">
-        <div class="container-fluid">
-            <div class="row mb-0">
-                <div class="col-md-12">
-                    <div class="m-0 text-dark text-center text-lg">
-                        <i class="fas fa-file-invoice"></i>&nbsp;&nbsp;Factura
-                    </div>
-                </div>
-            </div>
-
+        <div class="container-fluid summary-heading">
+            <h1 id="sales-document-title">Factura de venta</h1>
         </div>
     </div>
     <div class="content">
         <div class="container-fluid">
             <div class="appu-workspace-page">
-                <div class="row mb-3">
-                    <div class="col-md-6 float-right">
-                        <div class="row">
-                            <div class="col-md-6 col-sm-6">
-                                <div class="form-group">
-                                    <select class="form-control select2" name="facturas_listado">
-                                        <option value="">No se han encontrado facturas</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="col-md-4 col-sm-6">
-                                <button type="button" id="btn-select-factura" class="form-control btn btn-primary">Seleccionar factura</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="col-btn-nuevafac" class="col-md-6">
-                        <button type="button" id="btn-nuevafac" class="btn btn-primary btn-block"><i class="fa fa-plus fa-1x"></i>&nbsp;&nbsp;<font>Nueva factura</font></button>
+                <div class="card appu-document-lookup">
+                    <div class="card-body sales-lookup">
+                        <select class="form-control select2" name="facturas_listado" aria-label="Documentos existentes">
+                            <option value="">Selecciona un documento</option>
+                        </select>
+                        <button type="button" id="btn-select-factura" class="btn btn-outline-secondary">Consultar factura</button>
+                        <div id="col-btn-nuevafac" hidden><button type="button" id="btn-nuevafac">Nuevo</button></div>
                     </div>
                 </div>
-                <form id="FRM_INSERT_FACTURA" method="post" action="<?php echo $functions->direct_sistema(); ?>/modules/facturacion/insert-factura.php" enctype="multipart/form-data">
+                <form id="FRM_INSERT_FACTURA" aria-labelledby="sales-document-title" class="appu-document-sheet" method="post" action="<?php echo $functions->direct_sistema(); ?>/modules/facturacion/insert-factura.php" enctype="multipart/form-data">
                     <input type="hidden" name="id_factura">
                     <div class="card card-primary">
                         <div class="card-header">
@@ -113,7 +96,7 @@
                                         <input type="number" class="form-control" name="facturacion_anticipo_porcentaje" min="0.01" max="100" step="0.01" value="30">
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <div class="row">
                                         <div class="col-md-4">
                                             <div class="form-group">

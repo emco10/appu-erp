@@ -16,14 +16,25 @@ document.addEventListener('DOMContentLoaded', () => {
     return value.replace('T',' ')+(value.length===16?':00':'');
   }
   async function loadList() {
-    const data=await request(endpoint,{headers:{Accept:'application/json'}}), list=byId('cycle-list');
+    const data=await request(endpoint,{headers:{Accept:'application/json'}}), list=byId('cycle-list').tBodies[0];
     list.replaceChildren();
     for (const item of data.requests) {
-      const li=element('li',''), button=element('button','#'+item.id+' · '+item.received_at+' · '+(item.status==='OPEN'?'Abierta':'Anulada'));
-      button.type='button';button.className='btn btn-link btn-sm p-0 text-left';button.addEventListener('click',()=>load(item.id));
-      li.append(button);list.append(li);
+      const row=list.insertRow();
+      const received = String(item.received_at || '').split(' ');
+      for (const value of ['#'+item.id,appuSalesUI.dateLabel(received[0])+' '+(received[1]||''),item.external_reference||'—',item.customer_id||'—']) {
+        row.insertCell().textContent=value;
+      }
+      const open=item.status==='OPEN';
+      row.insertCell().appendChild(appuSalesUI.node('span','badge badge-'+(open?'info':'secondary'),open?'Abierta':'Anulada'));
+      const button=appuSalesUI.node('button','btn btn-sm btn-outline-primary','Abrir');
+      button.addEventListener('click',()=>load(item.id));
+      row.insertCell().appendChild(button);
     }
-    if (!data.requests.length) list.append(element('li','No hay solicitudes registradas.'));
+    if (!data.requests.length) {
+      const empty=list.insertRow().insertCell();
+      empty.colSpan=6;
+      empty.textContent='No hay solicitudes registradas.';
+    }
   }
   async function load(id) {
     const seq=++sequence;++quoteSequence;detail.hidden=true;current=null;notify('Consultando solicitud…');

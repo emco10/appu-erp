@@ -6,7 +6,7 @@ const sources = { sources: [{ source_type: 'sales_order', id: 10, document_numbe
 const source = id => ({ source: { customer_name: 'Cliente ' + id, ruc: 'QA', shipping_address: 'Destino ' + id, warehouse_id: 1 }, details: [{ source_detail_id: id, item_code: 'ART', description: 'Artículo', ordered_quantity: 10, delivered_quantity: 6, pending_quantity: 4 }] });
 
 async function guideSetup() {
-  const t = await setup('views/logistica/guias.php', ['ajax/guias.js']);
+  const t = await setup('views/logistica/guias.php', ['js/sales-document-list.js','ajax/guias.js']);
   t.pending(r => !r.data)[0].deferred.resolve({ guides: [] });
   t.$('#btn-new-remission-guide').trigger('click');
   t.pending(r => r.data?.action === 'sources').at(-1).deferred.resolve(structuredClone(sources));

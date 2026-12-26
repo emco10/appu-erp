@@ -13,7 +13,19 @@ $(document).ready(function(){
   $(document).prop('title', 'Oferta de ventas - APPU');
 });
 
-$.getJSON("../../modules/inventory/warehouses.php").done(function (data) { var $select = $('select[name="cotizacion_almacen_id"]'); var selectedWarehouse = $select.data("pending-warehouse") || $select.val() || '1'; $select.empty(); (data.warehouses || []).filter(function (warehouse) { return Number(warehouse.active_status) === 1; }).forEach(function (warehouse) { $select.append($('<option>').val(warehouse.id).text(warehouse.code + ' - ' + warehouse.name)); }); $select.val(String(selectedWarehouse)); });
+$.getJSON('../../modules/inventory/warehouses.php').done(function(data) {
+  const select = $('select[name="cotizacion_almacen_id"]');
+  const saved = select.data('pending-warehouse');
+  const preferred = String(saved || select.val() || '1');
+  select.empty();
+  for (const warehouse of data.warehouses || []) {
+    if (Number(warehouse.active_status)===1) select[0].add(new Option(warehouse.code+' - '+warehouse.name,warehouse.id));
+  }
+  select.val(preferred);
+  if (!select.val() && !saved && select[0].options.length) select[0].selectedIndex=0;
+  select.trigger('change.select2');
+  if (select.val()!==preferred && articleInput.value) loadQuotationArticle();
+});
 
 $('select[name="cotizacion_formpagotext"]').on("change", function() {
   valtipo = $(this).val();
@@ -216,7 +228,17 @@ $.post("../../modules/cotizaciones/listar-cotizaciones.php", function(data) {
   });
 
   if (quotationEntry.get('mode') === 'create') {
-    if (document.activeElement === document.body) $('input[name="cotizacion_valcliente"]').trigger('focus');
+    const focusCustomer = () => {
+      if (document.activeElement === document.body && quotationCanEdit()) quotationForm.elements.cotizacion_valcliente.focus();
+    };
+    if (document.body.dataset.appuStartup === 'ready') focusCustomer();
+    else {
+      const observer = new MutationObserver(() => {
+        observer.disconnect();
+        if (document.body.dataset.appuStartup === 'ready') focusCustomer();
+      });
+      observer.observe(document.body,{attributes:true,attributeFilter:['data-appu-startup']});
+    }
     return;
   }
   if (quotationEntry.has('record_id')) {
@@ -240,89 +262,61 @@ $.post(
   }
 );
 
-$('select[name="cotizacion_producto"]').on("change", function() {
-  DATA_ID = $(this).val();
-  $('input[name="cotizacion_prodcant"]').val(0);
-  $('input[name="cotizacion_nameprod"]').val("");
-  $('input[name="cotizacion_proddesc"]').val("");
-  $('input[name="cotizacion_prodprecio"]').val("");
-  $('input[name="cotizacion_stockprod"]').val("");
-  if (DATA_ID != "" && DATA_ID != null) {
-    $('input[name="cotizacion_prodcant"]').prop("disabled", false);
-    $.post(
-      "../../modules/productos/consultar-productos.php",
-      { FILTER: DATA_ID, ESTADO: "1", warehouse_id: $('select[name="cotizacion_almacen_id"]').val() || 1 },
-      function(data) {
-        var mydata = (typeof data === "string" ? JSON.parse(data) : data);
-        stock_producto = parseInt(mydata[0]["CANTIDAD"]);
-        $('input[name="cotizacion_nameprod"]').val(mydata[0]["NOMBRE"]);
-        $('input[name="cotizacion_proddesc"]').val(mydata[0]["DESCRIPTION"]);
-        $('input[name="cotizacion_prodprecio"]').val((Number(mydata[0]["PRECIO"] || 0) * Number(window.appuCustomerPriceFactor || 1)).toFixed(2));
-        $('input[name="cotizacion_stockprod"]').val(mydata[0]["CANTIDAD"]);
-        if (stock_producto <= 0) {
-          $.Notification.notify(
-            "error",
-            "bottom-right",
-            "Stock agotado",
-            "Producto seleccionado no cuenta con existencias"
-          );
-          $("#btn-add-prodtocotiz").prop("disabled", true);
-        }
-      }
-    );
-  } else {
-    $('input[name="cotizacion_prodcant"]').prop("disabled", true);
+// The offer is a price proposal. Inventory checks belong to reservation and dispatch.
+let selectedArticle = null, articleRevision = 0;
+let quotationTaxCodes = {};
+const articleNotice = document.getElementById('quotation-availability');
+const articleInput = document.getElementById('quotation-article');
+const quantityInput = document.getElementById('quotation-quantity');
+const priceInput = document.getElementById('quotation-price');
+const discountInput = document.getElementById('quotation-line-discount');
+const addArticle = document.getElementById('btn-add-prodtocotiz');
+
+function quotationLineReady() {
+  if (!selectedArticle || selectedArticle.id !== articleInput.value || !quotationCanEdit()) return false;
+  return Number.isInteger(quantityInput.valueAsNumber) && quantityInput.validity.valid &&
+    priceInput.value !== '' && priceInput.validity.valid && discountInput.validity.valid;
+}
+function showQuotationAvailability() {
+  addArticle.disabled = !quotationLineReady();
+  if (!selectedArticle) return;
+  const stock = selectedArticle.stock;
+  const existing = tbl_prodcotiz.rows().data().toArray().find(row => String(row[0]) === selectedArticle.id);
+  const requested = Number(existing?.[4] || 0) + Number(quantityInput.value || 0);
+  const shortage = stock <= 0 || requested > stock;
+  articleNotice.className = shortage ? 'small quotation-shortage' : 'small text-muted';
+  const balance = !Number.isFinite(stock) ? 'Stock sin información.' : stock <= 0 ? 'Sin stock en este almacén.' :
+    'Stock en almacén: ' + stock.toLocaleString('es-PE') + (shortage ? ' · Cantidad por cotizar: ' + requested : '') + '.';
+  articleNotice.textContent = balance + (shortage ? ' Puedes cotizar. Confirma la disponibilidad antes de comprometer la entrega.' : ' La oferta no reserva inventario.');
+}
+function loadQuotationArticle() {
+  const revision = ++articleRevision;
+  const id = articleInput.value;
+  selectedArticle = null;
+  addArticle.disabled = quantityInput.disabled = true;
+  quantityInput.value = priceInput.value = '';
+  articleNotice.className = 'small text-muted';
+  articleNotice.textContent = id ? 'Consultando artículo…' : 'Puedes cotizar sin stock. La oferta no reserva inventario.';
+  if (!id) return;
+  const warehouse = $('select[name="cotizacion_almacen_id"]').val() || 1;
+  function unavailable() {
+    if (revision === articleRevision) articleNotice.textContent = 'No se pudo cargar el artículo activo. Vuelve a seleccionarlo.';
   }
-});
-
- $('select[name="cotizacion_almacen_id"]').on("change", function () { if ($('select[name="cotizacion_producto"]').val()) $('select[name="cotizacion_producto"]').trigger("change"); });
- $('input[name="cotizacion_prodcant"]').on("change", function() {
-  cant_prod = parseInt($(this).val());
-  stock_prod = parseInt($('input[name="cotizacion_stockprod"]').val());
-  select_prod = $('select[name="cotizacion_producto"]').val();
-
-  if (cant_prod <= stock_prod) {
-    tbl_data = tbl_prodcotiz
-      .rows()
-      .data()
-      .toArray();
-
-    var cantidad_final = 0;
-    cantidad_final += cant_prod;
-
-    if (tbl_data.length > 0) {
-      for (i = 0; i < tbl_data.length; i++) {
-        id_prod = tbl_data[i][0];
-        cant_agreg = parseInt(tbl_data[i][4]);
-        if (select_prod == id_prod) {
-          cantidad_final += cant_agreg;
-        }
-      }
-      //console.log(cantidad_final);
-      if (cantidad_final > stock_prod) {
-        $("#btn-add-prodtocotiz").prop("disabled", true);
-        $.Notification.notify(
-          "error",
-          "bottom-right",
-          "Stock insuficiente",
-          "Producto no cuenta con stock suficiente"
-        );
-      } else if (cantidad_final <= stock_prod) {
-        $("#btn-add-prodtocotiz").prop("disabled", false);
-      }
-    } else {
-      $("#btn-add-prodtocotiz").prop("disabled", false);
-    }
-  } else if (cant_prod > stock_prod) {
-    $("#btn-add-prodtocotiz").prop("disabled", true);
-    $.Notification.notify(
-      "error",
-      "bottom-right",
-      "Stock insuficiente",
-      "Producto no cuenta con stock suficiente"
-    );
-  }
-});
+  $.post('../../modules/productos/consultar-productos.php', {FILTER:id, ESTADO:'1', warehouse_id:warehouse}, undefined, 'json')
+    .done(function(rows) {
+      if (revision !== articleRevision || articleInput.value !== id) return;
+      const product = rows?.[0];
+      if (!product || String(product.CODIGO) !== id || product.PRECIO == null || !Number.isFinite(Number(product.PRECIO))) return unavailable();
+      selectedArticle = {id, name:product.NOMBRE, description:product.DESCRIPTION || '', stock:Number(product.CANTIDAD ?? NaN), tax:product.TAX_CODE};
+      priceInput.value = (Number(product.PRECIO) * Number(window.appuCustomerPriceFactor || 1)).toFixed(2);
+      quantityInput.disabled = false;
+      quantityInput.value = '1';
+      showQuotationAvailability();
+    }).fail(unavailable);
+}
+$('#quotation-article').on('change',loadQuotationArticle);
+$('select[name="cotizacion_almacen_id"]').on('change',loadQuotationArticle);
+$('#quotation-quantity,#quotation-price,#quotation-line-discount').on('input change',showQuotationAvailability);
 
 var tbl_prodcotiz = $("#table-productscotiz").DataTable({
   dom: 't',
@@ -348,111 +342,49 @@ var tbl_prodcotiz = $("#table-productscotiz").DataTable({
   language: { url: "../../plugins/datatables/Spanish.json" }
 });
 
-var total_temporal = 0;
 tbl_prodcotiz.columns([0]).visible(false);
 
-var tbl_data = "";
-
-$("#btn-add-prodtocotiz").click(function() {
-  if (!quotationCanEdit()) return;
-  idprod = $('select[name="cotizacion_producto"]').val();
-  producto = $('input[name="cotizacion_nameprod"]').val();
-  descripcion = $('input[name="cotizacion_proddesc"]').val();
-  precio = parseFloat($('input[name="cotizacion_prodprecio"]').val());
-  cantidad = parseInt($('input[name="cotizacion_prodcant"]').val());
-  var descuentoLinea = Math.min(100, Math.max(0, Number($('input[name="cotizacion_proddescuento"]').val() || 0)));
-  var proyecto = String($('input[name="cotizacion_prodproyecto"]').val() || '').trim();
-  var centroCosto = String($('input[name="cotizacion_prodcentrocosto"]').val() || '').trim();
-  var lote = String($('input[name="cotizacion_prodlote"]').val() || '').trim();
-  var serie = String($('input[name="cotizacion_prodserie"]').val() || '').trim();
-  var vencimiento = String($('input[name="cotizacion_prodvencimiento"]').val() || '');
-  importe = Math.round(precio * cantidad * (1 - descuentoLinea / 100) * 100) / 100;
-  var importe_actual = importe;
-
-  if (idprod != "" && cantidad != "" && cantidad > 0) {
-    $("#btn-add-prodtocotiz").prop("disabled", true);
-    tbl_prodcotiz
-      .rows(function(idx, data, node) {
-        old_importe = data[6];
-        old_cantidad = parseInt(data[4]);
-        var sameLine = data[1] === producto && Number(data[5] || 0) === descuentoLinea && String(data[7] || '') === proyecto && String(data[8] || '') === centroCosto && String(data[9] || '') === lote && String(data[10] || '') === serie && String(data[11] || '') === vencimiento;
-        if (sameLine) {
-          importe += old_importe;
-          cantidad += old_cantidad;
-        }
-        return sameLine;
-      })
-      .remove()
-      .draw();
-
-    tbl_prodcotiz.rows
-      .add([
-        {
-          0: idprod,
-          1: producto,
-          2: descripcion,
-          3: precio.toFixed(2),
-          4: cantidad,
-          5: descuentoLinea.toFixed(2),
-          6: importe.toFixed(2),
-          7: proyecto,
-          8: centroCosto,
-          9: lote,
-          10: serie,
-          11: vencimiento
-        }
-      ])
-      .draw();
-
-    tbl_data = tbl_prodcotiz
-      .rows()
-      .data()
-      .toArray();
-
-    opergrab =
-      $('input[name="cotizacion_opergrab"]').val() != ""
-        ? $('input[name="cotizacion_opergrab"]').val()
-        : 0;
-    importe_totactual = parseFloat(opergrab);
-    importe_totactual += importe_actual;
-    new_igv = importe_totactual * 0.18;
-    new_total = importe_totactual + new_igv;
-
-    total_temporal = new_total;
-
-    $('input[name="cotizacion_opergrab"]').val(importe_totactual.toFixed(2));
-    $('input[name="cotizacion_igv"]').val(new_igv.toFixed(2));
-    $('input[name="cotizacion_total"]').val(new_total.toFixed(2));
-
-    $('input[name="cotizacion_prodcant"]').val(0);
-    $('input[name="cotizacion_prodprecio"]').val(0.00);
-
-    $.Notification.notify(
-      "success",
-      "bottom-right",
-      "Producto añadido",
-      "El producto ha sido agregado a la cotización correctamente"
-    );
-
-    if (tbl_data.length > 0) {
-      porc_desc = parseFloat($('input[name="cotizacion_porcdesc"]').val()) / 100;
-      val_desc = new_total * porc_desc;
-      $('input[name="cotizacion_cantdesc"]').val(val_desc.toFixed(3));
-    } else {
-      $('input[name="cotizacion_cantdesc"]').val(0);
-      $('input[name="cotizacion_porcdesc"]').val(0);
-      total_temporal = 0;
-    }
-    syncQuotationControls();
-  } else {
-    $('select[name="cotizacion_producto"]').focus();
-    $.Notification.notify(
-      "error",
-      "bottom-right",
-      "Error al añadir",
-      "Seleccione un producto de la lista"
-    );
+function calculateQuotation() {
+  const fields = quotationForm.elements;
+  const lines = tbl_prodcotiz.rows().data().toArray();
+  let subtotal = 0, tax = 0;
+  for (const line of lines) {
+    const cents = Math.round(Number(line[6]) * 100);
+    subtotal += cents;
+    if (String(quotationTaxCodes[line[0]] || '10') === '10') tax += Math.round(cents * 18 / 100);
   }
+  const gross = subtotal + tax;
+  const discount = Math.round(gross * Number(fields.cotizacion_porcdesc.value || 0) / 100);
+  fields.cotizacion_opergrab.value = (subtotal / 100).toFixed(2);
+  fields.cotizacion_igv.value = (tax / 100).toFixed(2);
+  fields.cotizacion_cantdesc.value = (discount / 100).toFixed(2);
+  fields.cotizacion_total.value = ((gross - discount) / 100).toFixed(2);
+}
+$('#btn-add-prodtocotiz').on('click', function() {
+  if (!quotationLineReady()) return;
+  const {id,name,description,tax} = selectedArticle;
+  const price = priceInput.valueAsNumber;
+  const discount = Number(discountInput.value || 0);
+  const dimensions = ['proyecto','centrocosto','lote','serie','vencimiento'].map(key =>
+    quotationForm.elements['cotizacion_prod' + key].value.trim());
+  const previous = tbl_prodcotiz.rows().data().toArray().find(row => String(row[0]) === id);
+  if (previous && (Number(previous[3]) !== price || Number(previous[5]) !== discount ||
+      dimensions.some((value,i) => value !== String(previous[7+i] || '')))) {
+    return toastr.warning('El artículo ya tiene otra línea con datos distintos. Quita la línea anterior para cambiar sus condiciones.');
+  }
+  const quantity = quantityInput.valueAsNumber + Number(previous?.[4] || 0);
+  const amount = Math.round(Math.round(price*100) * quantity * (10000 - Math.round(discount*100)) / 10000) / 100;
+  if (quantity > 2147483647 || amount > 999999999.99) return toastr.warning('La cantidad o el importe supera el máximo permitido.');
+  const line = [id,name,description,price.toFixed(2),quantity,discount.toFixed(2),amount.toFixed(2),...dimensions];
+  if (previous) tbl_prodcotiz.row((index,row) => String(row[0]) === id).data(line).draw();
+  else tbl_prodcotiz.rows.add([line]).draw();
+  quotationTaxCodes[id] = tax;
+  calculateQuotation();
+  quantityInput.value = '';
+  addArticle.disabled = true;
+  syncQuotationControls();
+  appuMarkDirty();
+  toastr.success('Artículo agregado a la oferta.');
 });
 
 $('select[name="cotizacion_listado"]').on("change", function() {
@@ -488,6 +420,7 @@ function syncQuotationControls() {
   quotationForm.querySelector('#quotation-fields').disabled = !editable;
   $('#quotation-line-editor, #btn-add-prodtocotiz').prop('hidden', !editable);
   $('.quotation-remove-line').prop('disabled', !editable);
+  addArticle.disabled = !quotationLineReady();
   $('#quotation-mode').text(quotationLoading ? 'Cargando…' : { LIST: 'Consulta', CREATE: 'Crear', VIEW: 'Consulta', EDIT: 'Editar' }[mode]);
   $('#quotation-edit').prop({ hidden: !canChange, disabled: busy });
   $('#quotation-discard').prop({ hidden: mode !== 'EDIT', disabled: busy });
@@ -590,7 +523,7 @@ function openQuotation(selectedId) {
     fields.cotizacion_opergrab.value = Number(quote.total_sub).toFixed(2);
     fields.cotizacion_igv.value = Number(quote.total_tax).toFixed(2);
     fields.cotizacion_total.value = Number(quote.total_net).toFixed(2);
-    total_temporal = Number(quote.total_net) + Number(quote.discount_value);
+    quotationTaxCodes = snapshot.tax_codes || {};
     renderQuotationCustomFields(custom_fields || [], custom_values);
 
     $('select[name="cotizacion_producto"]').val('').trigger('change');
@@ -620,74 +553,22 @@ $("#table-productscotiz").on("click", ".quotation-remove-line", function () {
   removeQuotationLine($(this).closest('tr')[0]);
   $('#quotation-article').next('.select2').find('.select2-selection').trigger('focus');
 }).on("dblclick", "tbody tr", function (event) {
-  if (!$(event.target).closest('button').length) removeQuotationLine(this);
+  if (!event.target.closest('button')) removeQuotationLine(this);
 });
 
 function removeQuotationLine(row) {
   if (!quotationCanEdit()) return;
   var data_row = tbl_prodcotiz.row(row).data();
   if (!data_row) return;
-  var importe_prod = data_row[6];
-
-  opergrab =
-    $('input[name="cotizacion_opergrab"]').val() != ""
-      ? $('input[name="cotizacion_opergrab"]').val()
-      : 0;
-  importe_totactual = parseFloat(opergrab);
-  importe_totactual -= importe_prod;
-  new_igv = importe_totactual * 0.18;
-  new_total = importe_totactual + new_igv;
-
-  total_temporal = new_total;
-
-  $('input[name="cotizacion_opergrab"]').val(importe_totactual.toFixed(2));
-  $('input[name="cotizacion_igv"]').val(new_igv.toFixed(2));
-  $('input[name="cotizacion_total"]').val(new_total.toFixed(2));
-
-  tbl_prodcotiz
-    .rows(tbl_prodcotiz.row(row))
-    .remove()
-    .draw();
-
-  tbl_data = tbl_prodcotiz
-    .rows()
-    .data()
-    .toArray();
-
-  $('input[name="cotizacion_prodcant"]').val(0);
-  $("#btn-add-prodtocotiz").prop("disabled", true);
-
-  $.Notification.notify(
-    "success",
-    "bottom-right",
-    "Producto eliminado",
-    "El producto ha sido eliminado correctamente"
-  );
-
-  if (tbl_data.length > 0) {
-    porc_desc = parseFloat($('input[name="cotizacion_porcdesc"]').val()) / 100;
-    val_desc = new_total * porc_desc;
-    $('input[name="cotizacion_cantdesc"]').val(val_desc.toFixed(3));
-  } else {
-    $('input[name="cotizacion_cantdesc"]').val(0);
-    $('input[name="cotizacion_porcdesc"]').val(0);
-    total_temporal = 0;
-  }
+  tbl_prodcotiz.row(row).remove().draw();
+  calculateQuotation();
+  showQuotationAvailability();
   syncQuotationControls();
   appuMarkDirty();
 }
 
-$('input[name="cotizacion_porcdesc"]').on("change", function() {
-  num_desc = parseFloat($(this).val());
-  if (isNaN(num_desc)) num_desc=0;
-
-  porc_desc = num_desc / 100;
-  total_actual = parseFloat($('input[name="cotizacion_total"]').val());
-  val_desc = total_actual * porc_desc;
-  $('input[name="cotizacion_cantdesc"]').val(val_desc.toFixed(3));
-
-  total_desc = total_temporal - val_desc;
-  $('input[name="cotizacion_total"]').val(total_desc.toFixed(2));
+$('#quotation-discount').on('input change', function() {
+  if (quotationCanEdit()) calculateQuotation();
 });
 
 $("#FRM_INSERT_COTIZACION").on('submit', function (event) {
