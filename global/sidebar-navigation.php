@@ -29,7 +29,10 @@ function app_sidebar_catalog(): array
                 'm_registro_cotizacion' => ['Registrar oferta', 'file', 'cotizacion/registro-cotizacion'],
                 'm_resumen_cotizacion' => ['Consultar ofertas', 'list', 'cotizacion/resumen-cotizaciones'],
             ]],
-            'm_ordenes_venta' => ['Órdenes de venta', 'clipboard-list', 'ventas/resumen-ordenes-venta'],
+            'm_ordenes_venta' => ['Órdenes de venta', 'clipboard-list', [
+                'm_registro_orden_venta' => ['Registrar orden', 'file', 'ventas/resumen-ordenes-venta?mode=create'],
+                'm_resumen_orden_venta' => ['Consultar órdenes', 'list', 'ventas/resumen-ordenes-venta'],
+            ]],
             'm_logistica_guias' => ['Entregas y guías de remisión', 'truck-loading', 'logistica/guias'],
             'm_facturacion' => ['Facturas de clientes', 'file-invoice', [
                 'm_registro_factura' => ['Registrar factura', 'file', 'facturacion/registro-factura'],
@@ -143,6 +146,7 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
 
         $route = 'views/' . explode('?', $target, 2)[0];
         $reportCode = $_GET['report'] ?? '';
+        if ($id === 'm_registro_orden_venta' && !app_can('sales.manage')) continue;
 
         // The menu links to the report, independently of any type on the current URL.
         if ($route === 'views/reportes/analisis') {
@@ -155,6 +159,8 @@ function app_sidebar_visible(array $catalog, string $currentRoute): array
         }
         if ($permission !== null && app_can($permission)) {
             $visible[$id] = ['label' => $label, 'icon' => $icon, 'target' => $target, 'active' => $currentRoute === $route && match ($id) {
+                'm_registro_orden_venta' => ($_GET['mode'] ?? '') === 'create' && app_can('sales.manage'),
+                'm_resumen_orden_venta' => ($_GET['mode'] ?? '') !== 'create' || !app_can('sales.manage'),
                 'm_r34_history' => $reportCode === 'R34',
                 'm_r23_activity' => $reportCode === 'R23',
                 'm_r24_concentration' => $reportCode === 'R24',

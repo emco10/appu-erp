@@ -57,6 +57,10 @@ try {
     $query = http_build_query(['search'=>1,'custom_field_id'=>$fieldId,'custom_field_value'=>'MARKETPLACE','q'=>$key,'per_page'=>1]);
     [$status, $found] = orderHttp('/modules/ventas/ordenes.php?' . $query);
     httpAssert($status === 200 && count($found['orders']) === 1 && (int) $found['orders'][0]['id'] === $id && $found['pagination']['total'] === 1, 'La búsqueda por UDF no encontró la orden.');
+    [$status, $found] = orderHttp('/modules/ventas/ordenes.php?' . $query . '&order_number=' . rawurlencode($snapshot['order']['number']));
+    httpAssert($status === 200 && (int) ($found['orders'][0]['id'] ?? 0) === $id, 'El resumen no encontró el número solicitado.');
+    [$status, $found] = orderHttp('/modules/ventas/ordenes.php?' . $query . '&order_number=NO-COINCIDE');
+    httpAssert($status === 200 && !$found['orders'], 'El resumen omitió el filtro de número de orden.');
     [$status, $found] = orderHttp('/modules/ventas/ordenes.php?' . str_replace('MARKETPLACE', 'RETAIL', $query)); httpAssert($status === 200 && !$found['orders'], 'El filtro UDF devuelve resultados ajenos.');
     $input['action'] = 'update'; $input['order_id'] = $id; $input['version'] = $snapshot['version']; $input['reference'] = $key . '_edit'; $input['delivery_date']='2026-10-31';
     $input['request_key'] = $key . '-edit';

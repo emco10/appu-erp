@@ -92,6 +92,7 @@
           <?php if (app_can('users.manage')): ?><a class="dropdown-item" href="<?php echo $functions->direct_paginas()."usuarios/registro-usuario" ?>"><i class="fas fa-user-cog mr-2"></i>Usuario / perfil</a><?php endif; ?>
           <?php if (app_can('sales.manage')): ?>
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."cotizacion/registro-cotizacion" ?>"><i class="fas fa-file-signature mr-2"></i>Cotización</a>
+          <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."ventas/resumen-ordenes-venta?mode=create" ?>"><i class="fas fa-clipboard-list mr-2"></i>Orden de venta</a>
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."facturacion/registro-factura" ?>"><i class="fas fa-file-invoice mr-2"></i>Factura de venta</a>
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."facturacion/registro-boleta" ?>"><i class="fas fa-receipt mr-2"></i>Boleta de venta</a>
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."facturacion/registro-nota-credito" ?>"><i class="fas fa-file-circle-minus mr-2"></i>Nota de crédito</a>

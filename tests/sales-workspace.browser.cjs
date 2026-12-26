@@ -35,7 +35,7 @@ async function run() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
       await open(orderRoute);
-      await page.getByRole('button', { name: 'Nuevo', exact: true }).click();
+      await page.getByRole('button', { name: 'Nueva orden', exact: true }).click();
       const order = page.locator('#sales-order-create-form');
       await expect(order).toHaveAttribute('data-document-mode', 'CREATE');
       await expect(order.locator('h2')).toHaveText(headings);
@@ -56,7 +56,7 @@ async function run() {
       await expect(order.locator('.sales-order-line')).toHaveCount(2);
       await order.getByRole('button', { name: 'Quitar artículo' }).last().click();
       await expect(order.locator('.sales-order-line')).toHaveCount(1);
-      await order.getByRole('button', { name: 'Volver al listado' }).click();
+      await order.getByRole('button', { name: 'Ver resumen' }).click();
       await expect(page.getByText('Hay cambios sin guardar', { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Descartar y continuar' }).click();
       await expect(order).toBeHidden();

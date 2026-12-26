@@ -5,6 +5,7 @@ function app_query_sales_orders(PDO $pdo, array $filters): array
 {
     $where = []; $params = [];
     $errors = app_validate_fields($filters, [
+        'order_number' => ['label' => 'Número de orden', 'maxLength' => 60],
         'q' => ['label' => 'Búsqueda', 'maxLength' => 120],
         'page' => ['label' => 'Página', 'min' => 1, 'max' => 1000000, 'customValidator' => fn ($value) => filter_var($value, FILTER_VALIDATE_INT) !== false],
         'per_page' => ['label' => 'Registros por página', 'min' => 1, 'max' => 200, 'customValidator' => fn ($value) => filter_var($value, FILTER_VALIDATE_INT) !== false],
@@ -27,6 +28,10 @@ function app_query_sales_orders(PDO $pdo, array $filters): array
     if (($filters['status'] ?? '') !== '') {
         if (!in_array($filters['status'], ['Pendiente','Confirmada','Atendida','Anulada'], true)) $errors[] = app_field_error('status', 'VALID_VALUES', 'El estado seleccionado no es válido.');
         else { $where[] = 'sales_order.status=?'; $params[] = $filters['status']; }
+    }
+    if (is_string($filters['order_number'] ?? null) && trim($filters['order_number']) !== '') {
+        $where[] = 'sales_order.number LIKE ?';
+        $params[] = '%' . trim($filters['order_number']) . '%';
     }
     if (($filters['q'] ?? '') !== '') {
         $text = is_string($filters['q']) ? trim($filters['q']) : '';
