@@ -38,7 +38,7 @@ async function run() {
       await expect(guide).toBeVisible();
       await expect(guide.locator('h2')).toHaveText(['Datos del documento', 'Artículos', 'Transporte y datos adicionales']);
       await expect(guide.getByRole('button', { name: 'Guardar y consultar' })).toBeVisible();
-      await guide.getByRole('button', { name: 'Volver al listado' }).click();
+      await guide.getByRole('button', { name: 'Ver resumen' }).click();
       await expect(guide).toBeHidden();
       await expect(page.locator('#btn-new-remission-guide')).toBeFocused();
       await page.close();

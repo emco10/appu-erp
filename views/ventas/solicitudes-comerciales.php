@@ -1,7 +1,7 @@
 <?php $canManage=app_can('sales.manage'); ?>
 <div class="content-wrapper" id="sales-cycle" data-base="<?= e($functions->direct_sistema()) ?>">
  <div class="content-header"><div class="container-fluid">
-  <h1 class="h4">Solicitudes comerciales</h1>
+  <div class="summary-heading"><h1>Solicitudes comerciales</h1></div>
   <p>Registra la recepción real y vincula las cotizaciones emitidas para medir tiempos del proceso. Las fechas y horas se registran en horario de Lima.</p>
   <?php if (app_can('reports.view')): ?><a href="<?= e($functions->direct_paginas().'reportes/analisis?report=R04') ?>">Consultar tiempos del ciclo comercial</a><?php endif; ?>
  </div></div>
@@ -22,7 +22,12 @@
   <section class="card"><div class="card-header"><h2 class="h6 mb-0">Solicitudes recientes</h2></div><div class="card-body">
    <p class="text-muted">Se muestran las 50 solicitudes más recientes. También puedes consultar por ID.</p>
    <form id="cycle-search" class="form-inline"><label for="cycle-id" class="mr-2">ID de solicitud</label><input class="form-control mr-2" id="cycle-id" type="number" min="1" max="2147483647" required><button class="btn btn-outline-secondary">Consultar</button></form>
-   <ul id="cycle-list" class="mt-3 pl-3"></ul>
+   <div class="table-responsive mt-3">
+    <table id="cycle-list" class="table table-hover" aria-label="Solicitudes comerciales recientes">
+      <thead><tr><th>N.° de solicitud</th><th>Recepción</th><th>Referencia</th><th>Cliente (ID)</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody></tbody>
+    </table>
+   </div>
   </div></section>
   <section id="cycle-detail" class="card" hidden><div class="card-header"><h2 id="cycle-title" class="h6 mb-0"></h2></div><div class="card-body">
    <p id="cycle-summary"></p>

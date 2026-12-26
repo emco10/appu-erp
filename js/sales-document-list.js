@@ -1,5 +1,39 @@
 (function (global, $) {
   'use strict';
+  function node(tag, className, value) {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = value || '';
+    if (tag === 'button') el.type = 'button';
+    return el;
+  }
+  // Only presentation is shared. Each controller owns its transitions and permissions.
+  function amount(value,currency) {
+    const unit = {PEN:'S/',MN:'S/',USD:'US$',ME:'US$',EUR:'€'}[currency] || currency || '';
+    return (unit + ' ' + Number(value).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2})).trim();
+  }
+  function dateLabel(value) {
+    return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0,10).split('-').reverse().join('/') : '—';
+  }
+  function moreActions(number,items) {
+    const more = node('details','appu-credit-note-more');
+    const toggle = node('summary','btn btn-sm btn-outline-secondary','Más');
+    toggle.setAttribute('aria-label','Más acciones de ' + number);
+    const menu = node('div','appu-credit-note-menu');
+    menu.append(...items);
+    more.append(toggle,menu);
+    return more;
+  }
+  function exportsFor(columns) {
+    return ['pdf','csv','excel','print'].map((extend,i) => ({
+      extend,text:['PDF del listado','CSV','Excel','Imprimir'][i],exportOptions:{columns,orthogonal:'export'}
+    }));
+  }
+  function recordCount(_settings,start,end,_max,total) {
+    return total === 1 ? '1 registro' : total ? start+'–'+end+' de '+total+' registros' : 'Sin registros';
+  }
+  global.appuSalesUI = Object.freeze({node,amount,dateLabel,moreActions,exportsFor,recordCount});
+
   global.appuSalesDocumentList = function (options) {
     const $table = $('.sales-summary .summary-table');
     const table = $table[0];
@@ -16,13 +50,6 @@
     document.title = options.title + ' - APPU';
     if (!canManage) document.querySelector('.sales-create')?.remove();
 
-    function node(tag, className, value) {
-      const el = document.createElement(tag);
-      el.className = className;
-      el.textContent = value || '';
-      if (tag === 'button') el.type = 'button';
-      return el;
-    }
     const notice = node('div','text-muted mb-2 sales-list-loading d-none','Cargando documentos…');
     const errorBox = node('div','alert alert-danger d-none sales-list-error');
     notice.setAttribute('role','status');
@@ -48,28 +75,20 @@
       box.append(open,history);
       const choices = transitions(row);
       if (choices.length) {
-        const more = node('details','appu-credit-note-more');
-        const toggle = node('summary','btn btn-sm btn-outline-secondary','Más');
-        toggle.setAttribute('aria-label','Más acciones de ' + row.SERIES_NUMBER);
-        const menu = node('div','appu-credit-note-menu');
-        choices.forEach(([status,label]) => {
+        const items = choices.map(([status,label]) => {
           const action = node('button','btn btn-sm ' + (status === 2 || status === 4 ? 'btn-outline-danger' : 'btn-outline-secondary'),label);
           action.dataset.salesStatus = status;
           action.dataset.documentId = id;
           action.disabled = pending.has(id);
-          menu.appendChild(action);
+          return action;
         });
-        more.append(toggle,menu);
-        box.appendChild(more);
+        box.appendChild(moreActions(row.SERIES_NUMBER,items));
       }
       return box.outerHTML;
     }
     function money(value,type,row) {
-      const amount = Number(value);
-      if (type === 'type' || type === 'sort') return amount;
-      const unit = {PEN:'S/',USD:'US$',EUR:'€'}[row.CURRENCY] || '';
-      const formatted = amount.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
-      return text.display((unit + ' ' + formatted).trim());
+      if (type === 'type' || type === 'sort') return Number(value);
+      return text.display(amount(value,row.CURRENCY));
     }
     function date(value,type) {
       if (type !== 'sort' && type !== 'type') return text.display(value);
@@ -98,10 +117,8 @@
     const exportColumns = credit ? [1,2,3,4,5,6,7] : [1,2,3,4,5,6];
     const dt = $table.DataTable({
       data:[],columns,autoWidth:false,order:[[0,'desc']],dom:'Bfrtip',
-      buttons:['pdf','csv','excel','print'].map((extend,i) => ({
-        extend,text:['PDF del listado','CSV','Excel','Imprimir'][i],exportOptions:{columns:exportColumns,orthogonal:'export'}
-      })),
-      infoCallback:(_settings,start,end,_max,total) => total === 1 ? '1 registro' : total ? start + '–' + end + ' de ' + total + ' registros' : 'Sin registros',
+      buttons:exportsFor(exportColumns),
+      infoCallback:recordCount,
       language:{url:'../../plugins/datatables/Spanish.json',search:'Filtrar resultados',searchPlaceholder:'Texto en la tabla'}
     });
     function error(xhr,fallback) {

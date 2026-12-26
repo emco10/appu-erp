@@ -1,26 +1,36 @@
 <div class="content-wrapper" id="guide-page" data-guide-page-view="LIST">
     <div class="content-header">
-        <div class="container-fluid">
+        <div class="container-fluid summary-heading">
             <h1 id="guide-title" tabindex="-1">Entregas y guías de remisión</h1>
+            <div class="appu-list-toolbar order-list-tools">
+                <?php if (app_can('logistics.view')): ?><a class="btn btn-outline-secondary btn-sm" href="<?php echo $functions->direct_paginas(); ?>logistica/gre">Gestionar GRE</a><?php endif; ?>
+                <?php if (app_can('logistics.manage')): ?><button id="btn-new-remission-guide" type="button" class="btn btn-primary"><i class="fas fa-plus mr-1" aria-hidden="true"></i>Nueva guía</button><?php endif; ?>
+            </div>
         </div>
     </div>
-    <div class="appu-document-toolbar appu-list-toolbar" role="group" aria-label="Acciones del listado de entregas">
-        <span class="appu-document-toolbar__eyebrow">Consulta</span>
-        <div class="appu-document-toolbar__actions">
-            <?php if (app_can('logistics.view')): ?><a class="btn btn-light btn-sm" href="<?php echo $functions->direct_paginas(); ?>logistica/gre">Gestionar GRE</a><?php endif; ?>
-            <?php if (app_can('logistics.manage')): ?><button id="btn-new-remission-guide" type="button" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1" aria-hidden="true"></i>Nuevo</button><?php endif; ?>
-        </div>
-    </div>
-    <div class="content" id="guide-list">
-        <div class="container-fluid">
-            <div class="card">
-                <div class="card-body table-responsive">
-                    <table id="table-remission-guides" class="table table-bordered table-hover" style="width:100%">
-                        <thead><tr><th>ID</th><th>Numero</th><th>Origen</th><th>Destino</th><th>Traslado</th><th>Transporte</th><th>Almacen</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <div class="content sales-summary" id="guide-list">
+        <div class="container-fluid appu-workspace-page">
+            <section class="card" aria-label="Filtros de guías">
+                <form id="guide-filters" class="card-body sales-filters">
+                    <div><label for="guide-number-filter">N.° de guía</label><input class="form-control" id="guide-number-filter" name="number" placeholder="Serie o número"></div>
+                    <div><label for="guide-destination-filter">Destino</label><input class="form-control" id="guide-destination-filter" name="destination" placeholder="Dirección de entrega"></div>
+                    <div><label for="guide-status-filter">Estado</label><select class="form-control" id="guide-status-filter" name="status">
+                        <option value="">Todos</option><option>Registrada</option><option value="En transito">En tránsito</option><option>Entregada</option><option>Anulada</option>
+                    </select></div>
+                    <div><label for="guide-from">Traslado desde</label><input type="date" class="form-control" id="guide-from" name="date_from"></div>
+                    <div><label for="guide-to">Hasta</label><input type="date" class="form-control" id="guide-to" name="date_to"></div>
+                    <div class="filter-actions"><button type="reset" class="btn btn-outline-secondary">Limpiar filtros</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-search mr-2" aria-hidden="true"></i>Buscar</button></div>
+                </form>
+            </section>
+            <section class="card" aria-label="Guías registradas">
+                <div class="card-body"><div class="table-responsive">
+                    <table id="table-remission-guides" class="table table-hover" style="width:100%">
+                        <thead><tr><th>ID</th><th>N.° de guía</th><th>Origen</th><th>Destino</th><th>Traslado</th><th>Transporte</th><th>Almacén</th><th>Estado</th><th>Acciones</th></tr></thead>
                         <tbody></tbody>
                     </table>
-                </div>
-            </div>
+                </div></div>
+            </section>
         </div>
     </div>
     <div class="content" id="guide-create-panel" hidden>
@@ -28,7 +38,7 @@
             <div class="appu-document-toolbar" role="group" aria-label="Acciones de la entrega">
                 <span class="appu-document-toolbar__eyebrow">Crear</span>
                 <div class="appu-document-toolbar__actions">
-                    <button type="button" class="btn btn-light btn-sm js-guide-back"><i class="fas fa-list" aria-hidden="true"></i>Volver al listado</button>
+                    <button type="button" class="btn btn-light btn-sm js-guide-back"><i class="fas fa-list" aria-hidden="true"></i>Ver resumen</button>
                     <button id="guide-reset" type="button" class="btn btn-light btn-sm"><i class="fas fa-file" aria-hidden="true"></i>Nuevo</button>
                     <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save" aria-hidden="true"></i>Guardar y consultar</button>
                 </div>
@@ -118,7 +128,7 @@
         <div class="appu-document-toolbar" role="group" aria-label="Acciones de la entrega">
             <span class="appu-document-toolbar__eyebrow">Consulta</span>
             <div class="appu-document-toolbar__actions">
-                <button type="button" class="btn btn-light btn-sm js-guide-back"><i class="fas fa-list" aria-hidden="true"></i>Volver al listado</button>
+                <button type="button" class="btn btn-light btn-sm js-guide-back"><i class="fas fa-list" aria-hidden="true"></i>Ver resumen</button>
 <span data-record-navigation="remission_guide" data-record-source="#guide-preview-panel"></span>
                 <button type="button" id="guide-preview-print" class="btn btn-primary btn-sm">Imprimir</button>
             </div>

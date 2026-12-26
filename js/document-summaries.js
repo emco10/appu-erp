@@ -16,7 +16,7 @@
     return btn;
   };
   function mount(control) {
-    const heading = root.querySelector('.content-header .container-fluid') || root.querySelector('.content-header') || root;
+    const heading = root.querySelector('.content-header .summary-heading') || root.querySelector('.content-header .container-fluid') || root.querySelector('.content-header') || root;
     const nav = node('div','summary-access');
     nav.appendChild(control);
     if (heading === root) root.prepend(nav);
@@ -99,18 +99,19 @@
     'registro-usuario':'table-usuarios','registro-empleado':'table-empleados','almacenes':'warehouse-table',
     'actualizar-stock':'inventory-document-list','entrada-inventario':'inventory-document-list',
     'ingreso-almacen':'inventory-document-list','salida-inventario':'inventory-document-list',
-    'solicitudes-comerciales':'cycle-list'
+    'solicitudes-comerciales':'cycle-list','panel-sunat':'sunat-documents'
   };
   if (!Object.hasOwn(tables,page)) return;
   const table = document.getElementById(tables[page]);
   if (!table) return;
-  const embedded = !page.startsWith('resumen-') && !['guias','listado-producto'].includes(page);
-  const zone = table.closest('.table-responsive') || table.parentElement;
-  table.classList.add('summary-table');
-  if (table.tagName === 'TABLE') {
+  const embedded = !page.startsWith('resumen-') && !['guias','listado-producto','panel-sunat'].includes(page);
+  function makeResponsive(table) {
+    table.classList.add('summary-table');
+    if (table.tagName !== 'TABLE') return;
+    const zone = table.closest('.table-responsive') || table.parentElement;
     zone.classList.add('summary-zone');
     function labelRows() {
-      const addLinks = ['resumen-ordenes','resumen-compras','resumen-cotizaciones'].includes(page)
+      const addLinks = ['resumen-ordenes','resumen-compras'].includes(page)
         && window.jQuery.fn.dataTable.isDataTable(table);
       const dt = addLinks ? window.jQuery(table).DataTable() : null;
       const labels = Array.from(table.tHead?.rows[0]?.cells || [], cell => cell.textContent.trim());
@@ -121,8 +122,7 @@
         const record = dt.row(row).data();
         const id = Number(record?.[0]);
         if (!Number.isSafeInteger(id) || id < 1) continue;
-        const route = page === 'resumen-cotizaciones' ? 'registro-cotizacion'
-          : page === 'resumen-compras' ? 'compra-interna'
+        const route = page === 'resumen-compras' ? 'compra-interna'
           : Number(record[6]) === 1 ? 'orden-de-compra' : Number(record[6]) === 2 ? 'orden-de-servicio' : '';
         if (!route) continue;
         const link = node('a','btn btn-sm btn-outline-primary summary-open','Abrir');
@@ -135,6 +135,9 @@
     if (table.tBodies[0]) new MutationObserver(labelRows).observe(table.tBodies[0],{childList:true});
     window.jQuery(table).on('draw.dt column-visibility.dt',labelRows);
   }
+  makeResponsive(table);
+  if (page==='panel-sunat') makeResponsive(document.getElementById('sunat-series'));
+  const zone = table.closest('.table-responsive') || table.parentElement;
   if (page === 'resumen-ordenes') {
     const type = new URLSearchParams(location.search).get('tipo');
     if (['COMPRA','SERVICIO'].includes(type)) {
@@ -192,7 +195,7 @@
     });
     zone.prepend(sort);
   }
-  if (root.classList.contains('sales-summary') || page === 'resumen-ordenes-venta') {
+  if (table.closest('.sales-summary')) {
     const close = except => table.querySelectorAll('details[open]').forEach(menu => { if (menu !== except) menu.open = false; });
     document.addEventListener('click',event => close(event.target.closest('details')));
     table.addEventListener('keydown',event => {

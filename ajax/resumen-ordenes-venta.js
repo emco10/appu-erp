@@ -1,12 +1,5 @@
 var orderListTitle = 'Resumen de órdenes de venta';
 document.title = orderListTitle + ' - APPU';
-function orderListDate(value) {
-  return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0,10).split('-').reverse().join('/') : '—';
-}
-function orderListTotal(order) {
-  var unit = {PEN:'S/',USD:'US$',EUR:'€'}[order.currency] || order.currency || '';
-  return appuEscapeHtml(unit + ' ' + Number(order.total_net || 0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2}));
-}
 function orderListActions(order) {
   var id = Number(order.id);
   if (!Number.isSafeInteger(id) || id < 1) return '';
@@ -23,16 +16,10 @@ function orderListActions(order) {
   }
   group.append(action('Abrir','view','primary'),action('Historial','history','secondary'));
   if (appuCan('sales.manage') && ['Pendiente','Confirmada'].includes(order.status)) {
-    var details = document.createElement('details'), toggle = document.createElement('summary'), menu = document.createElement('div');
-    toggle.className = 'btn btn-sm btn-outline-secondary';
-    toggle.textContent = 'Más';
-    toggle.setAttribute('aria-label','Más acciones de ' + order.number);
-    menu.className = 'appu-credit-note-menu';
-    if (order.status === 'Pendiente') menu.appendChild(action('Confirmar orden','confirm','success'));
-    var cancel = action('Anular orden','cancel','danger');
-    menu.appendChild(cancel);
-    details.append(toggle,menu);
-    group.appendChild(details);
+    var items = [];
+    if (order.status === 'Pendiente') items.push(action('Confirmar orden','confirm','success'));
+    items.push(action('Anular orden','cancel','danger'));
+    group.appendChild(appuSalesUI.moreActions(order.number,items));
   }
   return group.outerHTML;
 }
@@ -50,10 +37,7 @@ var tbl_sales_orders = $("#table-sales-orders").DataTable({
     }},
     {targets:6,className:'summary-total'}
   ],
-  buttons: ['pdf','csv','excel','print'].map(function(extend,i) {
-    return {extend:extend,text:['PDF del listado','CSV','Excel','Imprimir'][i],
-      exportOptions:{columns:[1,2,3,4,5,6,7,8],orthogonal:'export'}};
-  }),
+  buttons: appuSalesUI.exportsFor([1,2,3,4,5,6,7,8]),
   language: { url: "../../plugins/datatables/Spanish.json" }
 });
 
@@ -350,9 +334,9 @@ function listarOrdenesVenta() {
           1: appuEscapeHtml(order.number),
           2: appuEscapeHtml(order.quotation_number || "-"),
           3: appuEscapeHtml(order.customer_name),
-          4: orderListDate(order.issue_date),
-          5: orderListDate(order.delivery_date),
-          6: orderListTotal(order),
+          4: appuSalesUI.dateLabel(order.issue_date),
+          5: appuSalesUI.dateLabel(order.delivery_date),
+          6: appuEscapeHtml(appuSalesUI.amount(order.total_net,order.currency)),
           7: appuStatusBadge(order.status),
           8: appuStatusBadge(order.delivery_status || "Pendiente"),
           9: orderListActions(order)

@@ -30,6 +30,10 @@ try {
         return;
     }
 
+    // The current tax code is only for the editor. Keep the saved snapshot and version intact.
+    $codes = $pdo->prepare('SELECT p.id, p.tax_affectation_code FROM tbl_product p JOIN tbl_quotation_detail d ON d.item_id=p.id WHERE d.quotation_id=?');
+    $codes->execute([$id]);
+    $document['tax_codes'] = (object) $codes->fetchAll(PDO::FETCH_KEY_PAIR);
     $document['has_active_documents'] = app_quotation_has_active_documents($pdo, $id);
     $document['custom_fields'] = app_quotation_custom_fields($pdo);
     $document['custom_values'] = (object) array_intersect_key(

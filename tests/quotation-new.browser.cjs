@@ -135,6 +135,24 @@ async function run() {
       }
     });
     await edit.click();
+    // The fixture has an active article with zero inventory. Replace the original line and save.
+    const original = await (await page.request.get('/modules/cotizaciones/consultar-documento.php?id='+recordId)).json();
+    const articleId = String(original.details[0].item_id);
+    await rows.first().dblclick();
+    await page.locator('#quotation-article').selectOption(articleId);
+    await expect(page.locator('#quotation-availability')).toContainText('Sin stock');
+    const add = page.locator('#btn-add-prodtocotiz');
+    const quantity = page.locator('#quotation-quantity');
+    await quantity.fill('1.5');
+    await expect(add).toBeDisabled();
+    await quantity.fill('0');
+    await expect(add).toBeDisabled();
+    await quantity.fill('3');
+    await expect(add).toBeEnabled();
+    await add.click();
+    await quantity.fill('1');
+    await add.click();
+    await expect(form.locator('[name=cotizacion_total]')).toHaveValue('47.20');
     await reference.fill('Guardado y reintento QA');
     await customText.fill('');
     await customFlag.selectOption('0');
@@ -176,6 +194,9 @@ async function run() {
     await expect(staleReference).toHaveValue('Edición simultánea QA');
     const current = await (await page.request.get('/modules/cotizaciones/consultar-documento.php?id=' + recordId)).json();
     assert.equal(current.quotation.reference, 'Guardado y reintento QA');
+    assert.equal(current.details.length,1);
+    assert.equal(Number(current.details[0].item_quantity),4);
+    assert.equal(Number(current.quotation.total_net),47.20);
     assert.equal(current.custom_values[textId], '');
     assert.equal(current.custom_values[flagId], '0');
     assert.equal(Object.hasOwn(current.custom_values, hiddenId), false);

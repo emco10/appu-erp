@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {setup}=require('./ui-harness.cjs');
 
 test('Cotización vigente ofrece Copiar a orden y muestra errores del servidor',async()=>{
- const t=await setup('views/cotizacion/resumen-cotizaciones.php',['ajax/resumen-cotizaciones.js'],'',{beforeScripts(w){w.Swal={close:()=>{},showLoading:()=>{}};w.leer_cookie=()=>'';w.eliminar_cookie=()=>{};}});
+ const t=await setup('views/cotizacion/resumen-cotizaciones.php',['js/sales-document-list.js','ajax/resumen-cotizaciones.js'],'',{beforeScripts(w){w.Swal={close:()=>{},showLoading:()=>{}};w.leer_cookie=()=>'';w.eliminar_cookie=()=>{};}});
  try{
   assert.match(t.window.accionesCotizacion({CODIGOID:12,ESTADO:1}),/js-copy-quotation-order/);
   assert.doesNotMatch(t.window.accionesCotizacion({CODIGOID:12,ESTADO:0}),/js-copy-quotation-order/);

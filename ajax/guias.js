@@ -31,7 +31,7 @@ $(function () {
       $select.empty();
       var warehouses = (response.warehouses || []).filter(function (warehouse) { return Number(warehouse.active_status) === 1; });
       warehouses.forEach(function (warehouse) {
-        $select.append($('<option>').val(warehouse.id).text(warehouse.code + " - " + warehouse.name));
+        $select[0].add(new Option(warehouse.code+' - '+warehouse.name, warehouse.id));
       });
       $select.val(String($select.data('pending-warehouse') || selected));
       if (!warehouses.length) {
@@ -48,45 +48,93 @@ $(function () {
   var table = $("#table-remission-guides").DataTable({
     dom: "Bfrtip",
     order: [[0, "DESC"]],
-    buttons: [
-      { extend: "pdf", text: '<i class="fa fa-file-pdf"></i>&nbsp;&nbsp;PDF' },
-      { extend: "csv", text: '<i class="fa fa-file-csv"></i>&nbsp;&nbsp;CSV' },
-      { extend: "excel", text: '<i class="fa fa-file-excel"></i>&nbsp;&nbsp;Excel' },
-      { extend: "print", text: '<i class="fa fa-print"></i>&nbsp;&nbsp;Imprimir' }
-    ],
-    language: { url: "../../plugins/datatables/Spanish.json" },
+    autoWidth:false,
+    buttons:window.appuSalesUI?.exportsFor([1,2,3,4,5,6,7]),
+    infoCallback:window.appuSalesUI?.recordCount,
+    language: {url:'../../plugins/datatables/Spanish.json',search:'Filtrar resultados',searchPlaceholder:'Texto en la tabla'},
     columnDefs: [
-      { targets: [0,1,2,3,4,5,6], render: $.fn.dataTable.render.text() },
+      { targets: [0,1,2,3,5,6], render: $.fn.dataTable.render.text() },
+      { targets: 4, render: function(value,type) {
+        if (type==='sort' || type==='type') return value;
+        const date = /^\d{4}-\d\d-\d\d/.test(value) ? appuSalesUI.dateLabel(value) : value;
+        return $.fn.dataTable.render.text().display(date);
+      }},
+      { targets: 8, orderable:false, searchable:false },
       { targets: 7, render: function (data, type) { return type === "display" ? appuStatusBadge(data) : data; } }
     ]
   });
   table.columns([0]).visible(false);
 
+  function guideActions(guide) {
+    const id = Number(guide.id), ui = appuSalesUI;
+    if (!Number.isSafeInteger(id) || id<1) return '';
+    const group = ui.node('div','summary-actions');
+    const open = ui.node('button','btn btn-sm btn-outline-primary js-guide-view','Abrir');
+    open.dataset.id = id;
+    function command(key,label,tone) {
+      const button = ui.node('button','btn btn-sm btn-outline-'+tone,label);
+      button.dataset.guideCommand = key;
+      return button;
+    }
+    group.append(open,command('history','Historial','secondary'));
+    const extra = [];
+    if (appuCan('sales.view')) {
+      const flow = ui.node('a','btn btn-sm btn-outline-secondary','Relaciones');
+      flow.href = '../../views/ventas/flujo-comercial?type=remission_guide&id='+id;
+      extra.push(flow);
+    }
+    if (appuCan('sales.manage') && guide.source_type==='sales_order' && Number(guide.inventory_posted)===1 && guide.status!=='Anulada' && Number(guide.unbilled_quantity)>0) {
+      const bill = ui.node('button','btn btn-sm btn-outline-primary js-guide-invoice','Copiar a factura');
+      bill.dataset.id = id;
+      extra.push(bill);
+    }
+    if (appuCan('logistics.manage') && ['Registrada','En transito'].includes(guide.status)) {
+      extra.push(command('advance',guide.status==='Registrada'?'Iniciar traslado':'Marcar entregada','primary'));
+      extra.push(command('cancel','Anular guía','danger'));
+    }
+    if (extra.length) group.appendChild(ui.moreActions(guide.number,extra));
+    return group.outerHTML;
+  }
+  let guides = [], filters = {};
+  function showGuides() {
+    const matches = (value,query) => !query || String(value||'').toLocaleLowerCase('es').includes(query.trim().toLocaleLowerCase('es'));
+    const sourceNames = {invoice:'Factura',receipt:'Boleta',sales_order:'Orden de venta'};
+    table.clear();
+    guides.forEach(function(guide) {
+      const date = String(guide.transfer_date||'').slice(0,10);
+      if (!matches(guide.number,filters.number) || !matches(guide.destination_address,filters.destination) ||
+          (filters.status && guide.status!==filters.status) || (filters.date_from && date<filters.date_from) ||
+          (filters.date_to && date>filters.date_to)) return;
+      table.rows.add([{
+        0:guide.id, 1:guide.number, 2:(sourceNames[guide.source_type]||guide.source_type)+' #'+guide.source_id,
+        3:guide.destination_address,4:date,5:guide.transport_mode+(guide.vehicle_plate?' / '+guide.vehicle_plate:''),
+        6:guide.warehouse_code || guide.warehouse_name || '-',7:guide.status,8:guideActions(guide)
+      }]);
+    });
+    table.draw();
+  }
+  $('#guide-filters').on('submit',function(event) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(this));
+    if (data.date_from && data.date_to && data.date_from>data.date_to) return toastr.warning('Revisa las fechas del traslado.');
+    filters = data;
+    showGuides();
+  }).on('reset',function() {
+    filters = {};
+    table.search('').columns().search('');
+    showGuides();
+  });
   function loadGuides() {
     var request = ++guideListEpoch;
     $.getJSON("../../modules/logistica/guias.php").done(function (response) {
       if (request !== guideListEpoch) return;
-      table.clear();
-      (response.guides || []).forEach(function (guide) {
-        table.rows.add([{
-          0: guide.id,
-          1: guide.number,
-          2: guide.source_type + " #" + guide.source_id,
-          3: guide.destination_address,
-          4: guide.transfer_date,
-          5: guide.transport_mode + (guide.vehicle_plate ? " / " + guide.vehicle_plate : ""),
-          6: guide.warehouse_code || guide.warehouse_name || "-",
-          7: guide.status,
-          8: '<div class="btn-group btn-group-sm"><button type="button" class="btn btn-outline-primary js-guide-view" data-id="' + guide.id + '" title="Ver / imprimir">Ver</button>' +
-            (appuCan('sales.view') ? '<a class="btn btn-outline-secondary" href="../../views/ventas/flujo-comercial?type=remission_guide&id=' + guide.id + '">Relaciones</a>' : '') +
-            (appuCan('sales.manage') && guide.source_type === 'sales_order' && Number(guide.inventory_posted) === 1 && guide.status !== 'Anulada' && Number(guide.unbilled_quantity) > 0 ? '<button type="button" class="btn btn-outline-success js-guide-invoice" data-id="' + guide.id + '">Copiar a factura</button>' : '') + '</div>'
-        }]);
-      });
-      table.draw();
+      guides = response.guides || [];
+      showGuides();
       var requested = new URLSearchParams(window.location.search).get('record_id');
       if (!window.appuGuideRecordHandled && requested && /^[1-9][0-9]*$/.test(requested)) { window.appuGuideRecordHandled = true; readGuide(Number(requested)); }
     }).fail(function (xhr) {
       if (request !== guideListEpoch) return;
+      guides = [];
       table.clear().draw();
       toastr.error(guideError(xhr, "No se pudieron cargar las guías. Verifica tu conexión y permisos."));
     });
@@ -108,7 +156,7 @@ $(function () {
       var params = new URLSearchParams(window.location.search), type = params.get('source_type'), id = Number(params.get('source_id'));
       if (!window.appuGuideSourceHandled && ['sales_order','invoice','receipt'].includes(type) && id > 0) {
         window.appuGuideSourceHandled = true; var key = type + ':' + id;
-        if (!$('#guide-source option').filter(function () { return this.value === key; }).length) $('#guide-source').append($('<option>').val(key).text(type + ' #' + id));
+        if (!$('#guide-source option').filter(function () { return this.value === key; }).length) document.getElementById('guide-source').add(new Option(type+' #'+id,key));
         $('#guide-source').val(key).trigger('change');
       }
     }).fail(function (xhr) {
@@ -176,7 +224,14 @@ $(function () {
       panel.dataset.recordId = String(data.guide.id);
       var guide = data.guide, $header = $('#guide-preview-header').empty();
       $('#guide-preview-lines').empty();
-      [['Número', guide.number], ['Documento origen', guide.source_number], ['Estado', guide.status], ['Fecha de traslado', guide.transfer_date], ['Destinatario', guide.recipient_name], ['Destino', guide.destination_address], ['Inventario', Number(guide.inventory_posted) ? (guide.status === 'Anulada' ? 'Salida física revertida' : 'Salida física registrada') : 'Sin otra salida física']].forEach(function (entry) { $('<p class="mb-1">').append($('<strong>').text(entry[0] + ': ')).append(document.createTextNode(entry[1] || '')).appendTo($header); });
+      [['Número', guide.number], ['Documento origen', guide.source_number], ['Estado', guide.status], ['Fecha de traslado', guide.transfer_date], ['Destinatario', guide.recipient_name], ['Destino', guide.destination_address], ['Inventario', Number(guide.inventory_posted) ? (guide.status === 'Anulada' ? 'Salida física revertida' : 'Salida física registrada') : 'Sin otra salida física']].forEach(function (entry) {
+        const line=document.createElement('p');
+        line.className='mb-1';
+        const label=document.createElement('strong');
+        label.textContent=entry[0]+': ';
+        line.append(label,entry[1] || '');
+        $header[0].appendChild(line);
+      });
       (data.details || []).forEach(function (line) { var $row = $('<tr>').appendTo($('#guide-preview-lines')); [line.item_code,line.description,line.unit_code,line.quantity,line.project_code||'-',line.cost_center_code||'-',line.lot_number||'-',line.serial_number||'-',line.expiration_date||'-'].forEach(function (value) { $('<td>').text(value).appendTo($row); }); });
     }).fail(function (xhr) {
       if (request === guideViewEpoch) failed(xhr);
@@ -284,6 +339,30 @@ $(function () {
       });
   });
 
+  function changeGuideStatus(key,row) {
+      if (!appuCan('logistics.manage') || !['Registrada','En transito'].includes(row[7])) return;
+      if (key === "cancel") {
+        if (!window.confirm("¿Anular esta guía? Sus cantidades volverán a estar pendientes.")) return;
+        var cancellationReason = window.prompt("Motivo de anulación de la guía (obligatorio):", "");
+        if (cancellationReason === null || cancellationReason.trim().length < 5) { toastr.warning("Indica un motivo de al menos 5 caracteres."); return; }
+        $.ajax({ url: "../../modules/logistica/guias.php", method: "POST", dataType: "json", data: { action: "cancel", guide_id: row[0], cancellation_reason: cancellationReason.trim() } })
+          .done(function (response) { toastr.success(response.message); loadGuides(); })
+          .fail(function (xhr) { toastr.error(guideError(xhr, "No se pudo anular la guía.")); });
+        return;
+      }
+      if (key !== "advance") return;
+      var nextStatus = row[7] === "Registrada" ? "En transito" : "Entregada";
+      if (!window.confirm('¿Cambiar el estado de la guía '+row[1]+' a '+nextStatus+'?')) return;
+      $.ajax({ url: "../../modules/logistica/guias.php", method: "POST", dataType: "json", data: { action: "advance" , guide_id: row[0], status: nextStatus } })
+        .done(function (response) { toastr.success(response.message); loadGuides(); })
+        .fail(function (xhr) { toastr.error(guideError(xhr, "No se pudo actualizar la guía.")); });
+  }
+  $('#table-remission-guides').on('click','[data-guide-command]',function() {
+    const row = table.row(this.closest('tr')).data();
+    if (!row) return;
+    if (this.dataset.guideCommand === 'history') return mostrarHistorialEstados('remission_guide',row[0]);
+    changeGuideStatus(this.dataset.guideCommand,row);
+  });
   $("#table-remission-guides").contextMenu({
     selector: "tbody tr",
     callback: function (key) {
@@ -297,20 +376,7 @@ $(function () {
         $.getJSON("../../modules/logistica/guias.php", { action: "detail", guide_id: row[0] }).done(function (response) { printGuide(response.guide, response.details); });
         return;
       }
-      if (key === "cancel") {
-        if (!window.confirm("¿Anular esta guia? Sus cantidades volveran a estar pendientes.")) return;
-        var cancellationReason = window.prompt("Motivo de anulacion de la guia (obligatorio):", "");
-        if (cancellationReason === null || cancellationReason.trim().length < 5) { toastr.warning("Indica un motivo de al menos 5 caracteres."); return; }
-        $.ajax({ url: "../../modules/logistica/guias.php", method: "POST", dataType: "json", data: { action: "cancel", guide_id: row[0], cancellation_reason: cancellationReason.trim() } })
-          .done(function (response) { toastr.success(response.message); loadGuides(); })
-          .fail(function (xhr) { toastr.error(guideError(xhr, "No se pudo anular la guia.")); });
-        return;
-      }
-      if (key !== "advance") return;
-      var nextStatus = row[7] === "Registrada" ? "En transito" : "Entregada";
-      $.ajax({ url: "../../modules/logistica/guias.php", method: "POST", dataType: "json", data: { action: "advance", guide_id: row[0], status: nextStatus } })
-        .done(function (response) { toastr.success(response.message); loadGuides(); })
-        .fail(function (xhr) { toastr.error(guideError(xhr, "No se pudo actualizar la guia.")); });
+      changeGuideStatus(key,row);
     },
     items: {
       history: { name: "Ver historial", icon: "paste" },
