@@ -123,15 +123,15 @@
                             <div class="row">
                                 <div class="col-md-3">
                                     <div class="form-group">
-                                        <label>Cargo</label>
-                                        <select class="form-control select2" style="width: 100%;" name="empleado_cargo">
+                                        <label for="employee-job">Cargo</label>
+                                        <select class="form-control select2" style="width: 100%;" id="employee-job" name="empleado_cargo">
                                             <option value="">Seleccione un cargo</option>
                                             <option value="Gerente General">Gerente General</option>
-                                            <option value="Gerente de Marketing">Gerente de Marketing</option>
-                                            <option value="Secretario">Secretario</option>
-                                            <option value="Transportista">Transportista</option>
-                                            <option value="Mantenimiento">Mantenimiento</option>
-                                            <option value="Visitador">Visitador</option>
+                                            <option value="Gerente Comercial">Gerente Comercial</option>
+                                            <option value="Responsable de ventas Corporativas">Responsable de ventas Corporativas</option>
+                                            <option value="Responsable de Marketplaces">Responsable de Marketplaces</option>
+                                            <option value="Analista Logístico">Analista Logístico</option>
+                                            <option value="Practicante">Practicante</option>
                                         </select>
                                     </div>
                                 </div>
