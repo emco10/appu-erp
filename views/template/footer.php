@@ -104,7 +104,7 @@
 <script src="<?php echo $functions->direct_sistema(); ?>/js/document-navigation.js?v=<?php echo rawurlencode(SCRIPT_VER); ?>"></script>
 <script src="<?php echo $functions->direct_sistema(); ?>/js/document-ui.js?v=<?php echo rawurlencode(SCRIPT_VER); ?>"></script>
 <script src="<?php echo $functions->direct_sistema(); ?>/js/master-workspace.js?v=<?php echo rawurlencode(SCRIPT_VER); ?>"></script>
-<script src="<?php echo $functions->direct_sistema(); ?>/js/legacy-master-workspace.js?v=<?php echo rawurlencode(SCRIPT_VER); ?>&amp;rev=<?php echo substr(hash_file('sha256', dirname(__DIR__, 2) . '/js/legacy-master-workspace.js'), 0, 12); ?>"></script>
+<script src="<?php echo $functions->direct_sistema(); ?>/js/legacy-master-workspace.js?v=<?php echo rawurlencode(SCRIPT_VER); ?>"></script>
 <script src="<?php echo $functions->direct_sistema(); ?>/js/identity-lookup.js?v=<?php echo rawurlencode(SCRIPT_VER); ?>"></script>
 <script src="<?php echo $functions->direct_sistema(); ?>/js/sales-document-list.js?v=<?php echo rawurlencode(SCRIPT_VER); ?>&amp;rev=<?php echo substr(hash_file('sha256', dirname(__DIR__, 2) . '/js/sales-document-list.js'), 0, 12); ?>"></script>
 <script src="<?php echo $functions->direct_sistema(); ?>/js/delivery-billing.js?v=<?php echo rawurlencode(SCRIPT_VER); ?>"></script>
