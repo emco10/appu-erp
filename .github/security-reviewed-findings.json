@@ -3237,12 +3237,12 @@
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "880682fdf3c46f578d7837e4cfed978a089236e67f8ccc19a5dd929b851a5d00",
       "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
-      "reviewed_commit": "1dd3d05c789e7297996e37a427e49d536abaae86",
+      "reviewed_commit": "6a723fd8258d54d923e39fd243363ca4c40f8b04",
       "scanner_version": "1.184.0",
       "id": "php-final-100",
       "disposition": "false_positive",
-      "reviewer": "Codex evidence review 2026-12-05; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
+      "reviewer": "Codex order summary evidence review",
+      "reviewed_on": "2026-12-26",
       "rationale": "The snapshot requires sales.view, validates view_id as a positive integer, and binds it in PDO. Documents, lines and custom values are encoded as application/json with nosniff and no-store. The form presents document values with text and value setters.",
       "dependencies": [
         {
@@ -3262,7 +3262,7 @@
           "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence.",
+      "dependency_review": "Rechecked JSON responses and sales permissions. HTTP regression at 6a723fd only adds positive and negative order number filter assertions. The new parameter is bound in PDO. Existing header, validation, save and replay checks passed. Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3281,7 +3281,7 @@
         },
         {
           "path": "tests/sales-order-http.php",
-          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "sha256": "108ece32817750897322888ed71f13dc9dede84298e94efa58e837424dcb537e",
           "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
         },
         {
@@ -3299,7 +3299,8 @@
           "sha256": "48499dc0b3cf222a22e398db20054aeeac2beccff701a89af720691a7d07a31d",
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
-      ]
+      ],
+      "analysis_run": 51962272913
     },
     {
       "engine": "semgrep",
@@ -3307,12 +3308,12 @@
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "18f091cb6ad4fd4267c0befc6601ce03423b739706d84a911f84b5ecd710e5b2",
       "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
-      "reviewed_commit": "1dd3d05c789e7297996e37a427e49d536abaae86",
+      "reviewed_commit": "6a723fd8258d54d923e39fd243363ca4c40f8b04",
       "scanner_version": "1.184.0",
       "id": "php-final-101",
       "disposition": "false_positive",
-      "reviewer": "Codex evidence review 2026-12-05; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
+      "reviewer": "Codex order summary evidence review",
+      "reviewed_on": "2026-12-26",
       "rationale": "The sink emits JSON under Content-Type application/json; the real global connection sends nosniff. The attacker text remains JSON data. Client-side DOM sinks are reviewed separately; json_encode alone is not the XSS safety argument.",
       "dependencies": [
         {
@@ -3332,7 +3333,7 @@
           "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence.",
+      "dependency_review": "Rechecked JSON responses and sales permissions. HTTP regression at 6a723fd only adds positive and negative order number filter assertions. The new parameter is bound in PDO. Existing header, validation, save and replay checks passed. Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3351,7 +3352,7 @@
         },
         {
           "path": "tests/sales-order-http.php",
-          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "sha256": "108ece32817750897322888ed71f13dc9dede84298e94efa58e837424dcb537e",
           "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
         },
         {
@@ -3369,7 +3370,8 @@
           "sha256": "48499dc0b3cf222a22e398db20054aeeac2beccff701a89af720691a7d07a31d",
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
-      ]
+      ],
+      "analysis_run": 51962272913
     },
     {
       "engine": "semgrep",
@@ -3377,12 +3379,12 @@
       "path": "modules/ventas/ordenes.php",
       "fingerprint": "45e8d2b601424bf1e87219c5a6e31fb6687fc26ae0ad667a3e9951f091f129a8",
       "source_sha256": "266afe903d327d632b42e79dc9fbfcff3dc9163546f704267aa11139389efd22",
-      "reviewed_commit": "1dd3d05c789e7297996e37a427e49d536abaae86",
+      "reviewed_commit": "6a723fd8258d54d923e39fd243363ca4c40f8b04",
       "scanner_version": "1.184.0",
       "id": "php-final-102",
       "disposition": "false_positive",
-      "reviewer": "Codex evidence review 2026-12-05; Codex focused credit-note and cache review",
-      "reviewed_on": "2026-12-05",
+      "reviewer": "Codex order summary evidence review",
+      "reviewed_on": "2026-12-26",
       "rationale": "The sink emits JSON under Content-Type application/json; the real global connection sends nosniff. The attacker text remains JSON data. Client-side DOM sinks are reviewed separately; json_encode alone is not the XSS safety argument.",
       "dependencies": [
         {
@@ -3402,7 +3404,7 @@
           "sha256": "127dfc021d9d1be1d72ee9c176e0b2edd5ca485b448feb09a612d6ecd866a6c9"
         }
       ],
-      "dependency_review": "Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence.",
+      "dependency_review": "Rechecked JSON responses and sales permissions. HTTP regression at 6a723fd only adds positive and negative order number filter assertions. The new parameter is bound in PDO. Existing header, validation, save and replay checks passed. Critical dependencies were re-hashed from committed source 9bfb43c; source review and frozen-source regression evidence are linked below. Rechecked run 46328977498: the three JSON sinks and headers are unchanged. The new history insert is parameterized and occurs inside the order transaction; direct and converted orders, retry and rollback were exercised in local QA. Updated test now creates masters and entry through QA endpoints; protected source and other dependencies are unchanged. Credit-note UI, cache-key and test changes reviewed against cc8eac7; unrelated bytes checked unchanged. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence.",
       "evidence": [
         {
           "path": "tests/security-php-input-boundaries.php",
@@ -3421,7 +3423,7 @@
         },
         {
           "path": "tests/sales-order-http.php",
-          "sha256": "0ecaf22cc94526a233e6bc72350b16b6ebf0639822540d15b921d3e0a7766434",
+          "sha256": "108ece32817750897322888ed71f13dc9dede84298e94efa58e837424dcb537e",
           "description": "Local QA verifies direct order creation, edit, replay and commitment coverage."
         },
         {
@@ -3439,7 +3441,8 @@
           "sha256": "48499dc0b3cf222a22e398db20054aeeac2beccff701a89af720691a7d07a31d",
           "description": "Focused source and permission review of inventory trace and fiscal status; QA evidence."
         }
-      ]
+      ],
+      "analysis_run": 51962272913
     },
     {
       "engine": "semgrep",
