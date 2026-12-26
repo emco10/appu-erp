@@ -9,7 +9,8 @@ const {chromium,expect}=require('@playwright/test');
     for (const width of [1366,390]) {
       const page=await browser.newPage({baseURL:base.href,viewport:{width,height:820}});
       const errors=[];page.on('pageerror',error=>errors.push(error.message));
-      await page.route('**/modules/gestion/configuracion.php',route=>route.fulfill({json:{company:{legal_name:'QA'},lists:[],fields:[],financial_accounts:[],price_lists:[],connected_users:[],
+      await page.route('**/modules/gestion/configuracion.php',route=>route.fulfill({json:{company:{legal_name:'QA'},lists:[{id:10,code:'CARGO_EMPLEADO',name:'Cargos',active_status:1,native:true,label_limit:50,
+        options:[{id:17,value_code:'ANALISTA',label:'Analista Logístico',sort_order:10,active_status:1}]}],fields:[],financial_accounts:[],price_lists:[],connected_users:[],
         roles:[{id:3,code:'sales',name:'Ventas',description:'Equipo',permission_ids:[1]},{id:4,code:'finance',name:'Finanzas',description:'Equipo',permission_ids:[3]}],
         permissions:[{id:1,code:'sales.view',name:'Consultar ventas'},{id:2,code:'sales.manage',name:'Gestionar ventas'},{id:3,code:'finance.view',name:'Consultar finanzas'}]}}));
       const response=await page.goto('/views/gestion/index',{waitUntil:'domcontentloaded'});
@@ -37,6 +38,17 @@ const {chromium,expect}=require('@playwright/test');
       await expect(sales.locator('.js-role-permission:checked')).toHaveCount(2);
       await page.locator('.appu-management-nav a[href="#management-values"]').click();
       await expect(page.locator('#management-values')).toBeVisible();
+      await expect(page.locator('#value-lists')).toContainText('Analista Logístico');
+      await expect(page.locator('#catalog-key')).toBeHidden();
+      await expect(page.locator('.js-toggle-value-option')).toBeInViewport();
+      await page.locator('.js-edit-value-option').click();
+      await expect(page.locator('#catalog-label')).toHaveValue('Analista Logístico');
+      await expect(page.locator('#catalog-order')).toHaveValue('10');
+      await page.locator('#value-option-new').click();
+      await page.locator('#catalog-search').fill('xyz');
+      await expect(page.locator('#value-lists')).toContainText('Sin coincidencias');
+      await page.locator('#catalog-search').fill('');
+      await expect(page.locator('#custom-list option[value="CARGO_EMPLEADO"]')).toHaveCount(1);
       await expect(page.locator('#management-fields')).toBeHidden();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       assert.deepEqual(errors,[]);

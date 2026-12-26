@@ -37,6 +37,7 @@
       if(options.render)options.render(mode,editable,snapshot);
     }
     function clear(keepCatalogs){
+      $form.find('select[data-catalog] option[data-previous]').remove();
       $form[0].reset();$form.find('input[type=hidden]').val('');
       $form.find('[name]').filter(function(){return this.name.indexOf('custom_field[')===0;}).each(function(){if(this.type==='checkbox')$(this).prop('checked',false);else $(this).val('');});
       $form.find('select').trigger('change.select2');
@@ -45,7 +46,7 @@
     }
     function apply(record){
       clear(true);snapshot=record;currentCode=options.prefix+'-'+record.CODIGO;
-      Object.keys(fields).forEach(function(name){var value=record[fields[name]];var $field=input(name);if(value===null||value===undefined)value='';if($field.is('select')&&value!==''&&!$field.find('option').filter(function(){return String(this.value)===String(value);}).length)$field.append($('<option>').val(value).text(value));$field.val(value).trigger('change.select2');});
+      Object.keys(fields).forEach(function(name){var value=record[fields[name]];var $field=input(name);if(value===null||value===undefined)value='';if($field.is('select')&&value!==''&&!$field.find('option').filter(function(){return String(this.value)===String(value);}).length)$field.append($('<option>').attr('data-previous','1').val(value).text(value+($field.is('[data-catalog]')?' (anterior)':'')));$field.val(value).trigger('change.select2');});
       input(options.idField).val(record.CODIGO);input(options.codeField).val(currentCode);
       Object.keys(record.CUSTOM_FIELDS||{}).forEach(function(id){var $field=input('custom_field['+id+']');if($field.is(':checkbox'))$field.prop('checked',String(record.CUSTOM_FIELDS[id])==='1');else $field.val(record.CUSTOM_FIELDS[id]).trigger('change.select2');});
       mode='VIEW';loading=false;render();clean();if(global.appuPartnerDetailsLoad)global.appuPartnerDetailsLoad(record.CODIGO);
