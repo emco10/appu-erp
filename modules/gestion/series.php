@@ -19,8 +19,8 @@ try {
         $year = filter_var($_POST['year'] ?? null, FILTER_VALIDATE_INT);
         $items = $_POST['prefixes'] ?? [];
         if (!$year || !is_array($items)) throw new DomainException('Revisa el año y el formato.');
-        $count = app_series_plan($pdo, $year, $items);
-        $message = "Se habilitaron $count series para $year.";
+        app_series_plan($pdo, $year, $items);
+        $message = 'Se habilitó la numeración del período seleccionado.';
     } elseif ($action === 'create') {
         [$next, $digits, $active] = app_series_numbers($_POST);
         $type = strtoupper(trim((string)($_POST['document_type'] ?? '')));
