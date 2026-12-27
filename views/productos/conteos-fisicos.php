@@ -2,9 +2,6 @@
     <div class="content-header">
         <div class="container-fluid">
             <h1 class="h4">Conteos físicos de inventario</h1>
-            <?php if (app_can('reports.view')): ?>
-                <a href="<?= e($functions->direct_paginas() . 'reportes/analisis?report=R10') ?>">Ver exactitud de conteos</a>
-            <?php endif; ?>
         </div>
     </div>
     <section class="content">
@@ -87,4 +84,9 @@
             </section>
         </div>
     </section>
+    <?php if (app_can('reports.view')): ?>
+        <nav class="container-fluid px-3 py-3 border-top" aria-label="Reportes relacionados">
+            <a class="btn btn-sm btn-outline-primary" href="<?= e($functions->direct_paginas() . 'reportes/analisis?report=R10') ?>"><i class="fas fa-chart-bar mr-2" aria-hidden="true"></i>Ver exactitud de conteos</a>
+        </nav>
+    <?php endif; ?>
 </div>

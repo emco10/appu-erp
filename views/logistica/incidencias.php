@@ -7,7 +7,6 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
  <div class="content-header"><div class="container-fluid">
   <h1 class="h4">Incidencias y reprocesos</h1>
   <p>Registra y da seguimiento a incidencias observadas en el proceso.</p>
-  <?php if (app_can('reports.view')): ?><a href="<?= e($functions->direct_paginas().'reportes/analisis?report=R22') ?>">Consultar reporte de incidencias</a><?php endif; ?>
  </div></div>
  <section class="content"><div class="container-fluid">
   <p class="alert alert-info">No incluyas contraseñas, tokens, datos bancarios ni información personal sensible en las descripciones.</p>
@@ -80,4 +79,9 @@ $incidentTaxonomy = json_encode(app_incident_taxonomy(), JSON_UNESCAPED_UNICODE 
    </div>
   </section>
  </div></section>
+    <?php if (app_can('reports.view')): ?>
+        <nav class="container-fluid px-3 py-3 border-top" aria-label="Reportes relacionados">
+            <a class="btn btn-sm btn-outline-primary" href="<?= e($functions->direct_paginas().'reportes/analisis?report=R22') ?>"><i class="fas fa-chart-bar mr-2" aria-hidden="true"></i>Consultar reporte de incidencias</a>
+        </nav>
+    <?php endif; ?>
 </div>
