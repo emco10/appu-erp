@@ -168,19 +168,47 @@ try {
   </section>
    <div class="card appu-management-section" id="management-profiles" hidden><div class="card-header"><div><h2 class="card-title">Perfiles de usuario</h2><p class="appu-profile-help">Configura los permisos por módulo para cada perfil.</p></div></div><div class="card-body"><div id="roles-list"></div><details class="appu-management-advanced"><summary>Usuarios conectados</summary><div id="connected-users" class="mt-2"></div></details></div></div>
   <div class="card appu-management-section" id="management-series" hidden>
-    <div class="card-header"><div><h2 class="card-title">Series y numeración</h2><p>Define la numeración interna de cada tipo de documento. Los cambios no envían datos a SUNAT.</p></div>
-      <button type="button" class="btn btn-primary settings-create" aria-controls="document-series-form" aria-expanded="false" hidden><i class="fas fa-plus mr-1" aria-hidden="true"></i>Nueva serie</button>
+    <div class="card-header"><div><h2 class="card-title">Series y numeración</h2><p>Programa la numeración de documentos internos por año de registro.</p></div>
+      <button type="button" class="btn btn-primary settings-create" aria-controls="document-series-form" aria-expanded="false" hidden><i class="fas fa-plus mr-1" aria-hidden="true"></i>Nueva serie continua</button>
     </div>
     <div class="card-body">
+      <div class="series-toolbar">
+        <div><label for="series-period">Período</label><select id="series-period" class="form-control" disabled></select></div>
+        <div><label for="series-search">Buscar documento o serie</label><input type="search" class="form-control" id="series-search" placeholder="Ej. Oferta de venta"></div>
+        <button id="series-prepare" type="button" class="btn btn-primary" hidden>Preparar año</button>
+      </div>
+      <div class="series-guide">
+        <i class="far fa-calendar-alt" aria-hidden="true"></i>
+        <div><strong id="series-heading"></strong><p id="series-hint"></p></div>
+      </div>
+      <form id="annual-series-plan" method="post" data-management-load="series" hidden inert>
+        <input type="hidden" name="action" value="plan"><input type="hidden" name="year">
+        <h3>Habilitar series anuales</h3>
+        <p>Selecciona documentos y ajusta sus prefijos. Los dos primeros dígitos del número corresponden al año y los siete restantes al correlativo.</p>
+        <label class="series-all"><input type="checkbox" id="series-all"> Seleccionar todos</label>
+        <div id="series-choices"></div>
+        <div class="settings-actions">
+          <button type="button" class="btn btn-outline-secondary" id="series-back">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="series-enable">Habilitar</button>
+        </div>
+      </form>
       <form id="document-series-form" method="post" data-management-load="series" inert class="settings-grid settings-inline-editor" hidden>
         <input type="hidden" name="action" value="create">
-        <div class="form-group"><label for="document-series-form-document_type">Tipo de documento</label><select id="document-series-form-document_type" name="document_type" class="form-control"><option value="INVOICE">Factura</option><option value="RECEIPT">Boleta</option><option value="CREDIT_NOTE">Nota de crédito</option><option value="QUOTATION">Cotización</option><option value="SALES_ORDER">Orden de venta</option><option value="PURCHASE">Compra</option><option value="PURCHASE_REQUEST">Solicitud de compra</option><option value="ORDER">Orden de compra</option><option value="GOODS_RECEIPT">Recepción de mercancía</option><option value="REMISSION_GUIDE">Guía de remisión</option><option value="INCOMING_PAYMENT">Cobro recibido</option><option value="OUTGOING_PAYMENT">Pago efectuado</option><option value="STOCK_TRANSFER">Transferencia de stock</option></select></div>
+        <div class="settings-wide"><h3>Nueva serie continua</h3>La serie conserva su correlativo al cambiar el año. Para reiniciar la cuenta anual, usa Preparar año.</div>
+        <div class="form-group"><label for="document-series-form-document_type">Tipo de documento</label><select id="document-series-form-document_type" name="document_type" class="form-control"><option value="INVOICE">Factura</option><option value="RECEIPT">Boleta</option><option value="CREDIT_NOTE">Nota de crédito</option><option value="QUOTATION">Oferta de venta</option><option value="SALES_ORDER">Orden de venta</option><option value="PURCHASE">Compra</option><option value="PURCHASE_REQUEST">Solicitud de compra</option><option value="ORDER">Orden de compra</option><option value="SERVICE_ORDER">Orden de servicio</option><option value="GOODS_RECEIPT">Recepción de mercancía</option><option value="REMISSION_GUIDE">Guía de remisión</option><option value="INCOMING_PAYMENT">Cobro recibido</option><option value="OUTGOING_PAYMENT">Pago efectuado</option><option value="STOCK_TRANSFER">Transferencia de stock</option></select></div>
         <div class="form-group"><label for="document-series-form-series">Serie</label><input id="document-series-form-series" name="series" class="form-control" maxlength="10" placeholder="F001" required></div>
         <div class="form-group"><label for="document-series-form-next_number">Siguiente número</label><input id="document-series-form-next_number" name="next_number" type="number" min="1" value="1" class="form-control" required></div>
         <div class="form-group"><label for="document-series-form-number_padding">Dígitos</label><input id="document-series-form-number_padding" name="number_padding" type="number" min="1" max="12" value="7" class="form-control" required></div>
         <div class="form-group"><label for="document-series-form-active_status">Activo</label><select id="document-series-form-active_status" name="active_status" class="form-control"><option value="1">Sí</option><option value="0">No</option></select></div>
         <div class="settings-actions settings-wide"><button type="button" class="btn btn-outline-secondary settings-cancel">Cancelar</button><button type="submit" class="btn btn-primary">Guardar</button></div></form>
-      <div class="table-responsive"><table id="document-series-table" class="table table-sm"><thead><tr><th>Documento</th><th>Serie</th><th>Siguiente número</th><th>Dígitos</th><th>Activo</th><th>Acciones</th></tr></thead><tbody></tbody></table></div></div></div>
+      <div class="table-responsive" id="series-list">
+        <table id="document-series-table" class="table table-sm">
+          <thead><tr><th>Documento</th><th>Serie</th><th>Próximo número</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
   <div class="card appu-management-section" id="management-accounts" hidden>
     <div class="card-header"><div><h2 class="card-title">Cajas y cuentas bancarias</h2><p>Configura las cajas y bancos que se utilizan para los cobros y pagos.</p></div>
       <button type="button" class="btn btn-primary settings-create" aria-controls="financial-account-form" aria-expanded="false" hidden><i class="fas fa-plus mr-1" aria-hidden="true"></i>Nueva cuenta</button>

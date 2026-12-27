@@ -86,11 +86,25 @@ const {chromium,expect}=require('@playwright/test');
       for(const section of ['series','accounts','prices','integrations']){
         await go(section);
         const panel=page.locator('#management-'+section);
+        if(section==='series'){
+          const period=panel.locator('#series-period');
+          await expect(period).toBeEnabled();
+          await expect(panel.locator('.settings-create')).toBeHidden();
+          if(await panel.locator('#series-prepare').isVisible()){
+            await panel.locator('#series-prepare').click();
+            await expect(panel.locator('#series-enable')).toBeDisabled();
+            await panel.locator('#series-all').check();
+            await expect(panel.locator('#series-enable')).toBeEnabled();
+            await expect(panel.locator('.series-choice output').first()).toContainText(await period.inputValue()+'-');
+            await panel.locator('#series-back').click();
+          }
+          await period.selectOption('continuous');
+        }
         await panel.locator('.settings-create').click();
-        await expect(panel.locator('form')).toBeVisible();
+        await expect(panel.locator('form.settings-inline-editor')).toBeVisible();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
         await panel.locator('.settings-cancel').click();
-        await expect(panel.locator('form')).toBeHidden();
+        await expect(panel.locator('form.settings-inline-editor')).toBeHidden();
       }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       assert.deepEqual(errors,[]);

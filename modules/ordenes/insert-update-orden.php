@@ -110,7 +110,7 @@ require_once '../../global/commercial-line-dimensions.php';
         if ($ord_id == "" || $ord_id == null) {
             $orderNumber = $ord_tipo === 1
                 ? app_next_document_number($pdo, 'ORDER', 'OC')
-                : 'OS-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(3)));
+                : app_next_document_number($pdo, 'SERVICE_ORDER', 'OS');
             $sqlStatement = $pdo->prepare("INSERT INTO tbl_order (type,number,status,currency,issue_date,delivery_date,provider_id,provider_address_id,provider_address,purchase_request_id,payment_days,account_number,quotation,requester,approver,created_by,submitted_at,observation,total_purchase,total_tax,total_net,exchange_rate_sale,exchange_rate_purchase) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),?,?,?,?,?,?)");
             $sqlStatement->execute([$ord_tipo, $orderNumber, $ord_estado, $ord_tipomon, $ord_emidate, $ord_deldate, $ord_provider, $providerAddress['id'], $providerAddress['address_line'], $ord_purchase_request_id, $ord_daypay, $ord_nrocuenta, $ord_cotiz, $ord_request, '', $user_id, $ord_observ, $ord_totcompra, $ord_totigv, $ord_totneto, $ord_rventa, $ord_rcompra]);
 
