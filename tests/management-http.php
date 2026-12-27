@@ -17,7 +17,8 @@ try{
  managementAssert($status===200 && $page->query('//*[@id="company-form" and @inert]/descendant::input[@name="legal_name"]')->item(0)?->getAttribute('value') === 'Empresa QA '.$suffix, 'El HTML inicial debe contener la empresa guardada y proteger el formulario hasta habilitarlo.');
  managementAssert($page->query('//*[@id="company-form"]//input[@name="ubigeo"]')->item(0)?->getAttribute('value') === '150101', 'El HTML inicial debe contener el ubigeo.');
  $navLinks=$page->query('//nav[contains(concat(" ",normalize-space(@class)," ")," appu-management-nav ")]//a');
- managementAssert($navLinks->length===8, 'El HTML inicial debe contener los ocho accesos de Gestión.');
+ managementAssert($navLinks->length===7, 'Gestión debe incluir siete accesos principales.');
+ managementAssert($page->query('//*[@id="settings-forms"]/a[@href="#management-fields" or @href="#management-values"]')->length===2, 'Formularios debe reunir Campos y Catálogos.');
  foreach ($navLinks as $link) {
      managementAssert($document->getElementById(substr($link->getAttribute('href'),1)) !== null, 'Un acceso de Gestión no tiene sección.');
  }
