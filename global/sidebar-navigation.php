@@ -6,18 +6,18 @@ function app_sidebar_catalog(): array
     return [
         'm_inicio' => ['Inicio', 'tachometer-alt', 'home'],
         'm_gestion' => ['Gestión', 'sliders-h', [
-            'm_management_analytics' => ['Indicadores y control', 'chart-line', [
-                'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
-                'm_r31_quality_report' => ['Calidad e integridad', 'tasks', 'reportes/analisis?report=R31'],
-                'm_r33_kpi_catalog' => ['Indicadores de procesos', 'chart-line', 'reportes/analisis?report=R33'],
-                'm_r34_history' => ['Historial de estados', 'history', 'reportes/analisis?report=R34'],
-            ]],
             'm_gestion_general' => ['Configuración general', 'cog', 'gestion/index'],
             'm_almacenes' => ['Almacenes', 'warehouse', 'productos/almacenes'],
             'm_empleados' => ['Empleados', 'user-tie', 'empleados/registro-empleado'],
             'm_usuarios' => ['Usuarios y perfiles', 'user-cog', 'usuarios/registro-usuario'],
             'm_integraciones_peru' => ['Integraciones Perú', 'plug', 'gestion/integraciones-peru'],
             'm_sire' => ['Consulta SIRE', 'book', 'gestion/sire'],
+            'm_management_analytics' => ['Indicadores y control', 'chart-line', [
+                'm_r30_trace_report' => ['Trazabilidad documental', 'project-diagram', 'reportes/analisis?report=R30'],
+                'm_r31_quality_report' => ['Calidad e integridad', 'tasks', 'reportes/analisis?report=R31'],
+                'm_r33_kpi_catalog' => ['Indicadores de procesos', 'chart-line', 'reportes/analisis?report=R33'],
+                'm_r34_history' => ['Historial de estados', 'history', 'reportes/analisis?report=R34'],
+            ]],
         ]],
         'm_socios_negocio' => ['Socios de negocio', 'users', [
             'm_clientes' => ['Clientes', 'user', 'clientes/registro-cliente'],
@@ -77,9 +77,11 @@ function app_sidebar_catalog(): array
                 'm_resumen_compra' => ['Consultar facturas', 'list', 'compras/resumen-compras'],
             ]],
             'm_costos_entrega' => ['Costos de entrega', 'coins', 'compras/costos-entrega'],
-            'm_r16_purchase_orders' => ['Seguimiento de órdenes de compra', 'chart-bar', 'reportes/analisis?report=R16'],
-            'm_r17_purchases' => ['Compras por proveedor', 'chart-bar', 'reportes/analisis?report=R17'],
-            'm_r19_cost' => ['Evolución de costos', 'coins', 'reportes/analisis?report=R19'],
+            'm_purchase_analytics' => ['Análisis de compras', 'chart-bar', [
+                'm_r16_purchase_orders' => ['Seguimiento de órdenes de compra', 'chart-bar', 'reportes/analisis?report=R16'],
+                'm_r17_purchases' => ['Compras por proveedor', 'chart-bar', 'reportes/analisis?report=R17'],
+                'm_r19_cost' => ['Evolución de costos', 'coins', 'reportes/analisis?report=R19'],
+            ]],
         ]],
         'm_almacen' => ['Inventario', 'boxes-stacked', [
             'm_registro_producto' => ['Maestro de artículos', 'cube', 'productos/registro-producto'],
@@ -103,8 +105,10 @@ function app_sidebar_catalog(): array
             'm_cuentas_cobrar' => ['Cuentas por cobrar', 'hand-holding-usd', 'finanzas/cuentas-por-cobrar'],
             'm_cuentas_pagar' => ['Cuentas por pagar', 'file-invoice-dollar', 'finanzas/cuentas-por-pagar'],
             'm_cuentas_general' => ['Resumen financiero', 'chart-bar', 'finanzas/cuentas'],
-            'm_r27_payable' => ['Antigüedad de pagos', 'calendar-alt', 'reportes/analisis?report=R27'],
-            'm_r26_receivable' => ['Antigüedad de cobros', 'calendar-check', 'reportes/analisis?report=R26'],
+            'm_finance_analytics' => ['Análisis financiero', 'chart-bar', [
+                'm_r26_receivable' => ['Antigüedad de cobros', 'calendar-check', 'reportes/analisis?report=R26'],
+                'm_r27_payable' => ['Antigüedad de pagos', 'calendar-alt', 'reportes/analisis?report=R27'],
+            ]],
         ]],
         'm_logistica' => ['Logística', 'truck', [
             'm_incidents' => ['Registrar incidencias', 'exclamation-circle', 'logistica/incidencias'],

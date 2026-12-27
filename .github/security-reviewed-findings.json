@@ -9335,15 +9335,15 @@
       "path": "modules/logistica/incidencias.php",
       "fingerprint": "26bd517ec1e08fa195a8724fd30287fcf279b81143169c28c0e99b4d0aa0c8ab",
       "source_sha256": "139fd3119d05a30f8a146dd8bdc85337da194e2840d007a56b0b8621590d6253",
-      "reviewed_commit": "0af1c7b06d0b5902445b6c424462fa5a8167288d",
+      "reviewed_commit": "9e084395d333ea1122a585826b017280cc96eea8",
       "scanner_version": "1.184.0",
       "id": "incident-json-20261130-01",
       "disposition": "false_positive",
-      "reviewer": "Codex reporting integration source review",
-      "reviewed_on": "2026-12-12",
+      "reviewer": "Codex incident view navigation review",
+      "reviewed_on": "2026-12-27",
       "analysis_run": 49058776034,
       "rationale": "The identified sink serializes JSON with application/json and nosniff; the current first-party consumer constructs nodes and inserts returned values as text.",
-      "dependency_review": "Reviewed session, CSRF, document-domain scope, guarded cost filters, per-currency aggregates, historical redaction, text-only UI and real-session, browser and isolated QA. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: Production code at this location is unchanged. The revised test suite retains the original controls and adds reference, authorization and workflow checks for reporting.",
+      "dependency_review": "Reviewed session, CSRF, document-domain scope, guarded cost filters, per-currency aggregates, historical redaction, text-only UI and real-session, browser and isolated QA. Inventory trace and fiscal display changes were reviewed against the linked 2026-12-06 evidence. 2026-12-12: Production code at this location is unchanged. The revised test suite retains the original controls and adds reference, authorization and workflow checks for reporting. The R22 link moved below the incident workspace with the same reports.view guard and escaped URL. JSON binding, text rendering and incident permissions are unchanged.",
       "dependencies": [
         {
           "path": "global/connection.php",
@@ -9371,7 +9371,7 @@
         },
         {
           "path": "views/logistica/incidencias.php",
-          "sha256": "dd0827115a11fb2970ccf1b542daa54b506cd99fe37e6a71537a6c710d925ca7"
+          "sha256": "7bddc55c07f3efeae9f378645e08b7e8287d9b59458110e17479f83b1bc5eb8a"
         },
         {
           "path": "global/document-flow-query.php",

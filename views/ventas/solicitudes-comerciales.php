@@ -3,7 +3,6 @@
  <div class="content-header"><div class="container-fluid">
   <div class="summary-heading"><h1>Solicitudes comerciales</h1></div>
   <p>Registra la recepción real y vincula las cotizaciones emitidas para medir tiempos del proceso. Las fechas y horas se registran en horario de Lima.</p>
-  <?php if (app_can('reports.view')): ?><a href="<?= e($functions->direct_paginas().'reportes/analisis?report=R04') ?>">Consultar tiempos del ciclo comercial</a><?php endif; ?>
  </div></div>
  <section class="content"><div class="container-fluid">
   <p class="alert alert-info">Registra únicamente fechas y horas conocidas. No incluyas contraseñas ni información personal sensible en la referencia.</p>
@@ -48,4 +47,9 @@
    <hr><h3 class="h6">Historial</h3><ul id="cycle-events" class="pl-3"></ul>
   </div></section>
  </div></section>
+    <?php if (app_can('reports.view')): ?>
+        <nav class="container-fluid px-3 py-3 border-top" aria-label="Reportes relacionados">
+            <a class="btn btn-sm btn-outline-primary" href="<?= e($functions->direct_paginas().'reportes/analisis?report=R04') ?>"><i class="fas fa-chart-bar mr-2" aria-hidden="true"></i>Consultar tiempos del ciclo comercial</a>
+        </nav>
+    <?php endif; ?>
 </div>

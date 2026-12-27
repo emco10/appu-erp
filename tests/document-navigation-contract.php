@@ -61,6 +61,43 @@ foreach ($sidebar->query('//nav/ul/li/a | //nav/ul/li/details/summary') as $link
 if ($mainModules !== ['m_inicio', 'm_gestion', 'm_socios_negocio', 'm_ventas', 'm_modulo_compras', 'm_almacen', 'm_finanzas', 'm_logistica', 'm_reportes']) {
     throw new RuntimeException('Orden incorrecto de módulos del ERP.');
 }
+// Reports should never displace a task or a document lookup, even in a nested menu.
+foreach ($sidebar->query('//nav//ul') as $menu) {
+    $reportsStarted = false;
+    foreach ($sidebar->query('./li', $menu) as $child) {
+        $links = $sidebar->query('.//a[@href]', $child);
+        $reports = $sidebar->query('.//a[starts-with(@href,"/views/reportes/") or @href="/views/trazabilidad/flujo"]', $child);
+        if ($links->length > 0 && $links->length === $reports->length) {
+            $reportsStarted = true;
+        } elseif ($reportsStarted) {
+            throw new RuntimeException('Hay una operación después de los reportes en ' . $menu->getAttribute('id'));
+        }
+    }
+}
+foreach ([
+    'm_gestion' => ['m_management_analytics', 'R33'],
+    'm_ventas' => ['m_sales_analytics', 'R01'],
+    'm_modulo_compras' => ['m_purchase_analytics', 'R16'],
+    'm_almacen' => ['m_inventory_analytics', 'R08'],
+    'm_finanzas' => ['m_finance_analytics', 'R26'],
+] as $module => [$group, $code]) {
+    if ($sidebar->query("//*[@id='{$module}_items']/li[last()]/details/summary[@id='$group']")->length !== 1) {
+        throw new RuntimeException("El análisis debe cerrar el módulo $module.");
+    }
+    $_GET['report'] = $code;
+    $reportMenu = renderSidebar($root, ['ROLE_CODE' => 'admin'], 'views/reportes/analisis');
+    unset($_GET['report']);
+    if ($reportMenu->query("//*[@id='$group']/parent::details[@open]//a[@aria-current='page' and contains(@href,'report=$code')]")->length !== 1) {
+        throw new RuntimeException("El grupo de análisis no se abre al consultar $code.");
+    }
+}
+foreach (['ventas/solicitudes-comerciales'=>'R04', 'logistica/incidencias'=>'R22', 'productos/conteos-fisicos'=>'R10', 'productos/evaluar-demanda'=>'R11'] as $form => $code) {
+    $source = file_get_contents("$root/views/$form.php");
+    $link = "reportes/analisis?report=$code";
+    if (substr_count($source, $link) !== 1 || strpos($source, $link) < strrpos($source, '</section>')) {
+        throw new RuntimeException("El reporte $code debe aparecer al final de $form.");
+    }
+}
 $partners = $sidebar->query('//*[@id="m_socios_negocio_items"]/li/a');
 if ($partners->length !== 2 || $partners[0]->getAttribute('id') !== 'm_clientes' || $partners[1]->getAttribute('id') !== 'm_proveedores') {
     throw new RuntimeException('Socios de negocio no agrupa clientes y proveedores.');
@@ -75,6 +112,9 @@ if ($limitedSidebar->query('//nav/ul/li/a | //nav/ul/li/details/summary')->lengt
     $limitedSidebar->query('//*[@id="m_clientes" or @id="m_gestion" or @id="m_almacen"]')->length !== 0) {
     throw new RuntimeException('El menú restringido no respeta los permisos independientes de cada módulo.');
 }
+if ($limitedSidebar->query('//*[@id="m_finance_analytics" or @id="m_reportes"]')->length !== 0) {
+    throw new RuntimeException('Un usuario sin permiso de reportes no debe ver grupos de análisis vacíos.');
+}
 $alias = renderSidebar($root, ['PERMISSIONS' => ['inventory.view']], 'views/productos/mantenimiento-producto');
 if ($alias->query('//*[@id="m_registro_producto" and @aria-current="page"]')->length !== 1) {
     throw new RuntimeException('Un enlace heredado perdió el indicador de navegación del maestro de artículos.');
@@ -85,6 +125,9 @@ $header = file_get_contents($root . '/views/template/header.php');
 $salesOrderView = file_get_contents($root . '/views/ventas/resumen-ordenes-venta.php');
 $navigationScript = file_get_contents($root . '/js/footer-functions.js');
 if ($header === false || $salesOrderView === false || $navigationScript === false) throw new RuntimeException('No se pudo leer la navegación principal.');
+if (strpos($header, 'reportes/ventas-periodo') < strpos($header, 'gestion/index')) {
+    throw new RuntimeException('Navegar debe mostrar los reportes después de los accesos operativos.');
+}
 $menuIds = [];
 foreach ($sidebar->query('//nav//a[@id] | //nav//summary[@id]') as $link) {
     $id = $link->getAttribute('id');

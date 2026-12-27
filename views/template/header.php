@@ -146,9 +146,6 @@
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."logistica/guias" ?>"><i class="fas fa-truck-loading mr-2"></i>Guias de remision</a>
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."logistica/documentos" ?>"><i class="fas fa-truck mr-2"></i>Seguimiento de despachos</a>
           <?php endif; ?>
-          <?php if (app_can('reports.view')): ?>
-          <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."reportes/ventas-periodo" ?>"><i class="fas fa-chart-line mr-2"></i>Reportes de gestion</a>
-          <?php endif; ?>
           <?php if (app_can('finance.view')): ?>
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."finanzas/cuentas-por-cobrar" ?>"><i class="fas fa-hand-holding-usd mr-2"></i>Cuentas por cobrar</a>
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."finanzas/cuentas-por-pagar" ?>"><i class="fas fa-file-invoice-dollar mr-2"></i>Cuentas por pagar</a>
@@ -156,6 +153,9 @@
           <?php if (app_can('management.view')): ?>
           <div class="dropdown-divider"></div>
           <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."gestion/index" ?>"><i class="fas fa-sliders-h mr-2"></i>Gestión del sistema</a>
+          <?php endif; ?>
+          <?php if (app_can('reports.view')): ?>
+          <a class="dropdown-item" href="<?php echo $functions->direct_paginas()."reportes/ventas-periodo" ?>"><i class="fas fa-chart-line mr-2"></i>Reportes de gestión</a>
           <?php endif; ?>
         </div>
       </li>

@@ -1,7 +1,6 @@
 <div class="content-wrapper" id="demand-observation" data-base="<?= e($functions->direct_sistema()) ?>">
  <div class="content-header"><div class="container-fluid">
   <h1 class="h4">Evaluar demanda</h1>
-  <?php if (app_can('reports.view')): ?><a href="<?= e($functions->direct_paginas().'reportes/analisis?report=R11') ?>">Ver demanda no atendida</a><?php endif; ?>
  </div></div>
  <section class="content"><div class="container-fluid">
   <p id="demand-status" role="status" aria-live="polite"></p>
@@ -29,4 +28,9 @@
   </div></form>
   <?php else: ?><p>Tu perfil permite consultar inventario.</p><?php endif; ?>
  </div></section>
+    <?php if (app_can('reports.view')): ?>
+        <nav class="container-fluid px-3 py-3 border-top" aria-label="Reportes relacionados">
+            <a class="btn btn-sm btn-outline-primary" href="<?= e($functions->direct_paginas().'reportes/analisis?report=R11') ?>"><i class="fas fa-chart-bar mr-2" aria-hidden="true"></i>Ver demanda no atendida</a>
+        </nav>
+    <?php endif; ?>
 </div>
