@@ -15,7 +15,10 @@ try{
  [$status,,$html]=$http->request('/views/ordenes/orden-de-servicio');serviceAssert($status===200&&str_contains($html,'value="PEN"')&&str_contains($html,'orden-de-servicio.js'),'La vista no carga moneda canónica y controlador.');
  [$status,$created]=$http->request('/modules/ordenes/insert-update-orden.php',$data);
  $order=(int)($created['document_id']??0);
- serviceAssert($status===200&&$order>0&&$created['result']==='OK_INSERT'&&str_starts_with($created['number'],'OS-'),'No confirmó el alta de servicio.');
+ serviceAssert($status===200&&$order>0&&$created['result']==='OK_INSERT','No confirmó el alta de servicio.');
+ require_once __DIR__.'/../global/annual-series.php';
+ $series=app_series_select($pdo->query("SELECT * FROM tbl_document_series WHERE document_type='SERVICE_ORDER' ORDER BY id")->fetchAll(),app_series_year());
+ serviceAssert($series && $created['number']===$series['series'].'-'.str_pad((string)($series['next_number']-1),(int)$series['number_padding'],'0',STR_PAD_LEFT),'La orden no recibió el correlativo de servicio configurado.');
  [$status,$navigation]=$http->request('/modules/documentos/navegacion.php?type=service_order&id='.$order);
  serviceAssert($status===200&&$navigation['id']===(string)$order&&$navigation['first']===(string)$order&&$navigation['position']===1,'No se pudo ubicar la OS recién guardada.');
  [$status]=$http->request('/modules/documentos/navegacion.php?type=order&id='.$order);
