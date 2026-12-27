@@ -381,7 +381,7 @@ $(function () {
     byId('preview-entity').textContent = entities[controls.entity.value];
     byId('preview-note').textContent = controls.visible.value === '0' ? 'Oculto en el formulario' :
       controls.required_status.value === '1' ? '* Respuesta obligatoria' : 'Respuesta opcional';
-    if (controls.field_type.value === 'select' && sample.options.length > 1) {
+    if (controls.field_type.value === 'select' && sample.options?.length > 1) {
       const examples = Array.from(sample.options).slice(1, 4).map(option => option.text);
       byId('preview-note').textContent += ' · ' + examples.join(', ') + (sample.options.length > 4 ? '…' : '');
     }
@@ -698,7 +698,9 @@ $(function () {
     const endpoints = {general: 'configuracion', series: 'series', integrations: 'integraciones'};
     post(form, '../../modules/gestion/' + endpoints[section] + '.php', () => {
       closeRecord(form);
-      ({general:load, series:loadSeries, integrations:loadIntegrations})[section]();
+      if (section === 'series') loadSeries();
+      else if (section === 'integrations') loadIntegrations();
+      else load();
     });
   });
   $(document).on("submit", ".role-form", function (e) { e.preventDefault(); post(this, "../../modules/gestion/configuracion.php", load); });
