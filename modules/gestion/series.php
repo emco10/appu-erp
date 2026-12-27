@@ -1,35 +1,83 @@
 <?php
 require '../../global/connection.php';
+require_once '../../global/document-numbering.php';
+require_once '../../global/validation.php';
 header('Content-Type: application/json; charset=utf-8');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 app_require_permission($method === 'GET' ? 'management.view' : 'management.manage');
-if ($method === 'GET') { echo json_encode(['series' => $pdo->query("SELECT id,document_type,series,next_number,number_padding,sunat_enabled,active_status FROM tbl_document_series ORDER BY document_type,sunat_enabled DESC,series")->fetchAll()], JSON_UNESCAPED_UNICODE); exit; }
-$allowedTypes = ['INVOICE','RECEIPT','CREDIT_NOTE','QUOTATION','SALES_ORDER','PURCHASE','PURCHASE_REQUEST','ORDER','GOODS_RECEIPT','REMISSION_GUIDE','INCOMING_PAYMENT','OUTGOING_PAYMENT','STOCK_TRANSFER','LANDED_COST','INVENTORY_ENTRY','INVENTORY_ISSUE'];
-if (strtolower(trim((string)($_POST['action'] ?? ''))) === 'create') {
-    $type = strtoupper(trim((string)($_POST['document_type'] ?? '')));
-    $series = strtoupper(trim((string)($_POST['series'] ?? '')));
-    $next = filter_var($_POST['next_number'] ?? null, FILTER_VALIDATE_INT);
-    $padding = filter_var($_POST['number_padding'] ?? null, FILTER_VALIDATE_INT);
-    $active = (int)($_POST['active_status'] ?? 1) === 1 ? 1 : 0;
-    $sunat = (int)($_POST['sunat_enabled'] ?? 0) === 1 ? 1 : 0;
-    if (!in_array($type, $allowedTypes, true) || !preg_match('/^[A-Z0-9-]{1,10}$/', $series) || $next === false || $padding === false || $next < 1 || $padding < 1 || $padding > 12) {
-        http_response_code(422); echo json_encode(['error'=>'Datos de serie invalidos.'], JSON_UNESCAPED_UNICODE); exit;
+try {
+    if ($method === 'GET') {
+        $rows = $pdo->query('SELECT id,document_type,series,series_year,next_number,number_padding,sunat_enabled,active_status
+            FROM tbl_document_series ORDER BY document_type,series_year DESC,sunat_enabled DESC,series')->fetchAll();
+        echo json_encode(['series'=>$rows, 'year'=>app_series_year(), 'prefixes'=>APP_ANNUAL_PREFIXES], JSON_UNESCAPED_UNICODE);
+        exit;
     }
-    try {
-        if ($sunat && (($type==='INVOICE'&&!preg_match('/^F[A-Z0-9]{3}$/',$series))||($type==='RECEIPT'&&!preg_match('/^B[A-Z0-9]{3}$/',$series))||($type==='CREDIT_NOTE'&&!preg_match('/^[FB][A-Z0-9]{3}$/',$series)))) { http_response_code(422); echo json_encode(['error'=>'La serie marcada SUNAT no cumple el formato electrónico del documento.'],JSON_UNESCAPED_UNICODE); exit; }
+    if ($method !== 'POST') { http_response_code(405); exit; }
+    $action = $_POST['action'] ?? 'update';
+    $pdo->beginTransaction();
+    if ($action === 'plan') {
+        $year = filter_var($_POST['year'] ?? null, FILTER_VALIDATE_INT);
+        $items = $_POST['prefixes'] ?? [];
+        if (!$year || !is_array($items)) throw new DomainException('Revisa el año y el formato.');
+        app_series_plan($pdo, $year, $items);
+        $message = 'Se habilitó la numeración del período seleccionado.';
+    } elseif ($action === 'create') {
+        [$next, $digits, $active] = app_series_numbers($_POST);
+        $type = strtoupper(trim((string)($_POST['document_type'] ?? '')));
+        $series = strtoupper(trim((string)($_POST['series'] ?? '')));
+        $sunat = (int)($_POST['sunat_enabled'] ?? 0) === 1 ? 1 : 0;
+        $formats = ['INVOICE'=>'/^F[A-Z0-9]{3}$/D', 'RECEIPT'=>'/^B[A-Z0-9]{3}$/D', 'CREDIT_NOTE'=>'/^[FB][A-Z0-9]{3}$/D', 'REMISSION_GUIDE'=>'/^T[A-Z0-9]{3}$/D'];
+        if ((!isset(APP_ANNUAL_PREFIXES[$type]) && !isset($formats[$type])) || !preg_match('/^[A-Z0-9-]{1,10}$/D', $series)) {
+            throw new DomainException('Revisa el tipo y el código de serie.');
+        }
+        if ($sunat && (!isset($formats[$type]) || !preg_match($formats[$type], $series))) {
+            throw new DomainException('La serie no cumple el formato electrónico del documento.');
+        }
+        app_series_validate_size($type, $series, $next, $digits);
+        app_check_shared_series($pdo, $type, $series);
         $statement = $pdo->prepare('INSERT INTO tbl_document_series (document_type,series,next_number,number_padding,sunat_enabled,active_status) VALUES (?,?,?,?,?,?)');
-        $statement->execute([$type, $series, $next, $padding, $sunat, $active]);
-    } catch (PDOException $exception) {
-        if ((int)$exception->errorInfo[1] === 1062) { http_response_code(409); echo json_encode(['error'=>'La serie ya existe para ese tipo de documento.'], JSON_UNESCAPED_UNICODE); exit; }
-        throw $exception;
+        $statement->execute([$type, $series, $next, $digits, $sunat, $active]);
+        $message = 'Serie continua creada.';
+    } elseif ($action === 'update') {
+        [$next, $digits, $active] = app_series_numbers($_POST);
+        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1) throw new DomainException('Serie inválida.');
+        $statement = $pdo->prepare('SELECT * FROM tbl_document_series WHERE id=? FOR UPDATE');
+        $statement->execute([$id]);
+        $row = $statement->fetch();
+        if (!$row) throw new DomainException('La serie no existe.');
+        if ($next < (int)$row['next_number']) throw new DomainException('El siguiente número no puede retroceder. Actualiza las series.');
+        if (isset($_POST['original_next']) && (int)$_POST['original_next'] !== (int)$row['next_number']) {
+            throw new DomainException('El correlativo cambió mientras editabas. Actualiza antes de guardar.', 409);
+        }
+        $code = $row['series'];
+        if ($row['series_year'] !== null) {
+            $year = (int)$row['series_year'];
+            if ($year < app_series_year()) throw new DomainException('No se puede cambiar una serie de un año cerrado.');
+            app_series_check_year($year, $next, $digits);
+            if (isset($_POST['prefix'])) {
+                $code = app_series_code(strtoupper(trim((string)$_POST['prefix'])), $year);
+                if ($code !== $row['series']) {
+                    if ((int)$row['next_number'] !== app_series_first_number($year) || app_series_last_number($pdo, $row['document_type'], $row['series']) > 0) {
+                        throw new DomainException('La serie ya tiene documentos y su código no se puede cambiar.');
+                    }
+                    app_check_shared_series($pdo, $row['document_type'], $code);
+                }
+            }
+        }
+        app_series_validate_size($row['document_type'], $code, $next, $digits);
+        $statement = $pdo->prepare('UPDATE tbl_document_series SET series=?,next_number=?,number_padding=?,active_status=? WHERE id=?');
+        $statement->execute([$code,$next,$digits,$active,$id]);
+        $message = 'Serie actualizada.';
+    } else {
+        throw new DomainException('Acción no válida.');
     }
-    echo json_encode(['message'=>'Serie creada correctamente.'], JSON_UNESCAPED_UNICODE); exit;
+    $pdo->commit();
+    echo json_encode(['message'=>$message], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $error) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    if ($error instanceof PDOException && (int)($error->errorInfo[1] ?? 0) === 1062) {
+        $error = new DomainException('Ya existe una serie con ese código o para ese tipo y año. Actualiza la lista. No se aplicaron cambios.', 409);
+    }
+    app_api_error($error, 'No se pudo guardar la numeración. Comprueba la configuración de series.');
 }
-$id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT); $next = filter_var($_POST['next_number'] ?? null, FILTER_VALIDATE_INT); $padding = filter_var($_POST['number_padding'] ?? null, FILTER_VALIDATE_INT);
-if ($id === false || $next === false || $padding === false || $id < 1 || $next < 1 || $padding < 1 || $padding > 12) { http_response_code(422); echo json_encode(['error'=>'Valores de serie inválidos.']); exit; }
-try{
- $pdo->beginTransaction();$currentStatement = $pdo->prepare('SELECT next_number,sunat_enabled FROM tbl_document_series WHERE id = ? FOR UPDATE'); $currentStatement->execute([$id]); $current = $currentStatement->fetch();$currentNext=$current['next_number']??false;
- if ($currentNext === false) {$pdo->rollBack();http_response_code(404); echo json_encode(['error'=>'La serie no existe.'], JSON_UNESCAPED_UNICODE); exit; }
- if ($next < (int) $currentNext) {$pdo->rollBack();http_response_code(422); echo json_encode(['error'=>'El siguiente número no puede retroceder.'], JSON_UNESCAPED_UNICODE); exit; }
- $sunat=array_key_exists('sunat_enabled',$_POST)?((int)$_POST['sunat_enabled']===1?1:0):(int)$current['sunat_enabled'];$statement = $pdo->prepare('UPDATE tbl_document_series SET next_number=?, number_padding=?, sunat_enabled=?, active_status=? WHERE id=?'); $statement->execute([$next,$padding,$sunat,((int)($_POST['active_status'] ?? 0) === 1 ? 1 : 0),$id]);$pdo->commit();echo json_encode(['message'=>'Serie actualizada correctamente.'], JSON_UNESCAPED_UNICODE);
-}catch(Throwable $exception){if($pdo->inTransaction())$pdo->rollBack();error_log('APPU series configuration: '.$exception->getMessage());http_response_code(422);echo json_encode(['error'=>'No se pudo actualizar la serie. Reintenta la operación.'],JSON_UNESCAPED_UNICODE);}

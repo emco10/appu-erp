@@ -574,38 +574,246 @@ $(function () {
     return button;
   }
 
+  const period = byId('series-period');
+  const seriesPlan = byId('annual-series-plan');
+  const continuousForm = byId('document-series-form');
+  const seriesNames = names(continuousForm.elements.document_type);
+  const seriesSearch = byId('series-search');
+  const prepare = byId('series-prepare');
+  const listHost = byId('series-list');
+  const allTypes = byId('series-all');
+  const seriesURL = '../../modules/gestion/series.php';
+  let seriesData = [], prefixes = {}, currentYear, editingSeries = null;
+
   function loadSeries() {
-    readSection('series', '../../modules/gestion/series.php', function (data) {
+    readSection('series', seriesURL, function (data) {
       if (!Array.isArray(data?.series)) throw new Error('Series inválidas');
-      const body = document.querySelector('#document-series-table tbody');
-      body.replaceChildren();
-      const documents = names(byId('document-series-form').elements.document_type);
-      data.series.forEach(function (series) {
-        const row = body.insertRow();
-        [documents[series.document_type] || series.document_type, series.series].forEach(value => { row.insertCell().textContent = value; });
-        for (const [name, value] of [['series-next', series.next_number], ['series-padding', series.number_padding]]) {
-          const input = document.createElement('input');
-          input.className = 'form-control form-control-sm ' + name;
-          input.type = 'number';
-          input.min = '1';
-          if (name === 'series-padding') input.max = '12';
-          input.value = Number(value);
-          row.insertCell().append(input);
-        }
-        const active = document.createElement('select');
-        active.className = 'form-control form-control-sm series-active';
-        active.add(new Option('Sí', '1'));
-        active.add(new Option('No', '0'));
-        active.value = Number(series.active_status) === 1 ? '1' : '0';
-        row.insertCell().append(active);
-        const save = actionButton('Guardar', 'btn-primary series-save');
-        save.dataset.id = series.id;
-        row.insertCell().append(save);
-      });
-      labelTable(byId('document-series-table'));
+      seriesData = data.series;
+      prefixes = data.prefixes || {};
+      currentYear = Number(data.year);
+      const previous = period.value;
+      const years = new Set(seriesData.map(s => Number(s.series_year)).filter(Boolean));
+      for (let offset = 0; offset <= 5; offset++) years.add(currentYear + offset);
+      period.replaceChildren();
+      for (const year of [...years].sort((a,b) => a-b)) {
+        period.add(new Option(String(year) + (year === currentYear ? ' · Año actual' : ''), year));
+      }
+      period.add(new Option('Series continuas', 'continuous'));
+      period.value = previous || String(currentYear);
+      period.disabled = !continuousForm.hidden || !seriesPlan.hidden || Boolean(editingSeries);
+      if (!editingSeries) renderSeries();
     });
   }
 
+  function scheduled(year) {
+    return seriesData.filter(item => Number(item.series_year) === year);
+  }
+  function availableTypes(year) {
+    const used = new Set(scheduled(year).map(item => item.document_type));
+    return Object.keys(prefixes).filter(type => !used.has(type));
+  }
+  function seriesState(item) {
+    const year = Number(item.series_year);
+    if (year && year < currentYear) return 'Cerrada';
+    if (!Number(item.active_status)) return 'Inactiva';
+    if (year > currentYear) return 'Programada';
+    if (!year && seriesData.some(s => s.document_type === item.document_type && s.series_year && s.series_year <= currentYear)) return 'Sin prioridad';
+    return 'Activa';
+  }
+  function renderSeries() {
+    const year = Number(period.value);
+    const annual = period.value !== 'continuous';
+    const rows = annual ? scheduled(year) : seriesData.filter(s => !s.series_year);
+    continuousCreate.classList.toggle('d-none', annual);
+    const missing = annual ? availableTypes(year) : [];
+    const closed = annual && year < currentYear;
+    prepare.hidden = !canManage || !missing.length || closed || !seriesPlan.hidden || Boolean(editingSeries);
+    prepare.textContent = rows.length ? 'Agregar series de ' + year : 'Preparar ' + year;
+    byId('series-heading').textContent = annual
+      ? (closed ? 'Historial de ' : year === currentYear ? 'Numeración de ' : 'Programación de ') + year
+      : 'Numeración sin reinicio anual';
+    const count = rows.filter(s => Number(s.active_status)).length;
+    byId('series-hint').textContent = !annual
+      ? 'Las series electrónicas y de guías mantienen su numeración. En documentos internos tiene prioridad la programación anual.'
+      : closed ? 'Año cerrado. Se conserva la numeración de los documentos registrados.'
+      : !rows.length ? 'Todavía no hay series para ' + year + '. Usa Preparar ' + year + ' para elegir documentos y revisar la numeración antes de habilitarla.'
+      : count + ' de ' + Object.keys(prefixes).length + ' tipos habilitados. ' +
+        (year > currentYear ? 'Se usarán desde el 1 de enero de ' + year + ' a las 00:00 (Lima).' : 'Se asignan al guardar un documento nuevo, según la hora de Lima.');
+    const body = byId('document-series-table').tBodies[0];
+    body.replaceChildren();
+    const query = normalize(seriesSearch.value.trim());
+    for (const item of rows) {
+      const name = seriesNames[item.document_type] || item.document_type;
+      const state = seriesState(item);
+      if (query && !normalize(name + ' ' + item.series).includes(query) && editingSeries !== item) continue;
+      const row = body.insertRow();
+      const doc = row.insertCell();
+      doc.textContent = name;
+      if (Number(item.sunat_enabled)) {
+        const tag = document.createElement('small');
+        tag.textContent = 'SUNAT';
+        doc.append(tag);
+      }
+      const code = row.insertCell(), number = row.insertCell(), statusCell = row.insertCell(), actions = row.insertCell();
+      code.textContent = item.series;
+      const digits = Number(item.number_padding);
+      if (editingSeries === item) {
+        const next = document.createElement('input');
+        next.className = 'form-control form-control-sm series-next';
+        next.type = 'number';
+        next.required = true;
+        next.min = next.value = item.next_number;
+        next.max = annual ? (year % 100) * 10000000 + 9999999 : 2147483646;
+        number.append(next);
+        let padding, prefix;
+        if (!annual) {
+          padding = document.createElement('input');
+          padding.className = 'form-control form-control-sm series-padding';
+          padding.type = 'number';
+          padding.min = 1;
+          padding.max = 12;
+          padding.required = true;
+          padding.value = digits;
+          const label = document.createElement('label');
+          label.append('Dígitos ', padding);
+          number.append(label);
+        } else if (Number(item.next_number) === (year % 100) * 10000000 + 1) {
+          prefix = document.createElement('input');
+          prefix.className = 'form-control form-control-sm series-code';
+          prefix.required = true;
+          prefix.pattern = '[A-Za-z][A-Za-z0-9]{0,5}';
+          prefix.maxLength = 6;
+          prefix.value = item.series.slice(0, -4);
+          code.replaceChildren(prefix, String(year));
+        }
+        const active = document.createElement('select');
+        active.className = 'form-control form-control-sm series-active';
+        active.add(new Option('Habilitada', '1'));
+        active.add(new Option('Inactiva', '0'));
+        active.value = String(item.active_status);
+        statusCell.append(active);
+        const save = actionButton('Guardar', 'btn-primary series-save');
+        const cancel = actionButton('Cancelar','btn-outline-secondary');
+        cancel.onclick = () => endSeriesEdit();
+        save.onclick = () => {
+          if (![next,padding,prefix].filter(Boolean).every(input => input.reportValidity())) return;
+          const payload = {id:item.id, original_next:item.next_number, next_number:next.value, number_padding:padding?.value || digits, active_status:active.value};
+          if (prefix) payload.prefix = prefix.value;
+          save.disabled = cancel.disabled = true;
+          $.post(seriesURL, payload).done(response => {
+            toastr.success(response.message);
+            endSeriesEdit();
+            loadSeries();
+          }).fail(xhr => fail(xhr, 'No se pudo actualizar la serie.')).always(() => { save.disabled = cancel.disabled = false; });
+        };
+        actions.append(save, cancel);
+      } else {
+        number.textContent = String(item.next_number).padStart(digits, '0');
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + (state === 'Activa' ? 'badge-success' : state === 'Programada' ? 'series-state' : 'badge-secondary');
+        badge.textContent = state;
+        statusCell.append(badge);
+        if (canManage && !closed) {
+          const change = actionButton('Editar', 'btn-outline-primary');
+          change.disabled = !continuousForm.hidden || Boolean(editingSeries);
+          change.onclick = () => {
+            editingSeries = item;
+            continuousCreate.disabled = true;
+            period.disabled = seriesSearch.disabled = true;
+            renderSeries();
+            byId('series-list').querySelector('.series-next').focus();
+          };
+          actions.append(change);
+        } else actions.textContent = 'Solo lectura';
+      }
+    }
+    labelTable(byId('document-series-table'));
+    const empty = body.querySelector('.settings-empty');
+    if (empty) empty.textContent = query ? 'Sin coincidencias.' : 'No hay series para este período.';
+  }
+  const continuousCreate = byId('management-series').querySelector('.settings-create');
+  function endSeriesEdit() {
+    editingSeries = null;
+    continuousCreate.disabled = false;
+    period.disabled = seriesSearch.disabled = false;
+    renderSeries();
+  }
+  function selectionCount() {
+    const checks = Array.from(seriesPlan.querySelectorAll('.series-pick'));
+    const selected = checks.filter(input => input.checked).length;
+    allTypes.checked = selected === checks.length;
+    allTypes.indeterminate = selected > 0 && selected < checks.length;
+    byId('series-enable').disabled = selected === 0;
+    byId('series-enable').textContent = 'Habilitar ' + selected + (selected === 1 ? ' serie' : ' series') + ' de ' + period.value;
+  }
+  function closePlan() {
+    seriesPlan.hidden = true;
+    continuousCreate.disabled = false;
+    dirtyForms.delete(seriesPlan);
+    period.disabled = seriesSearch.disabled = listHost.hidden = false;
+    renderSeries();
+  }
+  prepare.onclick = () => {
+    if (!canManage || seriesPlan.inert) return;
+    const year = Number(period.value);
+    const host = byId('series-choices');
+    host.replaceChildren();
+    seriesPlan.elements.year.value = year;
+    for (const type of availableTypes(year)) {
+      const group = document.createElement('div');
+      group.className = 'series-choice';
+      const label = document.createElement('label');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.className = 'series-pick';
+      const prefix = document.createElement('input');
+      prefix.className = 'form-control form-control-sm';
+      prefix.name = 'prefixes[' + type + ']';
+      prefix.required = true;
+      prefix.disabled = true;
+      prefix.maxLength = 6;
+      prefix.pattern = '[A-Za-z][A-Za-z0-9]{0,5}';
+      prefix.setAttribute('aria-label', 'Prefijo de ' + seriesNames[type]);
+      const prior = seriesData.filter(s => s.document_type === type && s.series_year && Number(s.series_year) < year)
+        .sort((a,b) => b.series_year - a.series_year)[0];
+      prefix.value = prior ? prior.series.slice(0,-4) : prefixes[type];
+      const example = document.createElement('output');
+      const update = () => { example.textContent = prefix.value.toUpperCase() + year + '-' + String(year).slice(-2) + '0000001'; };
+      prefix.oninput = update;
+      update();
+      check.onchange = () => { prefix.disabled = !check.checked; selectionCount(); };
+      label.append(check, ' ' + seriesNames[type]);
+      group.append(label, prefix, example);
+      host.append(group);
+    }
+    period.disabled = seriesSearch.disabled = prepare.hidden = listHost.hidden = true;
+    seriesPlan.hidden = false;
+    continuousCreate.disabled = true;
+    selectionCount();
+    allTypes.focus();
+  };
+  allTypes.onchange = () => {
+    const selected = allTypes.checked;
+    for (const check of seriesPlan.querySelectorAll('.series-pick')) {
+      check.checked = selected;
+      check.closest('.series-choice').querySelector('input[name]').disabled = !selected;
+    }
+    selectionCount();
+  };
+  byId('series-back').onclick = closePlan;
+  seriesPlan.onsubmit = event => {
+    event.preventDefault();
+    post(seriesPlan, seriesURL, () => { closePlan(); loadSeries(); });
+  };
+  period.onchange = () => { seriesSearch.value = ''; renderSeries(); };
+  seriesSearch.oninput = renderSeries;
+  continuousForm.addEventListener('reset', () => {
+    if (seriesPlan.hidden && !editingSeries) {
+      period.value = 'continuous';
+      seriesSearch.value = '';
+      renderSeries();
+    }
+  });
   function loadIntegrations() {
     readSection('integrations', '../../modules/gestion/integraciones.php', function (data) {
       if (!Array.isArray(data?.integrations)) throw new Error('Integraciones inválidas');
@@ -671,6 +879,7 @@ $(function () {
     button.hidden = true;
     button.setAttribute('aria-expanded', 'true');
     form.hidden = false;
+    if (form === continuousForm) { period.disabled = true; renderSeries(); }
     form.querySelector('.form-control').focus();
   }
 
@@ -680,6 +889,7 @@ $(function () {
     if (id) id.value = '';
     dirtyForms.delete(form);
     form.hidden = true;
+    if (form === continuousForm) { period.disabled = false; renderSeries(); }
     const button = form.closest('.appu-management-section').querySelector('.settings-create');
     button.hidden = false;
     button.setAttribute('aria-expanded', 'false');
@@ -712,7 +922,6 @@ $(function () {
   $(document).on('click', '.price-list-edit', function () {
     editRecord(byId('price-list-form'), $(this).data('list'));
   });
-  $(document).on("click", ".series-save", function () { if (!canManage) return; var $r = $(this).closest("tr"); $.post("../../modules/gestion/series.php", { id: $(this).data("id"), next_number: $r.find(".series-next").val(), number_padding: $r.find(".series-padding").val(), active_status: $r.find(".series-active").val() }).done(function (x) { toastr.success(x.message); loadSeries(); }).fail(function (x) { fail(x, "No se pudo actualizar la serie."); }); });
   $(document).on("click", ".js-toggle-integration", function () { if (!canManage) return; var i = $(this).data("integration"); if (typeof i === "string") i = JSON.parse(i); $.post("../../modules/gestion/integraciones.php", { code: i.code, name: i.name, integration_type: i.integration_type, base_url: i.base_url || "", active_status: $(this).data("active") }).done(function (r) { toastr.success(r.message); loadIntegrations(); }).fail(function (x) { fail(x, "No se pudo actualizar la integración."); }); });
   $(document).on("click", ".js-test-integration", function () { if (!canManage) return; var $b = $(this).prop("disabled", true).text("Probando..."); $.post("../../modules/gestion/integraciones.php", { action: "test", code: $b.data("code") }).done(function (r) { toastr.success((r.message || "Integración disponible") + (r.http_status ? " HTTP " + r.http_status : "") + " · " + Number(r.elapsed_ms || 0) + " ms"); }).fail(function (x) { fail(x, "No se pudo probar la integración."); }).always(function () { $b.prop("disabled", false).text("Probar"); }); });
   function reloadManagement() {
