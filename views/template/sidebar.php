@@ -12,7 +12,7 @@ $renderSidebarItems = static function (array $items) use ($sidebarBaseUrl, &$ren
         ?>
         <li class="nav-item">
             <?php if ($isGroup): ?>
-                <details data-appu-module<?= $isActive ? ' open' : '' ?>>
+                <details data-appu-module<?= $isActive ? ' open data-current-branch' : '' ?>>
                     <summary id="<?= e($id) ?>" class="nav-link">
                         <i class="nav-icon fas fa-<?= e($item['icon']) ?>" aria-hidden="true"></i>
                         <span class="appu-module-label">
